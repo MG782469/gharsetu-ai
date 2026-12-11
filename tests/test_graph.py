@@ -275,3 +275,17 @@ def test_text_yes_submits_only_when_both_readers_agree(tmp_path):
     assert not svc.repo.executed(case(svc).id)
     out = say(g, "haan")
     assert "SIMULATED" in texts(out)
+
+
+def test_photo_when_reading_service_is_down_says_so_honestly(tmp_path):
+    """If the AI service is down, the family must not be told their photo is unclear."""
+    import copy
+    script = copy.deepcopy(SCRIPT)
+    script["documents"]["BUSY"] = {"doc_type": "unavailable", "confidence": 0.0}
+    svc = CaseService(SqliteRepository(str(tmp_path / "t.sqlite3")), LocalFileStore(str(tmp_path / "f")), lambda: NOW)
+    g = build_graph(svc, FakeLLM(script), None, None)
+    say(g, button="consent:yes")
+    out = say(g, image=b"BUSY")
+    t = texts(out).lower()
+    assert "vyast" in t and "saaf nahi" not in t
+    assert case(svc).documents == []

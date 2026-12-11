@@ -417,6 +417,9 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
         if ib.kind != "image" or not ib.media:
             return {"results": [_r("ask_document", "📷 Document ya kaam ki photo yahin bhejein.")]}
         fields = llm.read_document(ib.media, ib.mime or "image/jpeg")
+        if fields.doc_type == "unavailable":
+            return {"results": [_r("doc_busy", "Abhi photo padhne wali seva vyast hai — aapki photo mein koi kami nahi. "
+                                               "1–2 minute baad wahi photo dobara bhejein.")]}
         if fields.doc_type == "other" or fields.confidence < LOW_CONFIDENCE:
             return {"results": [_r("retake", "Photo saaf nahi padh paaya. Kripya roshni mein, poora kagaz seedha "
                                              "rakh kar dobara photo bhejein.")]}

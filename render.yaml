@@ -13,7 +13,7 @@ services:
       - key: WHATSAPP_MODE
         value: "off"
       - key: GEMINI_MODEL
-        value: gemini-3.1-flash-lite
+        value: gemini-3.5-flash-lite
       - key: PHONE_SALT
         generateValue: true
       - key: GEMINI_API_KEY

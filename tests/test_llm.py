@@ -131,3 +131,60 @@ def test_after_a_full_outage_optional_calls_are_skipped_for_a_minute():
     now[0] = 61.0
     pool.write_reply({"draft_hi": "Namaste"}, "hi", True)
     assert len(calls) > n + 2  # after a minute, optional calls try again
+
+
+def test_read_document_service_down_is_marked_unavailable():
+    d = GeminiPool(["k"], "m", "e", transport=failing_transport([])).read_document(b"img", "image/png")
+    assert d.doc_type == "unavailable" and d.confidence == 0.0
+
+
+def test_overloaded_model_falls_back_to_backup_model():
+    from app.ai.llm import FALLBACK_MODEL, _with_backup_model
+    tried = []
+
+    def gen(m):
+        tried.append(m)
+        if m == "primary":
+            raise RuntimeError("503 UNAVAILABLE. This model is currently experiencing high demand")
+        return "ok"
+    assert _with_backup_model(gen, "primary") == "ok" and tried == ["primary", FALLBACK_MODEL]
+
+
+def test_bad_request_does_not_fall_back():
+    from app.ai.llm import _with_backup_model
+    tried = []
+
+    def gen(m):
+        tried.append(m)
+        raise RuntimeError("400 INVALID_ARGUMENT")
+    try:
+        _with_backup_model(gen, "primary")
+    except RuntimeError:
+        pass
+    assert tried == ["primary"]
+
+
+def test_gemini_3_models_use_thinking_level_not_budget():
+    from app.ai.llm import _thinking_kwargs
+    k = _thinking_kwargs("gemini-3.5-flash-lite")["thinking_config"]
+    assert k.thinking_level is not None and str(k.thinking_level).lower().endswith("minimal")
+    assert k.thinking_budget is None
+
+
+def test_rejected_thinking_setting_is_retried_without_it():
+    from app.ai.llm import _gen_plain_on_400
+    calls = []
+
+    def call(m, thinking):
+        calls.append(thinking)
+        if thinking:
+            raise RuntimeError("400 INVALID_ARGUMENT. Request contains an invalid argument.")
+        return "ok"
+    assert _gen_plain_on_400(call, "m") == "ok" and calls == [True, False]
+
+
+def test_default_and_backup_models_are_the_working_pair():
+    from app.ai.llm import FALLBACK_MODEL
+    from app.config import Settings
+    assert Settings.__dataclass_fields__["GEMINI_MODEL"].default == "gemini-3.5-flash-lite"
+    assert FALLBACK_MODEL == "gemini-3.1-flash-lite"

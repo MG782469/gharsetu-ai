@@ -46,7 +46,7 @@ Ramesh (2 acres irrigated, ₹40,000 savings, kachcha house, Ranchi) messages Gh
 ## Architecture
 
 ```
- WhatsApp (Meta test number) ─┐                       ┌─ Gemini 3.1 flash-lite: understand, read documents, phrase replies
+ WhatsApp (Meta test number) ─┐                       ┌─ Gemini 3.5 flash-lite (3.1 backup): understand, read documents, phrase replies
  WhatsApp-look web chat ──────┼─► FastAPI ─► LangGraph ┼─ Gnani Prisma (STT) / Timbre (TTS)
  JanAI Café dashboard ────────┘     │        turn graph └─ RAG over official notes (pgvector / local vectors)
                                     ▼
@@ -62,11 +62,11 @@ Ramesh (2 acres irrigated, ₹40,000 savings, kachcha house, Ranchi) messages Gh
 
 | Check | Result (synthetic, in-sample) |
 |---|---|
-| Unit + integration tests | `py -m pytest -q` → **223 passed**, 1 skipped (Postgres test runs when `TEST_DATABASE_URL` is set) |
+| Unit + integration tests | `py -m pytest -q` → **230 passed**, 1 skipped (Postgres test runs when `TEST_DATABASE_URL` is set) |
 | Scheme rules benchmark | **43/43** scenarios (every PMAY-G exclusion, deprivation, boundaries, unknown fields, AAY, non-JH) |
 | Name match | 34/40 exact; **0 real mismatches passed as a match** (near names go to a person) |
 | Fault injection | **30/30** (10 × 3 kinds at seeded random points); **0** actions executed without a current approval |
-| Live Gemini | Understanding 29/30 · document reading 11/11 · scheme answers from the right source 15/15 — misses and history in [docs/AI_QUALITY.md](docs/AI_QUALITY.md) |
+| Live Gemini | Understanding 28/30 · document reading 10/11 · scheme answers from the right source 15/15 — misses and history in [docs/AI_QUALITY.md](docs/AI_QUALITY.md) |
 
 Run them: `py bench/run_all.py` (offline) or `py bench/run_all.py --live` (needs a Gemini key). Results: [docs/BENCHMARK_RESULTS.json](docs/BENCHMARK_RESULTS.json).
 

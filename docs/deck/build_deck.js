@@ -269,7 +269,7 @@ async function sRound1() {
   const rows = [
     ["LangGraph orchestrator, five agents", "LangGraph turn graph; a 14-task case plan, each task with an owner", LIVE],
     ["Blocker & Recovery agent ★", "Blocker → corrective task → dependents paused → re-plan with a diff", LIVE],
-    ["OCR with Google Document AI", "Gemini vision reads Aadhaar, khatiyan, passbook, stage photos (11/11)", LIVE],
+    ["OCR with Google Document AI", "Gemini vision reads Aadhaar, khatiyan, passbook, stage photos (10/11)", LIVE],
     ["Family approval before acting", "Approval bound to the case version; edits void it; receipts SIMULATED", LIVE],
     ["Housing Readiness Passport", "Checklist score 60% → 80% → 100% as checks clear; read aloud", LIVE],
     ["Hindi voice (Sarvam / Bhashini)", "Gnani Prisma speech-to-text, Timbre speech; voice notes in and out", voice],
@@ -491,7 +491,7 @@ async function sProof() {
   head(s, "PROOF", "Tested hard, and the misses are published");
   const n = BENCH.names, r = BENCH.rules;
   const top = [
-    ["223", "automated tests pass", "unit + integration (pytest)"],
+    ["230", "automated tests pass", "unit + integration (pytest)"],
     [`${r.passed}/${r.total}`, "scheme-rule scenarios", "every PMAY-G exclusion, boundaries, unknowns, AAY"],
     ["30/30", "injected faults recovered", "0 actions ran without a current approval"],
     [String(n.missed_mismatches), "mismatches let through", `real name mismatches; ${n.correct}/${n.total} exact, near names go to a person`],
@@ -508,7 +508,7 @@ async function sProof() {
   // live AI row
   card(s, M, 4.35, W - 2 * M, 1.8, HEX.accent4, "Live AI card", false);
   txt(s, "LIVE GEMINI, ON OUR SYNTHETIC SET", { x: M + 0.3, y: 4.5, w: 5, h: 0.3, fontSize: 12, bold: true, color: C.accent2, charSpacing: 1 });
-  const ai = [["29/30", "Hindi / Hinglish messages understood"], ["11/11", "documents read correctly"], ["15/15", "scheme answers from the right source"]];
+  const ai = [["28/30", "Hindi / Hinglish messages understood"], ["10/11", "documents read correctly"], ["15/15", "scheme answers from the right source"]];
   const aw = (W - 2 * M - 0.6) / 3;
   for (let i = 0; i < 3; i++) {
     const x = M + 0.3 + i * aw;
@@ -517,7 +517,7 @@ async function sProof() {
   }
   txt(s, [
     { text: "Synthetic, in-sample. ", options: { bold: true, color: C.accent3 } },
-    { text: "The one miss: “PMAY-G mein kitna paisa milta hai?” was read as a house-cost question. Every run, miss and fix is in docs/AI_QUALITY.md; rerun with py bench/run_all.py.", options: { color: C.text1 } },
+    { text: "Misses: a scheme question read as a cost question, a state left out, one photo when the AI service did not answer (shown as “seva vyast”). All runs and misses: docs/AI_QUALITY.md.", options: { color: C.text1 } },
   ], { x: M, y: 6.3, w: W - 2 * M, h: 0.55, fontSize: 13 });
   s.addNotes("These numbers are reproducible from the repo. We label them synthetic and in-sample, and we publish the misses. The safety-critical numbers are the zeros: no real mismatch passed, no action without approval.");
 }

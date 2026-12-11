@@ -24,7 +24,7 @@ class Settings:
     GEMINI_API_KEY: str = ""
     GEMINI_API_KEY_2: str = ""
     GEMINI_API_KEY_3: str = ""
-    GEMINI_MODEL: str = "gemini-3.1-flash-lite"
+    GEMINI_MODEL: str = "gemini-3.5-flash-lite"
     GEMINI_EMBED_MODEL: str = "gemini-embedding-001"
     GNANI_MODE: str = "mock"
     GNANI_API_KEY: str = ""

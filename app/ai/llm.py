@@ -22,7 +22,7 @@ Intent = Enum("Intent", {name: name for name in [
     "OTHER"]}, type=str)
 
 FORBIDDEN = ["eligible", "sanctioned", "approved for", "पात्र हैं", "स्वीकृत", "guarantee", "pakka milega"]
-FALLBACK_MODEL = "gemini-3.5-flash-lite"
+FALLBACK_MODEL = "gemini-3.1-flash-lite"
 
 
 @dataclass
@@ -70,6 +70,39 @@ def _understanding_from(d: dict, fallback: bool = False) -> Understanding:
                          funding_option=d.get("funding_option"))
 
 
+_TRY_BACKUP = ("404", "not found", "500", "503", "unavailable", "overloaded", "high demand", "internal")
+
+
+def _with_backup_model(gen: Callable[[str], object], model: str):
+    """A missing or overloaded model is tried once more on the backup model; bad requests are not retried."""
+    try:
+        return gen(model)
+    except Exception as exc:
+        if model != FALLBACK_MODEL and any(t in str(exc).lower() for t in _TRY_BACKUP):
+            return gen(FALLBACK_MODEL)
+        raise
+
+
+def _thinking_kwargs(model: str) -> dict:
+    """Smallest thinking setting each model family accepts (Gemini 3 rejects thinking_budget=0 since 11 Dec 2026)."""
+    from google.genai import types
+    if "gemini-3" in model:
+        return {"thinking_config": types.ThinkingConfig(thinking_level="minimal")}
+    if "lite" in model:
+        return {"thinking_config": types.ThinkingConfig(thinking_budget=0)}
+    return {}
+
+
+def _gen_plain_on_400(call: Callable[[str, bool], object], model: str):
+    """If the API rejects the thinking setting (any 400), try once more without it."""
+    try:
+        return call(model, True)
+    except Exception as exc:
+        if "400" in str(exc) or "invalid_argument" in str(exc).lower():
+            return call(model, False)
+        raise
+
+
 def _genai_transport(timeout_s: float):
     timeout_s = max(timeout_s, 10)  # API rejects deadlines under 10 s
     from google import genai
@@ -80,7 +113,7 @@ def _genai_transport(timeout_s: float):
         if key not in clients:
             clients[key] = genai.Client(api_key=key, http_options=types.HttpOptions(timeout=int(timeout_s * 1000)))
         def cfg_for(m: str, thinking_off: bool = True):
-            extra = {"thinking_config": types.ThinkingConfig(thinking_budget=0)} if thinking_off and "lite" in m else {}
+            extra = _thinking_kwargs(m) if thinking_off else {}
             return types.GenerateContentConfig(response_mime_type="application/json", response_schema=config["schema"],
                                                temperature=config.get("temperature", 0.2), **extra)
         parts = contents
@@ -88,20 +121,9 @@ def _genai_transport(timeout_s: float):
             prompt, data, mime = contents
             parts = [types.Part.from_bytes(data=data, mime_type=mime), prompt]
         def gen(m: str):
-            try:
-                return clients[key].models.generate_content(model=m, contents=parts, config=cfg_for(m))
-            except Exception as exc:
-                if "400" in str(exc) and "thinking" in str(exc).lower():
-                    return clients[key].models.generate_content(model=m, contents=parts, config=cfg_for(m, False))
-                raise
-        try:
-            resp = gen(model)
-        except Exception as exc:
-            if "404" in str(exc) or "not found" in str(exc).lower():
-                resp = gen(FALLBACK_MODEL)
-            else:
-                raise
-        return resp.text
+            return _gen_plain_on_400(
+                lambda mm, think: clients[key].models.generate_content(model=mm, contents=parts, config=cfg_for(mm, think)), m)
+        return _with_backup_model(gen, model).text
     return call
 
 
@@ -146,6 +168,8 @@ class GeminiPool:
 
     def read_document(self, image: bytes, mime: str) -> DocFields:
         data = self._call((DOC_PROMPT, image, mime), DOC_SCHEMA, temperature=0.0)
+        if data is None:  # every key failed: the service is down, not the photo
+            return DocFields("unavailable", confidence=0.0)
         if not isinstance(data, dict) or "doc_type" not in data:
             return DocFields("other", confidence=0.0)
         allowed = {k: data.get(k) for k in DocFields.__dataclass_fields__ if k in data and k != "path"}
