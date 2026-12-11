@@ -3,6 +3,7 @@ services:
     name: gharsetu-ai
     runtime: docker
     plan: free
+    region: singapore  # same region as the Supabase database
     healthCheckPath: /api/health
     envVars:
       - key: DEMO_PUBLIC
