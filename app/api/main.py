@@ -1,0 +1,401 @@
+"""FastAPI app: family channel (web chat + WhatsApp webhook), worker dashboard API, demo controls."""
+from __future__ import annotations
+
+import asyncio
+import html
+import json
+import logging
+import uuid
+from contextlib import asynccontextmanager
+from dataclasses import asdict
+from datetime import datetime
+from pathlib import Path
+
+from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, Response
+from fastapi.staticfiles import StaticFiles
+
+from app.agents.graph import build_graph, run_turn
+from app.ai.llm import GeminiPool
+from app.api.ratelimit import RateLimiter
+from app.channel.meta import MetaClient, verify_signature
+from app.channel.whatsapp import Inbound, parse_inbound
+from app.config import Settings
+from app.domain import approval as appr
+from app.domain.followups import message_hi
+from app.domain.models import BlockerType
+from app.service import FAULTS, CaseService
+from app.storage.files import LocalFileStore, make_file_store
+from app.storage.repo import dumps, make_repo
+from app.voice.audio import speak, to_mp3, transcribe_audio
+
+log = logging.getLogger("gharsetu.api")
+ROOT = Path(__file__).resolve().parents[2]
+STATIC = Path(__file__).resolve().parents[1] / "static"
+RATE_LIMIT_HI = "Bahut saare message ek saath aaye. Ek minute ruk kar dobara bhejein."
+
+
+def _plain(obj):
+    return json.loads(dumps(obj))
+
+
+def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=datetime.now, http=None,
+               upload_root: str = "uploads", start_scheduler: bool = True) -> FastAPI:
+    s = settings or Settings.from_env()
+    repo = repo or make_repo(s)
+    files = make_file_store(s) if s.SUPABASE_URL else LocalFileStore(upload_root, s.PHONE_SALT)
+    llm = llm or GeminiPool(s.gemini_keys, s.GEMINI_MODEL, s.GEMINI_EMBED_MODEL)
+    svc = CaseService(repo, files, clock, salt=s.PHONE_SALT)
+    meta = MetaClient(s.WHATSAPP_TOKEN, s.WHATSAPP_PHONE_NUMBER_ID, http=http) if s.WHATSAPP_MODE == "live" else None
+    limiter = RateLimiter(s.RATE_LIMIT_PER_MIN)
+    answered: dict[str, dict] = {}           # "sid:msg_id" -> response, so a resend after a dropped reply gets it again
+    outbox: dict[str, list[dict]] = {}       # case_id -> replies waiting for the web chat to poll
+    wa_numbers: dict[str, str] = {}          # case_id -> WhatsApp number, memory only (never stored)
+
+    def tts(case_id: str, text: str) -> str | None:
+        wav = speak(text, s)
+        if not wav:
+            return None
+        mp3 = to_mp3(wav)
+        path = files.put(case_id, f"reply-{uuid.uuid4().hex[:8]}.{'mp3' if mp3 else 'wav'}", mp3 or wav,
+                         "audio/mpeg" if mp3 else "audio/wav")
+        url = files.signed_url(path, 3600)
+        return (s.PUBLIC_BASE_URL.rstrip("/") + url) if url.startswith("/") and s.PUBLIC_BASE_URL else url
+
+    def transcribe(data: bytes, mime: str) -> str:
+        return transcribe_audio(data, mime, s)
+
+    graph = build_graph(svc, llm, transcribe, tts)
+
+    def deliver_followups(pairs) -> list[dict]:
+        out = []
+        for case, f in pairs:
+            reply = followup_reply(f)
+            outbox.setdefault(case.id, []).append(reply)
+            if meta and case.id in wa_numbers:
+                meta.send(wa_numbers[case.id], reply)
+            out.append({"case_id": case.id, "kind": f.kind, "text": reply["text"]})
+        return out
+
+    @asynccontextmanager
+    async def lifespan(app):
+        task = None
+        if start_scheduler:
+            try:
+                from app.demo_seed import bootstrap
+                log.info("bootstrap %s", await asyncio.to_thread(bootstrap, svc, llm))
+            except Exception:
+                log.exception("bootstrap failed; continuing without demo seed")
+            async def loop():
+                while True:
+                    await asyncio.sleep(60)
+                    try:
+                        deliver_followups(svc.due_followups())
+                    except Exception:
+                        log.exception("follow-up loop failed")
+            task = asyncio.create_task(loop())
+        yield
+        if task:
+            task.cancel()
+
+    app = FastAPI(title="GharSetu AI", lifespan=lifespan)
+    app.state.service = svc
+
+    def worker(request: Request):
+        if s.DEMO_PUBLIC or not s.WORKER_TOKEN:
+            return
+        if request.headers.get("X-Worker-Token") != s.WORKER_TOKEN:
+            raise HTTPException(401, "worker token required")
+
+    def case_or_404(case_id: str):
+        c = repo.get_case(case_id)
+        if not c:
+            raise HTTPException(404, "case not found")
+        return c
+
+    # ---------- family channel: web chat ----------
+    @app.get("/api/health")
+    def health():
+        return {"ok": True, "storage": s.storage_backend, "llm_keys": len(s.gemini_keys), "model": s.GEMINI_MODEL,
+                "voice": s.GNANI_MODE, "whatsapp": s.WHATSAPP_MODE}
+
+    @app.post("/api/channel/inbound")
+    async def inbound(request: Request):
+        sid = request.headers.get("X-Session-Id", "").strip()
+        if not sid or len(sid) > 100:
+            raise HTTPException(400, "X-Session-Id header required")
+        if not limiter.allow(f"web:{sid}"):
+            return JSONResponse({"replies": [{"type": "text", "kind": "rate_limited", "text": RATE_LIMIT_HI}]}, 429)
+        ctype = request.headers.get("content-type", "")
+        length = request.headers.get("content-length", "")
+        if length.isdigit() and int(length) > MAX_UPLOAD + 64 * 1024:
+            raise HTTPException(413, "file too large")
+        if ctype.startswith("multipart/"):
+            try:
+                form = await request.form()
+            except Exception:
+                raise HTTPException(400, "bad form data")
+            up = form.get("file")
+            if up is None or isinstance(up, str):
+                raise HTTPException(400, "file required")
+            data = await up.read()
+            if len(data) > MAX_UPLOAD:
+                raise HTTPException(413, "file too large")
+            kind = str(form.get("kind") or ("audio" if (up and (up.content_type or "").startswith("audio")) else "image"))
+            ib = Inbound(str(form.get("msg_id") or uuid.uuid4().hex), sid, clock(), kind, None, data,
+                         up.content_type if up is not None else None, None, channel="web")
+        else:
+            body = await json_object(request)
+            button, text = body.get("button_id"), body.get("text") or ""
+            if (button is not None and not isinstance(button, str)) or not isinstance(text, str):
+                raise HTTPException(400, "text and button_id must be strings")
+            text = text[:1000]
+            if not button and not text.strip():
+                raise HTTPException(400, "text or button_id required")
+            ib = Inbound(str(body.get("msg_id") or uuid.uuid4().hex), sid, clock(), "button" if button else "text",
+                         text or None, None, None, button, channel="web")
+        key = f"{sid}:{ib.msg_id}"
+        if key in answered:
+            return dict(answered[key], duplicate=True)
+        out = await asyncio.to_thread(run_turn, graph, ib)
+        resp = {"replies": out.replies, "case_id": out.case_id, "trace": out.events, "duplicate": out.duplicate}
+        if not out.duplicate:
+            answered[key] = resp
+            while len(answered) > 500:
+                answered.pop(next(iter(answered)))
+        return resp
+
+    @app.get("/api/channel/poll")
+    def poll(request: Request):
+        sid = request.headers.get("X-Session-Id", "").strip()
+        c = repo.get_case_by_phone(svc.case_key("web", sid)) if sid else None
+        return {"replies": outbox.pop(c.id, []) if c else []}
+
+    @app.get("/api/media")
+    def media(path: str, exp: int, sig: str):
+        if not isinstance(files, LocalFileStore) or not files.verify(path, exp, sig):
+            raise HTTPException(403, "link expired")
+        try:
+            data = files.get(path)
+        except PermissionError:
+            raise HTTPException(403, "not allowed")
+        except (FileNotFoundError, IsADirectoryError):
+            raise HTTPException(404, "not found")
+        mime = {"mp3": "audio/mpeg", "wav": "audio/wav", "png": "image/png"}.get(path.rsplit(".", 1)[-1], "image/jpeg")
+        return Response(data, media_type=mime, headers={"Cache-Control": "private, max-age=300"})
+
+    # ---------- family channel: Meta WhatsApp ----------
+    @app.get("/webhook/whatsapp")
+    def wa_verify(request: Request):
+        q = request.query_params
+        if s.WHATSAPP_MODE != "live":
+            raise HTTPException(404)
+        if q.get("hub.mode") == "subscribe" and s.WHATSAPP_VERIFY_TOKEN and q.get("hub.verify_token") == s.WHATSAPP_VERIFY_TOKEN:
+            return PlainTextResponse(q.get("hub.challenge", ""))
+        raise HTTPException(403)
+
+    def handle_whatsapp(payload: dict):
+        for ib in parse_inbound(payload):
+            try:
+                if ib.media_id:
+                    ib.media, ib.mime = meta.download_media(ib.media_id)
+                out = run_turn(graph, ib)
+                if out.case_id:
+                    wa_numbers[out.case_id] = ib.from_id
+                for reply in out.replies:
+                    meta.send(ib.from_id, reply)
+            except Exception:
+                log.exception("whatsapp turn failed")
+
+    @app.post("/webhook/whatsapp")
+    async def wa_inbound(request: Request, background: BackgroundTasks):
+        if s.WHATSAPP_MODE != "live" or meta is None:
+            raise HTTPException(404)
+        raw = await request.body()
+        if not verify_signature(s.WHATSAPP_APP_SECRET, raw, request.headers.get("X-Hub-Signature-256")):
+            raise HTTPException(403)
+        payload = json.loads(raw or b"{}")
+        senders = {m.from_id for m in parse_inbound(payload)}
+        if any(not limiter.allow(f"wa:{x}") for x in senders):
+            return {"ok": True, "rate_limited": True}
+        background.add_task(handle_whatsapp, payload)
+        return {"ok": True}
+
+    # ---------- worker dashboard ----------
+    @app.get("/api/cases", dependencies=[Depends(worker)])
+    def cases():
+        out = []
+        for c in repo.list_cases():
+            p = svc.passport(c.id)
+            out.append({"id": c.id, "channel": c.channel, "version": c.version, "name": c.facts.applicant_name,
+                        "district": c.facts.district, "readiness_pct": p.readiness_pct, "next_step_hi": p.next_step_hi,
+                        "blockers": len(p.open_blockers), "consent": c.consent_at is not None})
+        return {"cases": out}
+
+    @app.get("/api/cases/{case_id}", dependencies=[Depends(worker)])
+    def case_detail(case_id: str):
+        c = case_or_404(case_id)
+        docs = []
+        for d in c.documents:
+            item = _plain(asdict(d))
+            public = (d.path or "").startswith("/samples/")  # synthetic specimens are already public
+            item["url"] = d.path if public else (files.signed_url(d.path, 600) if d.path else None)
+            docs.append(item)
+        data = _plain(asdict(c))
+        data.pop("phone_hash", None)
+        data["documents"] = docs
+        cost = svc.cost(c)
+        cash = svc.cash(c)
+        return {"case": data, "passport": _plain(asdict(svc.passport(case_id))),
+                "events": _plain([asdict(e) for e in repo.events(case_id, 100)]),
+                "approvals": _plain([asdict(a) for a in repo.approvals(case_id)]),
+                "screening": _plain([asdict(r) for r in svc.screening(case_id)]),
+                "cost": _plain(asdict(cost)) if cost else None, "cash": _plain(asdict(cash)) if cash else None,
+                "funding_options": svc.funding_options(case_id), "followups": _plain([asdict(f) for f in repo.followups(case_id)])}
+
+    @app.post("/api/cases/{case_id}/assisted", dependencies=[Depends(worker)])
+    async def assisted(case_id: str, request: Request):
+        c = case_or_404(case_id)
+        body = await json_object(request)
+        if not body.get("consent"):
+            raise HTTPException(400, "family consent must be confirmed")
+        if c.consent_at is None:
+            svc.record_consent(case_id, "worker")
+        svc.log(case_id, "ASSISTED_MODE", {"by": "worker", "family_present": True})
+        return {"ok": True}
+
+    @app.post("/api/cases/{case_id}/approve", dependencies=[Depends(worker)])
+    async def approve(case_id: str, request: Request):
+        case_or_404(case_id)
+        body = await json_object(request)
+        try:
+            a = svc.approve(case_id, body.get("action", ""), "worker", bool(body.get("assisted_consent")))
+        except (appr.ConsentMissing, appr.AlreadyExecuted, ValueError) as exc:
+            raise HTTPException(409, f"approval refused: {type(exc).__name__}")
+        return {"ok": True, "approval": _plain(asdict(a))}
+
+    @app.post("/api/cases/{case_id}/execute", dependencies=[Depends(worker)])
+    async def execute(case_id: str, request: Request):
+        case_or_404(case_id)
+        body = await json_object(request)
+        try:
+            r = svc.execute(case_id, body.get("action", ""))
+        except (appr.ApprovalRequired, appr.StaleApproval, appr.AlreadyExecuted, appr.ConsentMissing, ValueError) as exc:
+            raise HTTPException(409, f"not executed: {type(exc).__name__}")
+        return {"ok": True, "receipt": _plain(asdict(r))}
+
+    @app.post("/api/cases/{case_id}/resolve/{kind}", dependencies=[Depends(worker)])
+    def resolve(case_id: str, kind: str):
+        case_or_404(case_id)
+        try:
+            bt = BlockerType(kind)
+        except ValueError:
+            raise HTTPException(400, "unknown blocker")
+        if bt in (BlockerType.DOCUMENT_MISMATCH, BlockerType.OWNER_NOT_APPLICANT):
+            raise HTTPException(409, "Naam ki rukawat naye / sahi kagaz ki photo se hi hategi.")
+        ch = svc.resolve_blocker(case_id, bt)
+        return {"ok": True, "diff_hi": ch.diff_hi, "closed": ch.closed}
+
+    # ---------- demo controls ----------
+    @app.post("/api/faults/{case_id}/{kind}", dependencies=[Depends(worker)])
+    def fault(case_id: str, kind: str):
+        case_or_404(case_id)
+        if kind not in FAULTS:
+            raise HTTPException(400, f"fault must be one of {sorted(FAULTS)}")
+        ch = svc.inject_fault(case_id, kind)
+        return {"ok": True, "created": ch.created, "paused": ch.paused}
+
+    @app.post("/api/time/{case_id}/skip", dependencies=[Depends(worker)])
+    def time_skip(case_id: str, days: int = 30):
+        case_or_404(case_id)
+        if not 0 <= days <= 365:
+            raise HTTPException(400, "days must be 0..365")
+        c = repo.get_case(case_id)
+        fired = svc.time_skip(case_id, days)
+        return {"ok": True, "fired": deliver_followups([(c, f) for f in fired])}
+
+    @app.post("/api/demo/reset/{case_id}", dependencies=[Depends(worker)])
+    def reset(case_id: str):
+        case_or_404(case_id)
+        svc.reset_demo(case_id)
+        outbox.pop(case_id, None)
+        return {"ok": True}
+
+    @app.get("/api/impact", dependencies=[Depends(worker)])
+    def impact():
+        return svc.impact()
+
+    @app.get("/pack/{case_id}", response_class=HTMLResponse, dependencies=[Depends(worker)])
+    def pack(case_id: str):
+        case_or_404(case_id)
+        return render_pack_html(svc.pack(case_id))
+
+    # ---------- screens ----------
+    def page(name: str):
+        f = STATIC / name
+        return FileResponse(f) if f.exists() else HTMLResponse(f"<p>{name} not built yet</p>", 404)
+
+    @app.get("/")
+    def index():
+        return page("index.html")
+
+    @app.get("/chat")
+    def chat():
+        return page("chat.html")
+
+    @app.get("/dashboard")
+    def dashboard():
+        return page("dashboard.html")
+
+    if STATIC.exists():
+        app.mount("/static", StaticFiles(directory=STATIC), name="static")
+    if (ROOT / "demo_assets").exists():  # synthetic specimen documents judges can download and upload
+        app.mount("/samples", StaticFiles(directory=ROOT / "demo_assets"), name="samples")
+    return app
+
+
+MAX_UPLOAD = 8 * 1024 * 1024
+
+
+async def json_object(request) -> dict:
+    """The request body as a JSON object, or HTTP 400."""
+    try:
+        body = await request.json()
+    except ValueError:
+        raise HTTPException(400, "body must be JSON")
+    if not isinstance(body, dict):
+        raise HTTPException(400, "body must be a JSON object")
+    return body
+
+
+def followup_reply(f) -> dict:
+    reply = {"type": "text", "kind": "followup", "text": "🔔 " + message_hi(f)}
+    if f.kind == "instalment_check" and f.payload.get("stage"):
+        st = f.payload["stage"]
+        reply.update(type="buttons", buttons=[{"id": f"progress:instalment:{st}:yes", "title": "Haan, aa gayi"},
+                                              {"id": f"progress:instalment:{st}:no", "title": "Nahi aayi"}])
+    return reply
+
+
+def render_pack_html(p) -> str:
+    e = html.escape
+
+    def table(d: dict) -> str:
+        rows = "".join(f"<tr><th>{e(str(k))}</th><td>{e(str(v))}</td></tr>" for k, v in d.items())
+        return f"<table>{rows}</table>"
+    docs = "".join(f"<li>{e(d['doc_type'])}: {'✅ naam milaan hua' if d.get('verified') else '⏳ jaanch baaki'}"
+                   + (f" (account ••••{e(d['account_last4'])})" if d.get("account_last4") else "") + "</li>"
+                   for d in p.documents) or "<li>Abhi koi document nahi</li>"
+    return f"""<!DOCTYPE html><html lang="hi"><head><meta charset="utf-8"><title>GharSetu Readiness Pack {e(p.case_id)}</title>
+<style>body{{font-family:system-ui,sans-serif;max-width:760px;margin:24px auto;color:#1f2937}}h1{{font-size:22px}}
+table{{border-collapse:collapse;width:100%;margin:8px 0 16px}}th,td{{border:1px solid #d1d5db;padding:6px 8px;text-align:left;font-size:14px}}
+th{{background:#f3f4f6;width:38%}}.label{{background:#fef3c7;border:1px solid #f59e0b;padding:8px;border-radius:6px}}
+@media print{{button{{display:none}}}}</style></head><body>
+<h1>Housing Readiness Pack — case {e(p.case_id)} (v{p.version})</h1>
+<p class="label"><b>Readiness summary — not a loan approval.</b> {e(p.label)}</p>
+<h2>Zameen</h2>{table(p.land)}<h2>Yojana</h2>{table(p.scheme)}<h2>Kharcha (indicative)</h2>{table(p.cost)}
+<h2>Paise ka plan (assumption)</h2>{table(p.cash)}<h2>Documents</h2><ul>{docs}</ul>
+<h2>Repayment sources (family-stated)</h2><ul>{''.join(f'<li>{e(x)}</li>' for x in p.repayment_sources)}</ul>
+<p>Consent: {e(str(p.consent_at))} · Shared fields: {e(', '.join(p.fields_shared))}</p>
+<button onclick="print()">Print</button></body></html>"""
+

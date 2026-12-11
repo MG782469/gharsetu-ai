@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GharSetu AI — JanAI Café dashboard</title>
+<style>
+:root{--g:#075E54;--g2:#128C7E;--ok:#1a7f37;--okb:#e6f4ea;--bad:#c62828;--badb:#fdecea;--warn:#a15c00;--warnb:#fff4e0;--mut:#5f6b73;--line:#e3e7ea;--bg:#f4f6f7;--ink:#14202a;--todo:#2563eb;--todob:#eaf1ff}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari",sans-serif;color:var(--ink);background:var(--bg);font-size:14px}
+header{background:var(--g);color:#fff;display:flex;align-items:center;gap:12px;padding:10px 18px}
+header b{font-size:17px}header .sp{flex:1}header a{color:#d7f5ee;text-decoration:none;font-size:13px}
+.banner{background:#fff3c4;color:#5c4400;text-align:center;font-size:12px;padding:5px}
+.tiles{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;padding:12px 18px 0}
+.tile{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.tile b{display:block;font-size:22px}.tile span{color:var(--mut);font-size:12px}
+.tiles .lbl{grid-column:1/-1;font-size:11.5px;color:var(--mut);margin-top:-4px}
+.wrap{display:grid;grid-template-columns:290px 1fr;gap:14px;padding:12px 18px 30px}
+.list{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;align-self:start}
+.list h3{margin:0;padding:10px 12px;font-size:13px;color:var(--mut);border-bottom:1px solid var(--line);display:flex;justify-content:space-between}
+.case{padding:10px 12px;border-bottom:1px solid var(--line);cursor:pointer}
+.case:hover{background:#f7faf9}.case.sel{background:#e8f5f1;border-left:3px solid var(--g2)}
+.case .n{font-weight:600}.case .s{color:var(--mut);font-size:12px;margin-top:2px}
+.bar{height:6px;background:#e9edef;border-radius:4px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--g2)}
+.badge{display:inline-block;font-size:11px;padding:1px 7px;border-radius:10px;font-weight:600;margin-left:4px}
+.b-bad{background:var(--badb);color:var(--bad)}.b-ok{background:var(--okb);color:var(--ok)}.b-warn{background:var(--warnb);color:var(--warn)}.b-mut{background:#eceff1;color:var(--mut)}.b-todo{background:var(--todob);color:var(--todo)}
+main{min-width:0}
+.top{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.top h2{margin:0;font-size:18px}.top .meta{color:var(--mut);font-size:12.5px}
+.actions{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+button,.btn{font:inherit;font-size:13px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 10px;cursor:pointer;color:var(--ink);text-decoration:none}
+button:hover,.btn:hover{border-color:var(--g2)}
+button.fault{border-color:#f3c0bd;color:var(--bad)}button.time{border-color:#bcd3ff;color:var(--todo)}
+button.primary{background:var(--g2);border-color:var(--g2);color:#fff}
+.assist{display:flex;align-items:center;gap:6px;font-size:13px;padding:4px 10px;border-radius:8px;background:#f1f5f4}
+.grid{display:grid;grid-template-columns:1.1fr 1fr;gap:14px;margin-top:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.card h3{margin:0 0 8px;font-size:14px;display:flex;align-items:center;gap:6px}
+.pp{font-size:28px;font-weight:700}.prog{height:10px;background:#e9edef;border-radius:6px;overflow:hidden;margin:4px 0 10px}.prog i{display:block;height:100%;background:linear-gradient(90deg,#25D366,#128C7E);transition:width .6s}
+ul.plain{list-style:none;padding:0;margin:0}ul.plain li{padding:3px 0}
+.foot{font-size:11.5px;color:var(--mut);font-style:italic;margin-top:8px}
+.task{display:grid;grid-template-columns:22px 1fr auto;gap:6px;align-items:start;padding:6px 0;border-bottom:1px dashed var(--line)}
+.task:last-child{border-bottom:0}
+.task .dot{width:14px;height:14px;border-radius:50%;margin-top:3px}
+.d-done{background:var(--ok)}.d-blocked{background:var(--bad)}.d-paused{background:#b0bec5}.d-todo{background:#fff;border:2px solid var(--todo)}.d-in_progress{background:var(--todo)}
+.task.fix{margin-left:22px;background:#fff8f7;border-radius:6px;padding:6px}
+.task .why{font-size:12px;color:var(--bad);margin-top:2px}.task .fixhi{font-size:12px;color:var(--mut)}
+.task .own{font-size:11.5px;color:var(--mut);text-align:right}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}
+tr.gap td{color:var(--bad);font-weight:600}
+.docs{display:flex;gap:8px;flex-wrap:wrap}.doc{width:130px;font-size:12px}.doc img{width:130px;height:86px;object-fit:cover;border-radius:6px;border:1px solid var(--line);background:#fafafa}
+.tl{max-height:420px;overflow:auto}.ev{display:grid;grid-template-columns:64px 1fr;gap:8px;padding:5px 0;border-bottom:1px solid #f1f3f4;font-size:12.5px}
+.ev .t{color:var(--mut);font-variant-numeric:tabular-nums}.ev .d{color:var(--mut);font-size:12px}
+.ev.REPLANNED{background:#f0faf4}.ev.BLOCKER_RAISED{background:#fff6f5}.ev.APPROVALS_VOIDED{background:#fff9ec}.ev.ACTION_SIMULATED{background:#f3f7ff}
+.sim{display:inline-block;background:#fff3c4;border:1px dashed #d4a000;color:#5c4400;font-size:11px;padding:2px 6px;border-radius:4px}
+.toast{position:fixed;right:18px;bottom:18px;background:#14202a;color:#fff;padding:10px 14px;border-radius:10px;max-width:420px;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.25);z-index:10;white-space:pre-wrap}
+.empty{color:var(--mut);padding:40px;text-align:center}
+a.cite{color:#027eb5;font-size:12px}
+@media (max-width:1000px){.tiles{grid-template-columns:repeat(4,1fr)}.wrap{grid-template-columns:1fr}.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><b>🏠 GharSetu AI</b><span>· JanAI Café / caseworker dashboard</span><span class="sp"></span><a href="/chat" target="_blank">Family chat ↗</a><a href="/">Home</a></header>
+<div class="banner">Demo · Synthetic data only · Every action is SIMULATED — no government, bank or portal system contacted</div>
+<section class="tiles" id="tiles"></section>
+<div class="wrap">
+  <aside class="list"><h3><span>Cases</span><span id="count"></span></h3><div id="cases"></div></aside>
+  <main id="main"><div class="card empty">Baayein se case chunein. Naya case banane ke liye <a href="/chat" target="_blank">family chat</a> kholein.</div></main>
+</div>
+<script src="/static/dashboard.js?v=6"></script>
+</body>
+</html>

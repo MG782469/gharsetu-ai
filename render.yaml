@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: gharsetu-ai
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: DEMO_PUBLIC
+        value: "1"
+      - key: GNANI_MODE
+        value: mock
+      - key: WHATSAPP_MODE
+        value: "off"
+      - key: GEMINI_MODEL
+        value: gemini-3.1-flash-lite
+      - key: PHONE_SALT
+        generateValue: true
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY_2
+        sync: false
+      - key: GEMINI_API_KEY_3
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
+      - key: GNANI_API_KEY
+        sync: false
+      - key: WORKER_TOKEN
+        sync: false
+      - key: PUBLIC_BASE_URL
+        sync: false

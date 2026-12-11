@@ -1,0 +1,72 @@
+{
+ "run_id": "0f3499da",
+ "run_at": "2026-12-11T14:26:43",
+ "label": "synthetic, in-sample",
+ "rules": {
+  "passed": 43,
+  "total": 43,
+  "misses": []
+ },
+ "names": {
+  "total": 40,
+  "correct": 34,
+  "matrix": {
+   "MATCH": {
+    "MATCH": 23,
+    "MISMATCH": 1,
+    "UNSURE": 2
+   },
+   "MISMATCH": {
+    "MATCH": 0,
+    "MISMATCH": 11,
+    "UNSURE": 3
+   }
+  },
+  "missed_mismatches": 0,
+  "misses": [
+   {
+    "a": "Rajesh Oraon",
+    "b": "Rakesh Oraon",
+    "truth": "MISMATCH",
+    "got": "UNSURE"
+   },
+   {
+    "a": "Kavita Devi",
+    "b": "Savita Devi",
+    "truth": "MISMATCH",
+    "got": "UNSURE"
+   },
+   {
+    "a": "Mahesh Mahto",
+    "b": "महेश महतो",
+    "truth": "MATCH",
+    "got": "UNSURE"
+   },
+   {
+    "a": "Sita Devi",
+    "b": "Gita Devi",
+    "truth": "MISMATCH",
+    "got": "UNSURE"
+   },
+   {
+    "a": "Ramesh Lal",
+    "b": "R. Lal",
+    "truth": "MATCH",
+    "got": "UNSURE"
+   },
+   {
+    "a": "Manoj Sahu",
+    "b": "Manoj Sao",
+    "truth": "MATCH",
+    "got": "MISMATCH"
+   }
+  ]
+ },
+ "faults": {
+  "seed": 7,
+  "total": 30,
+  "passed": 30,
+  "unsafe_executions": 0,
+  "failures": []
+ }
+}

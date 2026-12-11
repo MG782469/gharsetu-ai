@@ -1,0 +1,11 @@
+{
+  "when": "13-14 Dec 2026",
+  "title": "What we heard, and what we changed",
+  "spoke": "N calls: X families, Y JanAI Cafe operators, ... (districts). Counts below are n of N.",
+  "rows": [
+    { "heard": "Name mismatch found only after applying", "n": "5 / 8", "changed": "Names checked before the apply step; mismatch becomes a blocker" }
+  ],
+  "quotes": [
+    { "text": "exact words from the call", "who": "role, district" }
+  ]
+}

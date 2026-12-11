@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#075E54">
+<title>GharSetu AI — zameen se pakka ghar tak</title>
+<meta name="description" content="Agentic AI caseworker that walks a rural family from land they own to a pucca home: scheme screening, documents, cost, money plan, approvals, follow-ups.">
+<style>
+:root{--g:#075E54;--g2:#128C7E;--ink:#14202a;--mut:#5f6b73;--line:#e3e7ea}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari",sans-serif;color:var(--ink);background:#f4f6f7}
+.banner{background:#fff3c4;color:#5c4400;text-align:center;font-size:12.5px;padding:6px}
+.hero{background:linear-gradient(160deg,#075E54 0%,#0b7a6c 55%,#128C7E 100%);color:#fff;padding:44px 20px 54px}
+.in{max-width:1040px;margin:0 auto}
+.hero h1{font-size:clamp(28px,5vw,44px);margin:0 0 10px;line-height:1.15}
+.hero p.lead{font-size:clamp(16px,2.4vw,19px);max-width:680px;opacity:.95;margin:0 0 24px;line-height:1.5}
+.cta{display:flex;flex-wrap:wrap;gap:12px}
+.cta a,.cta button{font:inherit;font-size:16px;font-weight:600;padding:13px 20px;border-radius:12px;text-decoration:none;cursor:pointer;border:0}
+.cta .p{background:#25D366;color:#063d36}.cta .s{background:#fff;color:var(--g)}.cta .t{background:transparent;border:1.5px solid rgba(255,255,255,.7);color:#fff}
+.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:-30px}
+.step{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;box-shadow:0 4px 14px rgba(0,0,0,.05)}
+.step b{display:block;margin:6px 0 4px}.step span{color:var(--mut);font-size:13.5px;line-height:1.45}.step i{font-style:normal;font-size:22px}
+.row{display:grid;grid-template-columns:1.2fr 1fr;gap:16px;margin:22px auto}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.card h2{font-size:17px;margin:0 0 10px}.card ul{margin:0;padding-left:18px;line-height:1.7;color:#2c3a44;font-size:14.5px}
+.samples a{display:inline-block;margin:4px 6px 4px 0;font-size:13.5px;color:#027eb5}
+.trust{font-size:13px;color:var(--mut);line-height:1.6}
+footer{text-align:center;color:var(--mut);font-size:12.5px;padding:20px}
+.tour{position:fixed;inset:0;background:rgba(10,20,25,.6);display:none;align-items:center;justify-content:center;z-index:9;padding:16px}
+.tour.on{display:flex}.tbox{background:#fff;border-radius:14px;max-width:460px;width:100%;padding:20px 22px}
+.tbox h3{margin:0 0 8px}.tbox p{margin:0 0 14px;line-height:1.55;color:#2c3a44}.tnav{display:flex;align-items:center;gap:8px}
+.tnav .sp{flex:1}.tnav button{font:inherit;padding:8px 14px;border-radius:9px;border:1px solid var(--line);background:#fff;cursor:pointer}
+.tnav .go{background:var(--g2);color:#fff;border-color:var(--g2)}.dots i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#d0d7db;margin-right:4px}.dots i.on{background:var(--g2)}
+@media (max-width:860px){.steps{grid-template-columns:1fr 1fr}.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="banner">Demo · Simulated WhatsApp channel · Synthetic data only</div>
+<section class="hero"><div class="in">
+  <h1>🏠 GharSetu AI<br>zameen se pakka ghar tak</h1>
+  <p class="lead">Ek AI caseworker jo gaon ke parivaar ke saath WhatsApp par — Hindi mein, likh kar ya bol kar — yojana jaanch, kagaz, kharcha, paise ka plan aur aavedan tak har kadam chalta hai. Rukawat aaye to khud naya plan banata hai. Koi bhi kaam family ki "Haan" ke bina nahi.</p>
+  <div class="cta"><a class="p" href="/chat">💬 Family ki tarah try karein</a><a class="s" href="/dashboard">🧑‍💼 JanAI Café dashboard</a><button class="t" id="tourBtn">▶ 60-second tour</button></div>
+</div></section>
+<div class="in" style="padding:0 16px">
+  <div class="steps">
+    <div class="step"><i>🗣️</i><b>Samjhe</b><span>Hindi / Hinglish text ya voice note. Har sankhya padh kar pakki ki jaati hai.</span></div>
+    <div class="step"><i>📋</i><b>Jaanche</b><span>PMAY-G aur Abua Awas ke official niyam — code mein, AI ke andaaze se nahi. Source link ke saath.</span></div>
+    <div class="step"><i>📄</i><b>Pakde</b><span>Aadhaar vs khatiyan naam mismatch, swargiya malik, office band — sab rukawat ban kar plan mein.</span></div>
+    <div class="step"><i>💰</i><b>Plan kare</b><span>Har stage ka kharcha aur kisht — kis stage par kitne paise kam padenge, aur 3 raaste.</span></div>
+    <div class="step"><i>✋</i><b>Poochhe</b><span>Aavedan sirf family ki version-bound "Haan" se. Case badle to purani Haan radd.</span></div>
+  </div>
+  <div class="row">
+    <div class="card"><h2>Demo kaise dekhein (3 minute)</h2><ul>
+      <li><b>Family chat</b> kholein → "Shuru karein" → sahmati → apni zameen, bachat, ghar batayein.</li>
+      <li>Neeche ke sample kagaz download karke chat mein 📎 se bhejein — pehle <i>mismatch</i> wala, phir <i>corrected</i>.</li>
+      <li><b>Dashboard</b> par wahi case live dikhega: task plan, rukawatein, audit timeline.</li>
+      <li>Dashboard ke buttons: <b>Office band</b>, <b>Kisht late</b>, <b>⏩ +30 din</b> — dekhein agent kaise naya plan banata hai aur chat mein yaad dilata hai.</li></ul>
+      <p class="samples"><b>Sample kagaz (synthetic):</b><br>
+        <a href="/samples/aadhaar_sample.png" download>Aadhaar (Ramesh Lal)</a>
+        <a href="/samples/land_record_mismatch.png" download>Khatiyan (Ramesh Kumar — mismatch)</a>
+        <a href="/samples/land_record_corrected.png" download>Khatiyan (corrected)</a></p></div>
+    <div class="card"><h2>Bharosa kyun</h2><p class="trust">
+      • Paat­rata, paisa, task status aur approval — sab tested code tay karta hai; AI sirf padhta aur saral bhasha mein likhta hai.<br>
+      • Har yojana jawab ke saath official source (PIB / myScheme) aur "Gram Sabha / official verification final hai."<br>
+      • Har sarkari / bank kaam is demo mein <b>SIMULATED</b> hai — koi asli portal nahi chhua jaata.<br>
+      • Phone number store nahi hota (sirf hash). Sahmati ke bina koi jaankari AI ko nahi jaati.<br>
+      • Readiness is a checklist, not eligibility or approval.</p></div>
+  </div>
+</div>
+<footer>Tech4Bharat · Real Estate &amp; Land · PS 1.1 — Team GharSetu (BIT Mesra) · Synthetic data only</footer>
+<div class="tour" id="tour"><div class="tbox"><h3 id="tt"></h3><p id="tp"></p>
+  <div class="tnav"><span class="dots" id="td"></span><span class="sp"></span><button id="tskip">Band karein</button><button class="go" id="tnext">Aage</button></div></div></div>
+<script>
+(function(){
+  const S=[
+    ['1 · Family WhatsApp par baat karti hai','Ramesh ji (2 acre, ₹40,000 bachat, kachcha ghar) Hindi mein likhte ya bolte hain. GharSetu har sankhya padh kar poochhta hai: "Maine ₹40,000 likha — sahi hai?"'],
+    ['2 · Yojana jaanch rules se','PMAY-G aur Abua Awas ke official niyam code mein. Jawab sirf "sambhavit match" — aakhri faisla Gram Sabha / official verification ka. Source link saath mein.'],
+    ['3 · Rukawat → naya plan','Aadhaar par "Ramesh Lal", khatiyan par "Ramesh Kumar". Agent naam-sudhaar ka kaam Panchayat ko deta hai, aage ke kaam rokta hai, baaki chalne deta hai. Sahi kagaz aate hi plan apne aap aage.'],
+    ['4 · Paise ka plan','₹1,55,000 ka ghar, 5 stage. Stage 3 par ₹35,000 kam padenge — 3 raaste: kaam aage, SHG loan, apni mazdoori. (Assumption saaf likha hai.)'],
+    ['5 · Haan ke baad hi kaam','Aavedan sirf family ki version-bound "Haan" se — receipt par SIMULATED. ⏩ +30 din dabaayein: agent khud yaad dilata hai. Ab khud try karein!']];
+  let i=0;const T=document.getElementById('tour');
+  function show(){document.getElementById('tt').textContent=S[i][0];document.getElementById('tp').textContent=S[i][1];
+    document.getElementById('td').innerHTML=S.map((_,k)=>'<i class="'+(k===i?'on':'')+'"></i>').join('');
+    document.getElementById('tnext').textContent=i===S.length-1?'Chat kholein →':'Aage';}
+  document.getElementById('tourBtn').onclick=()=>{i=0;show();T.classList.add('on');};
+  document.getElementById('tskip').onclick=()=>T.classList.remove('on');
+  document.getElementById('tnext').onclick=()=>{if(i===S.length-1){location.href='/chat';return;}i++;show();};
+  let timer=null;T.addEventListener('transitionend',()=>{});
+  document.getElementById('tourBtn').addEventListener('click',()=>{clearInterval(timer);timer=setInterval(()=>{if(!T.classList.contains('on')||i===S.length-1){clearInterval(timer);return;}i++;show();},12000);});
+})();
+</script>
+</body>
+</html>

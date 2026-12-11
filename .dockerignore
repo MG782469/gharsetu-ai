@@ -1,0 +1,10 @@
+.git
+.env
+*.sqlite3
+uploads
+__pycache__
+.pytest_cache
+.superpowers
+tests
+bench
+docs
