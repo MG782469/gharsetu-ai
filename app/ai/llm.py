@@ -120,11 +120,13 @@ def _genai_transport(timeout_s: float):
     timeout_s = max(timeout_s, 10)  # API rejects deadlines under 10 s
     from google import genai
     from google.genai import types
-    clients: dict[str, object] = {}
+    clients: dict[tuple[str, float], object] = {}
 
     def call(key: str, model: str, contents, config: dict) -> str:
-        if key not in clients:
-            clients[key] = genai.Client(api_key=key, http_options=types.HttpOptions(timeout=int(timeout_s * 1000)))
+        t = max(float(config.get("timeout_s") or timeout_s), 10)
+        if (key, t) not in clients:
+            clients[(key, t)] = genai.Client(api_key=key, http_options=types.HttpOptions(timeout=int(t * 1000)))
+        client = clients[(key, t)]
         def cfg_for(m: str, thinking_off: bool = True):
             extra = _thinking_kwargs(m) if thinking_off else {}
             return types.GenerateContentConfig(response_mime_type="application/json", response_schema=config["schema"],
@@ -135,7 +137,7 @@ def _genai_transport(timeout_s: float):
             parts = [types.Part.from_bytes(data=data, mime_type=mime), prompt]
         def gen(m: str):
             return _gen_plain_on_400(
-                lambda mm, think: clients[key].models.generate_content(model=mm, contents=parts, config=cfg_for(mm, think)), m)
+                lambda mm, think: client.models.generate_content(model=mm, contents=parts, config=cfg_for(mm, think)), m)
         resp = _with_backup_model(gen, model)
         _record_usage(resp)
         return resp.text
@@ -154,29 +156,39 @@ class GeminiPool:
         self.metrics = metrics
 
     OUTAGE_PAUSE_S = 60
+    MEDIA_OPS = ("listen", "document")  # audio and photos take Gemini longer than a text turn
+    MEDIA_TIMEOUT_S = 60  # 12 Dec 2026: a 6 s voice note took Gemini 40-50 s on every model and format
+    MEDIA_BUDGET_S = 55  # a key that timed out at 60 s is not followed by another 60 s wait
 
     def _optional_ok(self) -> bool:
         return self._clock() >= self._down_until
 
     def _call(self, contents, schema: dict, temperature: float = 0.2, op: str = "ai") -> dict | None:
         t0 = time.perf_counter()
-        data, tries = self._call_keys(contents, schema, temperature)
+        media = op in self.MEDIA_OPS
+        data, tries = self._call_keys(contents, schema, temperature,
+                                      self.MEDIA_TIMEOUT_S if media else self.timeout_s,
+                                      self.MEDIA_BUDGET_S if media else self.budget_s)
         if self.metrics is not None and self.keys:
             self.metrics.record(op, data is not None, (time.perf_counter() - t0) * 1000, max(tries, 1))
             if data is None:
                 self.metrics.outage()
         return data
 
-    def _call_keys(self, contents, schema: dict, temperature: float) -> tuple[dict | None, int]:
+    def _call_keys(self, contents, schema: dict, temperature: float, timeout_s: float | None = None,
+                   budget_s: float | None = None) -> tuple[dict | None, int]:
+        timeout_s = self.timeout_s if timeout_s is None else timeout_s
+        budget_s = self.budget_s if budget_s is None else budget_s
         n = len(self.keys)
         start = self._clock()
         for i in range(n):
-            if i and self._clock() - start >= self.budget_s:
+            if i and self._clock() - start >= budget_s:
                 log.warning("gemini time budget used up after %d tries", i)
                 break
             key = self.keys[(self._next + i) % n]
             try:
-                raw = self._transport(key, self.model, contents, {"schema": schema, "temperature": temperature})
+                raw = self._transport(key, self.model, contents, {"schema": schema, "temperature": temperature,
+                                                                "timeout_s": timeout_s})
                 data = json.loads(raw)
                 self._next = (self._next + i + 1) % n
                 return data, i + 1

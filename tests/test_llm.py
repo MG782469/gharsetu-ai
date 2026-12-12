@@ -188,3 +188,45 @@ def test_default_and_backup_models_are_the_working_pair():
     from app.config import Settings
     assert Settings.__dataclass_fields__["GEMINI_MODEL"].default == "gemini-3.5-flash-lite"
     assert FALLBACK_MODEL == "gemini-3.1-flash-lite"
+
+
+def test_voice_and_photo_calls_get_a_longer_deadline_than_text():
+    """Hearing audio or reading a photo takes Gemini longer than a text turn; a 10 s cut-off failed every voice note live."""
+    seen = {}
+
+    def rec(key, model, contents, cfg):
+        seen[len(seen)] = cfg.get("timeout_s")
+        raise RuntimeError("503")
+    pool = GeminiPool(["k1"], "m", "e", transport=rec, clock=lambda: 0.0)
+    pool.understand("haan", "")
+    pool.transcribe(b"RIFF", "audio/wav")
+    pool.read_document(b"\x89PNG", "image/png")
+    assert seen[0] == 10 and seen[1] >= 30 and seen[2] >= 30
+
+
+def test_a_slow_voice_call_still_reaches_the_second_key():
+    now = [0.0]
+    calls = []
+
+    def slow(key, model, contents, cfg):
+        calls.append(key)
+        now[0] += 25
+        if key == "k1":
+            raise TimeoutError()
+        return '{"heard": true, "text": "2 acre zameen"}'
+    pool = GeminiPool(["k1", "k2", "k3"], "m", "e", transport=slow, clock=lambda: now[0])
+    assert pool.transcribe(b"RIFF", "audio/wav") == ("ok", "2 acre zameen")
+    assert calls == ["k1", "k2"]
+
+
+def test_a_voice_call_that_timed_out_is_not_followed_by_another_full_wait():
+    now = [0.0]
+    calls = []
+
+    def hung(key, model, contents, cfg):
+        calls.append(key)
+        now[0] += cfg["timeout_s"]
+        raise TimeoutError()
+    pool = GeminiPool(["k1", "k2", "k3"], "m", "e", transport=hung, clock=lambda: now[0])
+    assert pool.transcribe(b"RIFF", "audio/wav") is None
+    assert calls == ["k1"] and now[0] <= 60
