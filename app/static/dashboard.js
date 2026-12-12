@@ -16,7 +16,7 @@
     $('main').innerHTML = '<div class="card empty">🔒 Ye dashboard JanAI Café worker ke liye hai. <button id="unlock">Token daalein</button></div>';
   }
   const NEEDS_NEW_DOC = ['DOCUMENT_MISMATCH', 'OWNER_NOT_APPLICANT'];
-  let lastSig = '', selected = localStorage.getItem('gs_sel'), token = localStorage.getItem('gs_wtoken') || '', assisted = false, lastVersion = null;
+  let lastSig = '', selected = new URLSearchParams(location.search).get('case') || localStorage.getItem('gs_sel'), token = localStorage.getItem('gs_wtoken') || '', assisted = false, lastVersion = null;
 
   async function api(path, opts) {
     opts = opts || {};
@@ -134,28 +134,28 @@
         <button class="primary" data-assist-action="book_office_or_janai_cafe_slot">Panchayat / JanAI Café slot (SIMULATED)</button></div></div>` : ''}
       <div class="grid">
         <div>
-          <div class="card"><h3>🏠 Housing Readiness Passport</h3><div class="pp">${p.readiness_pct}%</div><div class="prog"><i style="width:${p.readiness_pct}%"></i></div>
+          <div class="card"><h3><svg class="hi" aria-hidden="true"><use href="/static/icons.svg#home"/></svg>Housing Readiness Passport</h3><div class="pp">${p.readiness_pct}%</div><div class="prog"><i style="width:${p.readiness_pct}%"></i></div>
             <ul class="plain">${p.checks.map(([l, ok]) => `<li>${ok ? '✅' : '⏳'} ${esc(l)}</li>`).join('')}</ul>
             <div style="margin-top:6px">👉 <b>Agla kadam:</b> ${esc(p.next_step_hi)}</div><div class="foot">${esc(p.footnote)}</div>
             <div style="margin-top:8px"><button data-sign="1">🔏 Signed passport QR</button></div><div id="qr-out">${qrHtml[c.id] || ''}</div></div>
-          <div class="card" style="margin-top:14px"><h3>🧭 Kaam ki yojana (task plan)</h3>${orderTasks(c.tasks).map(taskRow).join('')}</div>
+          <div class="card" style="margin-top:14px"><h3><svg class="hi" aria-hidden="true"><use href="/static/icons.svg#clipboard"/></svg>Kaam ki yojana (task plan)</h3>${orderTasks(c.tasks).map(taskRow).join('')}</div>
         </div>
         <div>
-          <div class="card"><h3>📋 Yojana jaanch (rules, AI nahi)</h3><ul class="plain">${screening}</ul><div class="foot">Gram Sabha / official verification final hai.</div></div>
-          <div class="card" style="margin-top:14px"><h3>💰 Kharcha aur paisa</h3>
+          <div class="card"><h3><svg class="hi" aria-hidden="true"><use href="/static/icons.svg#shield"/></svg>Yojana jaanch (rules, AI nahi)</h3><ul class="plain">${screening}</ul><div class="foot">Gram Sabha / official verification final hai.</div></div>
+          <div class="card" style="margin-top:14px"><h3><svg class="hi" aria-hidden="true"><use href="/static/icons.svg#rupee"/></svg>Kharcha aur paisa</h3>
             ${d.cost ? `<div>Ghar: <b>${esc(d.cost.house_type)}</b> · kul <b>${inr(d.cost.total_inr)}</b> <span class="badge b-mut">${esc(d.cost.label)}</span></div>` : '<div class="fixhi">Abhi ghar ka size nahi chuna</div>'}
             ${cash ? `<table style="margin-top:6px"><tr><th></th><th>Kharcha</th><th>Aaya</th><th>Bacha</th></tr>${cash}</table><div class="foot">Kisht ka samay = assumption${c.funding_choice ? ' · chuna: ' + esc(c.funding_choice) : ''}</div>` : ''}</div>
-          <div class="card" style="margin-top:14px"><h3>📄 Documents</h3><div class="docs">${docs}</div></div>
-          <div class="card" style="margin-top:14px"><h3>✋ Approvals (version-bound)</h3>${approvals ? `<table><tr><th>Kaam</th><th>Version</th><th>Kisne</th><th></th></tr>${approvals}</table>` : '<div class="fixhi">Abhi koi approval nahi</div>'}
+          <div class="card" style="margin-top:14px"><h3><svg class="hi" aria-hidden="true"><use href="/static/icons.svg#file"/></svg>Documents</h3><div class="docs">${docs}</div></div>
+          <div class="card" style="margin-top:14px"><h3><svg class="hi" aria-hidden="true"><use href="/static/icons.svg#hand"/></svg>Approvals (version-bound)</h3>${approvals ? `<table><tr><th>Kaam</th><th>Version</th><th>Kisne</th><th></th></tr>${approvals}</table>` : '<div class="fixhi">Abhi koi approval nahi</div>'}
             <div class="foot"><span class="sim">SIMULATED — no government, bank or portal system contacted</span></div></div>
-          <div class="card" style="margin-top:14px"><h3>🔐 Sahmati (DPDP consent ledger)</h3>${(d.consent || []).length ? d.consent.map((x) =>
+          <div class="card" style="margin-top:14px"><h3><svg class="hi" aria-hidden="true"><use href="/static/icons.svg#lock"/></svg>Sahmati (DPDP consent ledger)</h3>${(d.consent || []).length ? d.consent.map((x) =>
             `<div>${x.action === 'GIVEN' ? '✅ Sahmati mili' : esc(x.action)} · ${new Date(x.ts).toLocaleString('hi-IN')} · notice ${esc(x.notice_version || '')}
              <div class="fixhi">Uddeshya: ${esc((x.purposes || []).join(', '))} · ${esc(x.channel || '')}</div></div>`).join('') : '<div class="fixhi">Abhi sahmati nahi</div>'}
             <div class="fixhi" style="margin-top:6px">Parivaar chat mein "mera data mitao" likh kar sab mita sakta hai; sirf mitaane ka reference bachta hai.</div></div>
-          <div class="card" style="margin-top:14px"><h3>🤖 Agents at work</h3><div class="agents">${(d.agents || []).map((a) =>
+          <div class="card" style="margin-top:14px"><h3><svg class="hi" aria-hidden="true"><use href="/static/icons.svg#operator"/></svg>Agents at work</h3><div class="agents">${(d.agents || []).map((a) =>
             `<div class="agent ${a.count ? 'on' : ''}" title="${esc(a.does)}"><div class="ai">${a.icon}</div><div><b>${esc(a.name)}</b>
              <div class="fixhi">${esc(a.does)}</div><div class="fixhi">${a.count} kaam${a.last_type ? ' · aakhri: ' + esc(EVENT_HI[a.last_type] || a.last_type) : ''}</div></div></div>`).join('')}</div></div>
-          <div class="card" style="margin-top:14px"><h3>🕘 Audit timeline <button data-verify="1" style="float:right">🔗 Chain verify karein</button></h3>
+          <div class="card" style="margin-top:14px"><h3><svg class="hi" aria-hidden="true"><use href="/static/icons.svg#search"/></svg>Audit timeline <button data-verify="1" style="float:right">🔗 Chain verify karein</button></h3>
             <div class="fixhi">Har event pichhle event ka SHA-256 hash saath rakhta hai — beech mein koi badlav ho to chain toot jaati hai.</div>
             <div id="verify-out"></div><div class="tl">${events}</div></div>
         </div>

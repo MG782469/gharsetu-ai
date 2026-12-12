@@ -4,31 +4,54 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GharSetu AI — Passport verify</title>
+<meta name="theme-color" content="#7A1029">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Noto+Sans+Devanagari:wght@400;600&display=swap">
+<link rel="stylesheet" href="/static/gs.css?v=2">
 <style>
-:root{--g:#075E54;--ok:#1a7f37;--okb:#e6f4ea;--bad:#c62828;--badb:#fdecea;--warn:#a15c00;--warnb:#fff4e0;--mut:#5f6b73;--line:#e3e7ea;--bg:#f4f6f7;--ink:#14202a}
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari",sans-serif;color:var(--ink);background:var(--bg);font-size:15px}
-header{background:var(--g);color:#fff;padding:12px 18px;font-weight:600}
-main{max-width:560px;margin:18px auto;padding:0 14px}
-.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
-.verdict{font-size:20px;font-weight:700;padding:12px 14px;border-radius:10px}
-.ok{background:var(--okb);color:var(--ok)}.bad{background:var(--badb);color:var(--bad)}.warn{background:var(--warnb);color:var(--warn)}
-.big{font-size:40px;font-weight:800}.mut{color:var(--mut);font-size:13px}
-ul{padding-left:18px;margin:6px 0}code{word-break:break-all;font-size:12px}
-textarea{width:100%;height:90px;font:12px monospace}button{padding:8px 14px;border-radius:8px;border:1px solid var(--g);background:var(--g);color:#fff}
+body{background:radial-gradient(900px 420px at 50% -120px,#F6D9BE 0,transparent 70%),var(--paper)}
+main{max-width:620px;margin:28px auto 0;padding:0 18px}
+.pass{position:relative;overflow:hidden;padding:0}
+.pass .ph{display:flex;align-items:center;gap:12px;padding:16px 20px;background:linear-gradient(120deg,var(--maroon-900),var(--maroon-700));color:#fff}
+.pass .ph svg{width:40px;height:40px}.pass .ph b{display:block;font-size:17px}.pass .ph small{color:#F3D9C6;font-size:12.5px}
+.pass .body{padding:20px 22px 22px}
+.verdict{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:700;padding:12px 14px;border-radius:12px;border:1px solid}
+.verdict svg{width:24px;height:24px;flex:none}
+.v-ok{background:var(--ok-bg);color:var(--ok);border-color:#BFE3D6}.v-bad{background:var(--bad-bg);color:var(--bad);border-color:#F2C4CF}.v-warn{background:var(--warn-bg);color:var(--warn);border-color:#F5D7A8}
+.score{display:flex;align-items:flex-end;gap:16px;margin:20px 0 6px}
+.big{font-size:56px;font-weight:700;letter-spacing:-.03em;line-height:1;color:var(--maroon-900)}
+.meter{flex:1;height:12px;background:#F1E7DC;border-radius:8px;overflow:hidden;margin-bottom:10px}.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--gold-400),var(--saffron-500) 60%,var(--maroon-500))}
+.checks{list-style:none;padding:0;margin:14px 0}.checks li{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line-2)}
+.checks li svg{width:20px;height:20px;flex:none}.checks .y{color:var(--ok)}.checks .n{color:#B9A99D}
+.kvs{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:15px;margin-top:12px}.kvs span:nth-child(odd){color:var(--ink-3)}.kvs span:nth-child(even){font-weight:700}
+.note{margin-top:14px;font-size:13.5px;color:var(--ink-3)}
+code{word-break:break-all;font-size:12.5px;background:var(--sand-100);padding:2px 6px;border-radius:6px}
+textarea{width:100%;height:96px;font:13px ui-monospace,Consolas,monospace;border:1.5px solid var(--line);border-radius:12px;padding:10px;margin:8px 0 10px;background:#fff;color:var(--ink)}
+textarea:focus{border-color:var(--maroon-500);outline:0}
+.stack>*+*{margin-top:14px}
 </style>
 </head>
 <body>
-<header>🏠 GharSetu AI · Housing Readiness Passport — verify</header>
-<main>
-  <div id="out" class="card">Jaanch ho rahi hai…</div>
-  <div class="card mut">
-    Yeh passport ek <b>Verifiable Credential</b> hai: GharSetu ki Ed25519 key se signed. Ek bhi sankhya badli to signature toot jaata hai.
-    Yeh sirf taiyaari ki checklist hai — <b>yojana ki paatrata, manzoori ya loan approval nahi</b>.
-    <div style="margin-top:8px">Issuer: <code id="did">…</code></div>
-  </div>
-  <div class="card"><div class="mut">QR ke bina? Passport code yahan chipkaayein:</div>
-    <textarea id="code" aria-label="Passport code"></textarea><button id="go">Verify</button></div>
-  <p class="mut">Demo · synthetic data only.</p>
+<header class="topbar"><div class="wrap">
+  <a class="brand" href="/"><svg aria-hidden="true"><use href="/static/icons.svg#logo"/></svg><span>GharSetu AI<small>Passport verify</small></span></a>
+  <nav class="nav" aria-label="Pages"><a href="/chat"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#chat"/></svg>Chat</a><a href="/dashboard"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#dash"/></svg>Dashboard</a></nav>
+</div></header>
+<main class="stack">
+  <section class="card pass" aria-live="polite">
+    <div class="ph"><svg aria-hidden="true"><use href="/static/icons.svg#logo"/></svg><div><b>Housing Readiness Passport</b><small>Ed25519 signed · Verifiable Credential</small></div></div>
+    <div class="body" id="out">Jaanch ho rahi hai…</div>
+  </section>
+  <section class="card card-pad">
+    <div class="eyebrow">Yeh kya hai</div>
+    <p style="margin:6px 0 0">Yeh passport GharSetu ki Ed25519 key se signed hai. Ek bhi sankhya badli to signature toot jaata hai. Yeh sirf taiyaari ki checklist hai: <b>yojana ki paatrata, manzoori ya loan approval nahi</b>.</p>
+    <p class="muted" style="margin:10px 0 0">Issuer: <code id="did">…</code></p>
+  </section>
+  <section class="card card-pad">
+    <label class="eyebrow" for="code">QR ke bina? Passport code chipkaayein</label>
+    <textarea id="code"></textarea>
+    <button class="btn btn-primary" id="go" type="button"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#shield"/></svg>Verify karein</button>
+  </section>
+  <p class="muted" style="font-size:13px">Demo · synthetic data only.</p>
 </main>
 <script>
 (function () {
@@ -38,24 +61,24 @@ textarea{width:100%;height:90px;font:12px monospace}button{padding:8px 14px;bord
   const STATUS = { POTENTIAL_MATCH: 'potential match', UNVERIFIED: 'unverified', LIKELY_EXCLUDED: 'likely excluded' };
   fetch('/api/credential/issuer').then((r) => r.json()).then((d) => { document.getElementById('did').textContent = d.did; });
   async function check(jws) {
-    if (!jws) { out.innerHTML = 'Passport ka QR scan karein ya code neeche chipkaayein.'; return; }
+    if (!jws) { out.innerHTML = '<p class="muted" style="margin:0">Passport ka QR scan karein ya code neeche chipkaayein.</p>'; return; }
     out.textContent = 'Jaanch ho rahi hai…';
     const r = await fetch('/api/credential/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jws }) }).then((x) => x.json());
-    if (!r.valid) { out.innerHTML = `<div class="verdict bad">✗ Passport sahi nahi</div><p>${esc(r.reason)}</p>`; return; }
+    if (!r.valid) { out.innerHTML = `<div class="verdict v-bad"><svg aria-hidden="true"><use href="/static/icons.svg#alert"/></svg> Passport sahi nahi</div><p>${esc(r.reason)}</p>`; return; }
     const v = r.credential, s = v.credentialSubject;
-    out.innerHTML = `<div class="verdict ${r.current ? 'ok' : 'warn'}">${r.current ? '✓ Asli passport, aaj tak ka' : '✓ Asli passport — lekin case iske baad badla hai; naya passport maangein'}</div>
-      <div style="margin-top:12px" class="big">${esc(s.readinessPercent)}%</div><div class="mut">taiyaari (readiness)</div>
-      <ul>${(s.checks || []).map((c) => `<li>${c.done ? '✅' : '⏳'} ${esc(c.check)}</li>`).join('')}</ul>
-      <div>${(s.schemes || []).map((x) => `📋 ${esc(x.scheme)}: <b>${esc(STATUS[x.status] || x.status)}</b>`).join('<br>')}</div>
-      <div style="margin-top:6px">Khuli rukawatein: <b>${esc(s.openBlockers)}</b> · sabse bada stage gap: <b>${inr(s.largestStageGapInr)}</b></div>
-      <p class="mut">${esc(s.note)}</p>
-      <div class="mut">Case version ${esc(s.caseVersion)} · ${esc(v.validFrom)} se ${esc(v.validUntil)} tak</div>`;
+    out.innerHTML = `<div class="verdict ${r.current ? 'v-ok' : 'v-warn'}"><svg aria-hidden="true"><use href="/static/icons.svg#shield"/></svg>${r.current ? 'Asli passport, aaj tak ka' : 'Asli passport, lekin case iske baad badla hai. Naya passport maangein.'}</div>
+      <div class="score"><div><div class="big">${esc(s.readinessPercent)}%</div><div class="muted">taiyaari (readiness)</div></div><div class="meter"><i style="width:${Number(s.readinessPercent) || 0}%"></i></div></div>
+      <ul class="checks">${(s.checks || []).map((c) => `<li>${c.done ? '<svg class="y" aria-label="ho gaya"><use href="/static/icons.svg#check"/></svg>' : '<svg class="n" aria-label="baaki"><use href="/static/icons.svg#clipboard"/></svg>'}${esc(c.check)}</li>`).join('')}</ul>
+      <div class="kvs">${(s.schemes || []).map((x) => `<span>${esc(x.scheme)}</span><span>${esc(STATUS[x.status] || x.status)}</span>`).join('')}
+        <span>Khuli rukawatein</span><span>${esc(s.openBlockers)}</span><span>Sabse bada stage gap</span><span>${inr(s.largestStageGapInr)}</span></div>
+      <p class="note">${esc(s.note)}</p>
+      <div class="muted" style="font-size:13px">Case version ${esc(s.caseVersion)} · ${esc(v.validFrom)} se ${esc(v.validUntil)} tak</div>`;
   }
   document.getElementById('go').onclick = () => check(document.getElementById('code').value.trim());
   const m = location.pathname.match(/^\/v\/([A-Za-z0-9_-]+)$/);
   if (m) {  // short QR link: fetch the signed code from the issuer, then check its signature like any other
     fetch('/api/credential/' + m[1]).then((r) => r.ok ? r.json() : { jws: '' })
-      .then((d) => d.jws ? check(d.jws) : (out.innerHTML = '<div class="verdict bad">✗ Yeh passport code nahi mila</div>'));
+      .then((d) => d.jws ? check(d.jws) : (out.innerHTML = '<div class="verdict v-bad"><svg aria-hidden="true"><use href="/static/icons.svg#alert"/></svg> Yeh passport code nahi mila</div>'));
   } else check(decodeURIComponent(location.hash.slice(1)));
 })();
 </script>

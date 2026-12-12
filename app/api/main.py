@@ -31,6 +31,7 @@ from app.config import Settings
 from app.domain import approval as appr
 from app.domain.followups import message_hi
 from app.domain.models import BlockerType
+from app import roles as roles_mod
 from app.service import FAULTS, CaseService
 from app.storage.files import LocalFileStore, make_file_store
 from app.storage.repo import dumps, make_repo
@@ -365,17 +366,103 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
     def credential_issuer():
         return {"did": issuer.did, "alg": "EdDSA (Ed25519)", "format": "W3C VC 2.0 as compact JWS (vc+jwt)"}
 
-    @app.get("/api/cases/{case_id}/credential", dependencies=[Depends(worker)])
-    def credential(case_id: str, request: Request):
+    def sign_passport(case_id: str, base_url: str) -> dict:
         c = case_or_404(case_id)
         jws = issue_credential(issuer, c.id, c.version, _plain(asdict(svc.passport(case_id))), svc.clock())
-        base = (s.PUBLIC_BASE_URL or str(request.base_url)).rstrip("/")
+        base = (s.PUBLIC_BASE_URL or base_url).rstrip("/")
         code = secrets.token_urlsafe(8)  # 64 random bits: the QR stays small enough for any phone camera
         repo.save_credential(code, c.id, jws)
         short = f"{base}/v/{code}"
         svc.log(case_id, "PASSPORT_SIGNED", {"version": c.version, "did": issuer.did, "code": code})
         return {"jws": jws, "verify_url": f"{base}/verify#{jws}", "short_url": short, "did": issuer.did,
                 "qr_svg": segno.make(short, error="m").svg_inline(scale=4, dark="#3b0d1a")}
+
+    @app.get("/api/cases/{case_id}/credential", dependencies=[Depends(worker)])
+    def credential(case_id: str, request: Request):
+        return sign_passport(case_id, str(request.base_url))
+
+    # ---------- role phones: each person sees only their part (server-side allow-lists) ----------
+    role_auth = roles_mod.RoleAuth(s.PHONE_SALT)
+
+    def notify_family(case, reply: dict) -> None:
+        outbox.setdefault(case.id, []).append(reply)
+        if meta and case.id in wa_numbers:
+            meta.send(wa_numbers[case.id], reply)
+
+    def role_from(request: Request) -> str:
+        try:
+            return role_auth.role_of(request.headers.get("X-Role-Token"))
+        except roles_mod.AuthError as exc:
+            raise HTTPException(401, str(exc))
+
+    @app.get("/api/roles")
+    def roles_list():
+        return {"roles": roles_mod.roles_public()}
+
+    @app.post("/api/role/login")
+    async def role_login(request: Request):
+        body = await json_object(request)
+        try:
+            code = role_auth.request_code(str(body.get("role", "")))
+        except roles_mod.AuthError as exc:
+            raise HTTPException(400, str(exc))
+        return {"sent": True, "demo_code": code}  # demo: the code is shown on screen instead of an SMS
+
+    @app.post("/api/role/verify")
+    async def role_verify(request: Request):
+        body = await json_object(request)
+        try:
+            return {"token": role_auth.verify_code(str(body.get("role", "")), str(body.get("code", "")))}
+        except roles_mod.AuthError as exc:
+            raise HTTPException(401, str(exc))
+
+    @app.get("/api/role/inbox")
+    def role_inbox(request: Request):
+        return roles_mod.inbox(svc, role_from(request))
+
+    @app.post("/api/role/cases/{case_id}/act")
+    async def role_act(case_id: str, request: Request):
+        role = role_from(request)
+        body = await json_object(request)
+        try:
+            return roles_mod.act(svc, role, case_id, str(body.get("action", "")), notify_family,
+                                 lambda cid: sign_passport(cid, str(request.base_url)))
+        except roles_mod.Forbidden:
+            raise HTTPException(403, "this phone cannot do that")
+        except KeyError:
+            raise HTTPException(404, "case not found")
+
+    @app.post("/api/role/cases/{case_id}/photo")
+    async def role_photo(case_id: str, request: Request):
+        if role_from(request) != "mason":
+            raise HTTPException(403, "only the mason's phone sends stage photos")
+        form = await request.form()
+        up = form.get("file")
+        data = await up.read() if up is not None and hasattr(up, "read") else b""
+        if not data or len(data) > MAX_UPLOAD:
+            raise HTTPException(400, "photo missing or too large")
+        try:
+            return await asyncio.to_thread(roles_mod.mason_photo, svc, llm, case_id, data,
+                                           getattr(up, "content_type", None) or "image/jpeg", notify_family)
+        except KeyError:
+            raise HTTPException(404, "case not found")
+
+    last_reset = [0.0]
+
+    @app.post("/api/demo/reset-all")
+    def reset_all():
+        """Wipe every case and bring back the two demo families. Synthetic data only; once a minute."""
+        if time.monotonic() - last_reset[0] < 60 and last_reset[0]:
+            raise HTTPException(429, "Abhi reset hua hai. Ek minute baad dobara karein.")
+        last_reset[0] = time.monotonic()
+        cases = repo.list_cases()
+        for c in cases:
+            svc.erase_case(c.id, by="demo_reset")
+        outbox.clear()
+        answered.clear()
+        from app.demo_seed import seed
+        ids = seed(svc)
+        return {"ok": True, "erased": len(cases), "seeded": ids}
 
     @app.get("/api/credential/{code}")
     def credential_lookup(code: str):
@@ -409,7 +496,9 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
     # ---------- screens ----------
     def page(name: str):
         f = STATIC / name
-        return FileResponse(f) if f.exists() else HTMLResponse(f"<p>{name} not built yet</p>", 404)
+        # no-cache: the browser revalidates (ETag), so a redeploy shows at once instead of a stale page
+        return FileResponse(f, headers={"Cache-Control": "no-cache"}) if f.exists() else \
+            HTMLResponse(f"<p>{name} not built yet</p>", 404)
 
     @app.get("/")
     def index():

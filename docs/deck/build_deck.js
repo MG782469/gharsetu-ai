@@ -491,7 +491,7 @@ async function sProof() {
   head(s, "PROOF", "Tested hard, and the misses are published");
   const n = BENCH.names, r = BENCH.rules;
   const top = [
-    ["295", "automated tests pass", "unit + integration (pytest)"],
+    ["309", "automated tests pass", "unit + integration (pytest)"],
     [`${r.passed}/${r.total}`, "scheme-rule scenarios", "every PMAY-G exclusion, boundaries, unknowns, AAY, state spellings"],
     ["30/30", "injected faults recovered", "0 actions ran without a current approval"],
     [String(n.missed_mismatches), "mismatches let through", `real name mismatches; ${n.correct}/${n.total} exact, near names go to a person`],

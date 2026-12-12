@@ -295,3 +295,10 @@ def test_case_detail_shows_the_consent_ledger(tmp_path):
     cid = _consented_case(c)
     led = c.get(f"/api/cases/{cid}").json()["consent"]
     assert led[0]["action"] == "GIVEN" and led[0]["notice_version"] and "housing_case" in led[0]["purposes"]
+
+
+def test_pages_are_revalidated_so_a_redeploy_shows_at_once(tmp_path):
+    c, _, _ = make(tmp_path)
+    for path in ("/", "/chat", "/dashboard", "/verify"):
+        r = c.get(path)
+        assert r.status_code == 200 and "no-cache" in r.headers.get("cache-control", ""), path

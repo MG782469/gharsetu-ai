@@ -65,7 +65,7 @@
     if (m.kind === 'receipt') {
       return `<div class="receipt">${fmt(m.text)}</div>`;
     }
-    const cls = m.kind === 'approval_request' ? 'approval' : m.kind === 'blocker' ? 'blocker' : '';
+    const cls = m.kind === 'approval_request' ? 'approval' : m.kind === 'blocker' ? 'blocker' : m.kind === 'role_update' ? 'role_update' : '';
     return cls ? `<div class="${cls}">${fmt(m.text)}</div>` : fmt(m.text);
   }
 
@@ -156,13 +156,13 @@
 
   /* ---------- script: Roman Hinglish or हिंदी लिपि (the server converts replies) ---------- */
   const CHIP_TEXT = {
-    latn: ['📋 Mera status', '📄 Documents', '🏠 Kharcha kitna?', '🔊 Sunao', 'Message likhein'],
-    deva: ['📋 मेरा स्टेटस', '📄 कागज़', '🏠 खर्चा कितना?', '🔊 सुनाओ', 'संदेश लिखें'],
+    latn: ['Mera status', 'Documents', 'Kharcha kitna?', 'Sunao', 'Message likhein'],
+    deva: ['मेरा स्टेटस', 'कागज़', 'खर्चा कितना?', 'सुनाओ', 'संदेश लिखें'],
   };
   function setScript(s) {
     localStorage.setItem('gs_script', s);
     const t = CHIP_TEXT[s] || CHIP_TEXT.latn;
-    [...$('chips').querySelectorAll('button')].forEach((b, i) => { b.textContent = t[i]; });
+    [...$('chips').querySelectorAll('button span')].forEach((b, i) => { b.textContent = t[i]; });
     $('text').placeholder = t[4];
     $('btnScript').textContent = s === 'deva' ? 'A' : 'अ';
     $('btnScript').setAttribute('aria-pressed', s === 'deva' ? 'true' : 'false');
@@ -218,7 +218,13 @@
     recEnd(startX - (e.clientX || 0) > 80);
   });
   action.addEventListener('pointerleave', () => { if (rec) recEnd(true); });
-  function setAction() { if (!text.value) text.style.height = ''; action.textContent = text.value.trim() ? '➤' : '🎤'; action.setAttribute('aria-label', text.value.trim() ? 'Bhejein' : 'Voice note (hold)'); }
+  const ICON = (n) => `<svg class="i i-lg" aria-hidden="true"><use href="/static/icons.svg#${n}"/></svg>`;
+  function setAction() {
+    if (!text.value) text.style.height = '';
+    const typed = !!text.value.trim();
+    if (action.dataset.mode !== (typed ? 'send' : 'mic')) { action.dataset.mode = typed ? 'send' : 'mic'; action.innerHTML = ICON(typed ? 'send' : 'mic'); }
+    action.setAttribute('aria-label', typed ? 'Bhejein' : 'Voice note (dabaa kar rakhein)');
+  }
   text.addEventListener('input', () => { setAction(); text.style.height = 'auto'; text.style.height = Math.min(110, text.scrollHeight) + 'px'; });
   text.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendText(text.value); text.value = ''; setAction(); } });
 
@@ -258,18 +264,27 @@
     sendButton('script:' + next, next === 'deva' ? 'हिंदी लिपि में' : 'English letters');
   });
   $('btnTrace').addEventListener('click', () => {
+    closeMenu();
     showTrace = !showTrace; localStorage.setItem(LS.trace, showTrace ? '1' : '0');
     toast(showTrace ? 'Agent trace on' : 'Agent trace off'); redraw();
   });
+  function newCase() { sid = uid(); localStorage.setItem(LS.sid, sid); hist = []; queue = []; save(); setScript('latn'); redraw(); }
   $('btnNew').addEventListener('click', () => {
-    if (!confirm('Naya demo case shuru karein? Ye chat saaf ho jayegi.')) return;
-    sid = uid(); localStorage.setItem(LS.sid, sid); hist = []; queue = []; save(); setScript('latn'); redraw();
+    closeMenu();
+    if (confirm('Naya family case shuru karein? Ye chat saaf ho jayegi.')) newCase();
   });
+  /* header menu */
+  const menu = $('menu');
+  function closeMenu() { menu.hidden = true; $('btnMenu').setAttribute('aria-expanded', 'false'); }
+  $('btnMenu').addEventListener('click', (e) => { e.stopPropagation(); menu.hidden = !menu.hidden; $('btnMenu').setAttribute('aria-expanded', String(!menu.hidden)); });
+  document.addEventListener('click', (e) => { if (!menu.hidden && !menu.contains(e.target)) closeMenu(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
+  menu.addEventListener('click', (e) => { if (e.target.closest('a,button')) setTimeout(closeMenu, 0); });
 
   /* ---------- connectivity + follow-up polling ---------- */
   function setStatus() {
     const s = $('status');
-    s.textContent = navigator.onLine ? 'online' : 'offline — messages queue mein';
+    s.textContent = navigator.onLine ? 'Business account · online' : 'offline — messages queue mein';
     s.className = navigator.onLine ? '' : 'off';
   }
   window.addEventListener('online', () => { setStatus(); queue.forEach((q) => update(q.qid, { status: 'sent' })); flush(); });
@@ -292,5 +307,13 @@
     }
     hist.forEach(render); scroll();
   }
-  setStatus(); redraw(); flush();
+  /* hooks for the role phones (roles.js) */
+  async function sendImageUrl(url) {
+    const blob = await (await fetch(url)).blob();
+    const data = await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(blob); });
+    enqueue({ kind: 'image', file: data }, { img: data });
+  }
+  window.GSChat = { poll, newCase, sendImageUrl, sendText, toast, scroll };
+
+  setStatus(); redraw(); setAction(); flush();
 })();

@@ -3,90 +3,244 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#075E54">
+<meta name="theme-color" content="#FBF6EF">
 <title>GharSetu AI — zameen se pakka ghar tak</title>
-<meta name="description" content="Agentic AI caseworker that walks a rural family from land they own to a pucca home: scheme screening, documents, cost, money plan, approvals, follow-ups.">
+<meta name="description" content="Agentic AI caseworker on WhatsApp that walks a rural family from land they own to a pucca home: scheme screening, documents, cost, money plan, approvals and follow-ups, in Hindi, by text or voice.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Noto+Sans+Devanagari:wght@400;600&display=swap">
+<link rel="stylesheet" href="/static/gs.css?v=2">
 <style>
-:root{--g:#075E54;--g2:#128C7E;--ink:#14202a;--mut:#5f6b73;--line:#e3e7ea}
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari",sans-serif;color:var(--ink);background:#f4f6f7}
-.banner{background:#fff3c4;color:#5c4400;text-align:center;font-size:12.5px;padding:6px}
-.hero{background:linear-gradient(160deg,#075E54 0%,#0b7a6c 55%,#128C7E 100%);color:#fff;padding:44px 20px 54px}
-.in{max-width:1040px;margin:0 auto}
-.hero h1{font-size:clamp(28px,5vw,44px);margin:0 0 10px;line-height:1.15}
-.hero p.lead{font-size:clamp(16px,2.4vw,19px);max-width:680px;opacity:.95;margin:0 0 24px;line-height:1.5}
+/* hero */
+.hero{position:relative;overflow:hidden;padding:56px 0 72px;background:
+  radial-gradient(700px 380px at 88% 8%,rgba(246,185,59,.32) 0,transparent 70%),
+  radial-gradient(620px 420px at 4% 100%,rgba(14,102,85,.12) 0,transparent 70%)}
+.hero .wrap{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center}
+.tag{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 12px 6px 6px;font-size:13.5px;color:var(--ink-2);box-shadow:var(--sh-1)}
+.tag b{background:var(--maroon-700);color:#fff;border-radius:999px;padding:2px 9px;font-size:12px;letter-spacing:.04em}
+.hero h1{font-size:clamp(36px,5.4vw,62px);line-height:1.04;letter-spacing:-.03em;margin:18px 0 16px;color:var(--maroon-900)}
+.hero h1 em{font-style:normal;background:linear-gradient(90deg,var(--saffron-500),var(--maroon-500));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .lead{font-size:clamp(17px,1.6vw,19.5px);color:var(--ink-2);max-width:600px;margin:0 0 28px}
 .cta{display:flex;flex-wrap:wrap;gap:12px}
-.cta a,.cta button{font:inherit;font-size:16px;font-weight:600;padding:13px 20px;border-radius:12px;text-decoration:none;cursor:pointer;border:0}
-.cta .p{background:#25D366;color:#063d36}.cta .s{background:#fff;color:var(--g)}.cta .t{background:transparent;border:1.5px solid rgba(255,255,255,.7);color:#fff}
-.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:-30px}
-.step{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;box-shadow:0 4px 14px rgba(0,0,0,.05)}
-.step b{display:block;margin:6px 0 4px}.step span{color:var(--mut);font-size:13.5px;line-height:1.45}.step i{font-style:normal;font-size:22px}
-.row{display:grid;grid-template-columns:1.2fr 1fr;gap:16px;margin:22px auto}
-.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px}
-.card h2{font-size:17px;margin:0 0 10px}.card ul{margin:0;padding-left:18px;line-height:1.7;color:#2c3a44;font-size:14.5px}
-.samples a{display:inline-block;margin:4px 6px 4px 0;font-size:13.5px;color:#027eb5}
-.trust{font-size:13px;color:var(--mut);line-height:1.6}
-footer{text-align:center;color:var(--mut);font-size:12.5px;padding:20px}
-.tour{position:fixed;inset:0;background:rgba(10,20,25,.6);display:none;align-items:center;justify-content:center;z-index:9;padding:16px}
-.tour.on{display:flex}.tbox{background:#fff;border-radius:14px;max-width:460px;width:100%;padding:20px 22px}
-.tbox h3{margin:0 0 8px}.tbox p{margin:0 0 14px;line-height:1.55;color:#2c3a44}.tnav{display:flex;align-items:center;gap:8px}
-.tnav .sp{flex:1}.tnav button{font:inherit;padding:8px 14px;border-radius:9px;border:1px solid var(--line);background:#fff;cursor:pointer}
-.tnav .go{background:var(--g2);color:#fff;border-color:var(--g2)}.dots i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#d0d7db;margin-right:4px}.dots i.on{background:var(--g2)}
-@media (max-width:860px){.steps{grid-template-columns:1fr 1fr}.row{grid-template-columns:1fr}}
+.cta .btn{min-height:52px;padding:12px 22px;font-size:16.5px;border-radius:14px}
+.proof{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:26px;font-size:14px;color:var(--ink-3)}
+.proof span{display:inline-flex;align-items:center;gap:7px}.proof svg{color:var(--leaf-700)}
+
+/* hero phone */
+.mock{position:relative;justify-self:center;width:min(360px,100%)}
+.mock .ph{background:#EFE7DD;border-radius:30px;box-shadow:0 0 0 9px #1E1416,0 0 0 10px #3A2A2C,var(--sh-3);overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari",sans-serif}
+.mock .hd{display:flex;align-items:center;gap:9px;background:#075E54;color:#fff;padding:12px 14px}
+.mock .hd svg{width:34px;height:34px}.mock .hd b{display:flex;align-items:center;gap:4px;font-size:15px}.mock .hd small{display:block;font-size:11.5px;color:#CDEBE5}
+.mock .bar2{background:#0B4C44;color:#D6EEE9;font-size:12px;padding:6px 14px}.mock .bar2 b{color:#fff}.mock .bar2 i{font-style:normal;color:#53E0BE;font-weight:700;float:right}
+.mock .th{padding:12px 10px 14px;display:flex;flex-direction:column;gap:6px}
+.b{max-width:84%;padding:7px 10px 6px;border-radius:9px;font-size:13.5px;line-height:1.4;box-shadow:0 1px .5px rgba(0,0,0,.12);background:#fff;color:#111B21}
+.b.bo{align-self:flex-end;background:#D9FDD3;border-top-right-radius:2px}.b.bi{align-self:flex-start;border-top-left-radius:2px}
+.b small{display:block;text-align:right;font-size:10.5px;color:#667781;margin-top:2px}
+.b .bl{border-left:3px solid #E53950;padding-left:7px}.b .ok{border-left:3px solid #1D4E89;padding-left:7px}
+.b .btns2{margin:7px -10px -6px;border-top:1px solid #E9EDEF;display:flex}
+.b .btns2 span{flex:1;text-align:center;color:#027EB5;font-weight:600;padding:8px 4px;font-size:13px}.b .btns2 span+span{border-left:1px solid #E9EDEF}
+.voice{display:flex;align-items:center;gap:8px}.voice .pl{width:26px;height:26px;border-radius:50%;background:#00A884;color:#fff;display:grid;place-items:center}.voice .pl svg{width:12px;height:12px}
+.wave{flex:1;height:18px;background:repeating-linear-gradient(90deg,#8696A0 0 2px,transparent 2px 5px);mask:linear-gradient(90deg,#000 0,#000 40%,rgba(0,0,0,.35) 40%);-webkit-mask:linear-gradient(90deg,#000 0,#000 40%,rgba(0,0,0,.35) 40%);border-radius:3px}
+.float{position:absolute;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh-2);padding:10px 12px;font-size:13px;display:flex;align-items:center;gap:10px}
+.float b{display:block;font-size:14px;color:var(--maroon-900)}.float .ic2{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;flex:none}.float .ic2 svg{width:18px;height:18px}
+.f1{left:-96px;top:-26px}.f2{right:-56px;bottom:-30px}
+.mock{margin-top:24px;margin-bottom:24px}
+
+/* sections */
+section.s{padding:64px 0}
+.sh{max-width:720px;margin:0 auto 34px;text-align:center}
+.sh h2{font-size:clamp(28px,3.4vw,40px);line-height:1.12;letter-spacing:-.02em;color:var(--maroon-900);margin:10px 0 10px}
+.sh p{color:var(--ink-2);font-size:17px;margin:0}
+.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;counter-reset:st}
+.step{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:20px 18px;box-shadow:var(--sh-1);position:relative;transition:transform .2s var(--ease),box-shadow .2s}
+.step:hover{transform:translateY(-3px);box-shadow:var(--sh-2)}
+.step .ic3{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,#FFF1DB,#FBE0C8);color:var(--maroon-700);margin-bottom:14px}
+.step .ic3 svg{width:24px;height:24px}
+.step::after{counter-increment:st;content:counter(st);position:absolute;top:16px;right:18px;font-weight:700;color:var(--sand-200);font-size:30px;line-height:1}
+.step b{display:block;font-size:17px;margin-bottom:6px;color:var(--maroon-900)}.step span{color:var(--ink-3);font-size:14.5px;line-height:1.5}
+
+.roles{background:linear-gradient(180deg,#fff 0,var(--paper) 100%);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.rcard{display:grid;grid-template-columns:44px 1fr;gap:14px;align-items:start;background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:16px 18px;text-decoration:none;color:inherit;box-shadow:var(--sh-1);transition:border-color .2s,transform .2s var(--ease)}
+.rcard:hover{border-color:var(--maroon-500);transform:translateY(-2px)}
+.rcard .ic{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff}.rcard .ic svg{width:22px;height:22px}
+.rcard b{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:16px;color:var(--maroon-900)}.rcard b svg{width:16px;height:16px;color:var(--ink-3)}
+.rcard span{display:block;font-size:14px;color:var(--ink-3);line-height:1.5;margin-top:3px}
+.ic.family{background:#1FA855}.ic.operator{background:#0E6655}.ic.panchayat{background:#8A5A00}.ic.block{background:#1D4E89}.ic.bank{background:#7A1029}.ic.mason{background:#B4531A}.ic.district{background:#4B4F8F}
+.rnote{text-align:center;margin-top:22px;color:var(--ink-3);font-size:14.5px}
+
+.two{display:grid;grid-template-columns:1.15fr .85fr;gap:18px}
+.card h3{font-size:19px;margin:0 0 14px;color:var(--maroon-900);display:flex;align-items:center;gap:10px}
+.card h3 svg{color:var(--saffron-500)}
+.howto{list-style:none;margin:0;padding:0;counter-reset:h}
+.howto li{position:relative;padding:0 0 14px 42px;font-size:15.5px;color:var(--ink-2)}
+.howto li::before{counter-increment:h;content:counter(h);position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;background:var(--maroon-700);color:#fff;font-weight:700;font-size:14px;display:grid;place-items:center}
+.samples{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.samples a{display:inline-flex;align-items:center;gap:7px;background:var(--sand-100);border:1px solid var(--line);color:var(--maroon-900);text-decoration:none;font-size:14px;font-weight:700;padding:9px 12px;border-radius:10px;min-height:42px}
+.samples a:hover{border-color:var(--maroon-500)}
+.trust{list-style:none;margin:0;padding:0}
+.trust li{display:grid;grid-template-columns:22px 1fr;gap:10px;padding:8px 0;border-top:1px solid var(--line-2);font-size:14.5px;color:var(--ink-2)}
+.trust li:first-child{border-top:0}.trust svg{color:var(--leaf-700);margin-top:2px}
+
+.band{background:linear-gradient(120deg,var(--maroon-900),var(--maroon-700) 60%,#9C1C3A);color:#fff;border-radius:var(--r-xl);padding:36px 34px;display:flex;flex-wrap:wrap;align-items:center;gap:20px;justify-content:space-between;box-shadow:var(--sh-3)}
+.band h2{margin:0;font-size:clamp(24px,2.8vw,32px);letter-spacing:-.02em}.band p{margin:6px 0 0;color:#F3D9C6}
+.band .btn-ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}.band .btn-ghost:hover{background:rgba(255,255,255,.1);border-color:#fff}
+.band .go2{background:var(--gold-400);color:var(--maroon-950)}.band .go2:hover{background:#FFC857}
+
+/* tour */
+.tour{position:fixed;inset:0;background:rgba(43,20,22,.62);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.tour.on{display:flex}.tbox{background:#fff;border-radius:var(--r-lg);max-width:500px;width:100%;padding:24px 26px;box-shadow:var(--sh-3);animation:rise2 .25s var(--ease)}
+@keyframes rise2{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.tbox h3{margin:0 0 10px;color:var(--maroon-900);font-size:20px}.tbox p{margin:0 0 18px;line-height:1.6;color:var(--ink-2)}.tnav{display:flex;align-items:center;gap:8px}
+.tnav .sp{flex:1}.dots i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--sand-200);margin-right:5px}.dots i.on{background:var(--maroon-700);width:20px;border-radius:4px}
+
+@media (max-width:1100px){.f1,.f2{display:none}}
+@media (max-width:920px){.hero .wrap{grid-template-columns:1fr}.mock{margin-top:8px}.steps{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}}
+@media (max-width:560px){.steps{grid-template-columns:1fr}.hero{padding:36px 0 48px}.cta .btn{width:100%}.nav a span{display:none}.band{padding:26px 22px}}
 </style>
 </head>
 <body>
-<div class="banner">Demo · Simulated WhatsApp channel · Synthetic data only</div>
-<section class="hero"><div class="in">
-  <h1>🏠 GharSetu AI<br>zameen se pakka ghar tak</h1>
-  <p class="lead">Ek AI caseworker jo gaon ke parivaar ke saath WhatsApp par — Hindi mein, likh kar ya bol kar — yojana jaanch, kagaz, kharcha, paise ka plan aur aavedan tak har kadam chalta hai. Rukawat aaye to khud naya plan banata hai. Koi bhi kaam family ki "Haan" ke bina nahi.</p>
-  <div class="cta"><a class="p" href="/chat">💬 Family ki tarah try karein</a><a class="s" href="/dashboard">🧑‍💼 JanAI Café dashboard</a><button class="t" id="tourBtn">▶ 60-second tour</button></div>
+<a class="skip" href="#main">Content par jaayein</a>
+<div class="simbar">Demo · Simulated WhatsApp channel · <b>Synthetic data only</b> · Sarkari / bank kaam SIMULATED</div>
+<header class="topbar"><div class="wrap">
+  <a class="brand" href="/" aria-current="page"><svg aria-hidden="true"><use href="/static/icons.svg#logo"/></svg><span>GharSetu AI<small>zameen se pakka ghar tak</small></span></a>
+  <nav class="nav" aria-label="Pages">
+    <a href="/chat"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#chat"/></svg><span>Chat + role phones</span></a>
+    <a href="/dashboard"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#dash"/></svg><span>Dashboard</span></a>
+    <a href="/verify"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#qr"/></svg><span>Verify</span></a>
+  </nav>
+</div></header>
+
+<main id="main">
+<section class="hero"><div class="wrap">
+  <div>
+    <span class="tag"><b>PMAY-G</b>Gaon ke parivaar ka AI caseworker, WhatsApp par</span>
+    <h1>Zameen se<br><em>pakka ghar</em> tak,<br>har kadam saath.</h1>
+    <p class="lead">GharSetu Hindi mein, likh kar ya bol kar, parivaar ke saath har kadam chalta hai: yojana jaanch, kagaz, kharcha, paise ka plan aur aavedan. Rukawat aaye to khud naya plan banata hai. Koi bhi kaam family ki "Haan" ke bina nahi hota.</p>
+    <div class="cta">
+      <a class="btn btn-go" href="/chat"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#chat"/></svg>Family ki tarah try karein</a>
+      <a class="btn btn-ghost" href="/chat?phone=panchayat"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#family"/></svg>Role phones dekhein</a>
+      <button class="btn btn-quiet" id="tourBtn" type="button"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#play"/></svg>60 second tour</button>
+    </div>
+    <div class="proof">
+      <span><svg class="i" aria-hidden="true"><use href="/static/icons.svg#shield"/></svg>Niyam code mein, AI ke andaaze se nahi</span>
+      <span><svg class="i" aria-hidden="true"><use href="/static/icons.svg#mic"/></svg>Gnani voice: Hindi sune aur bole</span>
+      <span><svg class="i" aria-hidden="true"><use href="/static/icons.svg#qr"/></svg>Signed passport, koi bhi jaanch sake</span>
+    </div>
+  </div>
+
+  <div class="mock" aria-hidden="true">
+    <div class="ph">
+      <div class="hd"><svg><use href="/static/icons.svg#logo"/></svg><div><b>GharSetu AI <svg style="width:15px;height:15px"><use href="/static/icons.svg#verified"/></svg></b><small>Business account · online</small></div></div>
+      <div class="bar2">Phone of <b>Ramesh Lal · parivaar</b><i>Switch phone ▾</i></div>
+      <div class="th">
+        <div class="b bo"><div class="voice"><span class="pl"><svg><use href="/static/icons.svg#play"/></svg></span><span class="wave"></span>0:06</div><small>10:41 ✓✓</small></div>
+        <div class="b bi">Maine suna: <b>₹40,000 bachat</b>, <b>2 acre</b> sinchit zameen. Sahi hai?<div class="btns2"><span>Haan, sahi</span><span>Badlein</span></div></div>
+        <div class="b bi"><div class="bl"><b>Rukawat:</b> Aadhaar par "Ramesh Lal", khatiyan par "Ramesh Kumar". Panchayat ko naam sudhaar bheja. Baaki kaam chalta rahega.</div><small>10:42</small></div>
+        <div class="b bi"><div class="ok">Panchayat ne sahi record jaari kiya. Rukawat hat gayi ✓ <span style="font-size:11px;color:#6B4D00">SIMULATED</span></div><small>10:58</small></div>
+      </div>
+    </div>
+    <div class="float f1"><span class="ic2" style="background:#8A5A00"><svg><use href="/static/icons.svg#panchayat"/></svg></span><div><b>Panchayat ka phone</b>Sirf naam ki rukawat dikhti hai</div></div>
+    <div class="float f2"><span class="ic2" style="background:#7A1029"><svg><use href="/static/icons.svg#bank"/></svg></span><div><b>Bank ka phone</b>Family ki Haan ke baad hi</div></div>
+  </div>
 </div></section>
-<div class="in" style="padding:0 16px">
+
+<section class="s" style="padding-top:24px"><div class="wrap">
+  <div class="sh"><span class="eyebrow">Kaise kaam karta hai</span><h2>Ek caseworker jo kabhi thakta nahi</h2><p>Paanch kaam, har ek ka faisla tested code karta hai. AI sirf padhta aur saral bhasha mein likhta hai.</p></div>
   <div class="steps">
-    <div class="step"><i>🗣️</i><b>Samjhe</b><span>Hindi / Hinglish text ya voice note. Har sankhya padh kar pakki ki jaati hai.</span></div>
-    <div class="step"><i>📋</i><b>Jaanche</b><span>PMAY-G aur Abua Awas ke official niyam — code mein, AI ke andaaze se nahi. Source link ke saath.</span></div>
-    <div class="step"><i>📄</i><b>Pakde</b><span>Aadhaar vs khatiyan naam mismatch, swargiya malik, office band — sab rukawat ban kar plan mein.</span></div>
-    <div class="step"><i>💰</i><b>Plan kare</b><span>Har stage ka kharcha aur kisht — kis stage par kitne paise kam padenge, aur 3 raaste.</span></div>
-    <div class="step"><i>✋</i><b>Poochhe</b><span>Aavedan sirf family ki version-bound "Haan" se. Case badle to purani Haan radd.</span></div>
+    <div class="step"><div class="ic3"><svg aria-hidden="true"><use href="/static/icons.svg#mic"/></svg></div><b>Samjhe</b><span>Hindi / Hinglish text ya voice note. Har sankhya padh kar pakki ki jaati hai.</span></div>
+    <div class="step"><div class="ic3"><svg aria-hidden="true"><use href="/static/icons.svg#shield"/></svg></div><b>Jaanche</b><span>PMAY-G aur Abua Awas ke official niyam, code mein. Har jawab ke saath source link.</span></div>
+    <div class="step"><div class="ic3"><svg aria-hidden="true"><use href="/static/icons.svg#alert"/></svg></div><b>Pakde</b><span>Naam ka farak, swargiya malik, office band: har rukawat plan mein ek kaam ban jaati hai.</span></div>
+    <div class="step"><div class="ic3"><svg aria-hidden="true"><use href="/static/icons.svg#rupee"/></svg></div><b>Plan kare</b><span>Har stage ka kharcha aur kisht. Kis stage par kitne paise kam padenge, aur 3 raaste.</span></div>
+    <div class="step"><div class="ic3"><svg aria-hidden="true"><use href="/static/icons.svg#hand"/></svg></div><b>Poochhe</b><span>Aavedan sirf family ki version-bound "Haan" se. Case badle to purani Haan radd.</span></div>
   </div>
-  <div class="row">
-    <div class="card"><h2>Demo kaise dekhein (3 minute)</h2><ul>
-      <li><b>Family chat</b> kholein → "Shuru karein" → sahmati → apni zameen, bachat, ghar batayein.</li>
-      <li>Neeche ke sample kagaz download karke chat mein 📎 se bhejein — pehle <i>mismatch</i> wala, phir <i>corrected</i>.</li>
-      <li><b>Dashboard</b> par wahi case live dikhega: task plan, rukawatein, audit timeline.</li>
-      <li>Dashboard ke buttons: <b>Office band</b>, <b>Kisht late</b>, <b>⏩ +30 din</b> — dekhein agent kaise naya plan banata hai aur chat mein yaad dilata hai.</li></ul>
-      <p class="samples"><b>Sample kagaz (synthetic):</b><br>
-        <a href="/samples/aadhaar_sample.png" download>Aadhaar (Ramesh Lal)</a>
-        <a href="/samples/land_record_mismatch.png" download>Khatiyan (Ramesh Kumar — mismatch)</a>
-        <a href="/samples/land_record_corrected.png" download>Khatiyan (corrected)</a></p></div>
-    <div class="card"><h2>Bharosa kyun</h2><p class="trust">
-      • Paat­rata, paisa, task status aur approval — sab tested code tay karta hai; AI sirf padhta aur saral bhasha mein likhta hai.<br>
-      • Har yojana jawab ke saath official source (PIB / myScheme) aur "Gram Sabha / official verification final hai."<br>
-      • Har sarkari / bank kaam is demo mein <b>SIMULATED</b> hai — koi asli portal nahi chhua jaata.<br>
-      • Phone number store nahi hota (sirf hash). Sahmati ke bina koi jaankari AI ko nahi jaati.<br>
-      • Readiness is a checklist, not eligibility or approval.</p></div>
+</div></section>
+
+<section class="s roles"><div class="wrap">
+  <div class="sh"><span class="eyebrow">Ek case, saat phone</span><h2>Har kisi ko sirf apna hissa</h2><p>Ek hi GharSetu number. Panchayat ko bachat nahi dikhti, bank ko family ki Haan se pehle kuch nahi, district ko sirf ginti. Yeh server tay karta hai.</p></div>
+  <div class="rgrid" id="rgrid"></div>
+  <p class="rnote">Kisi bhi phone par click karein. Login ka ek baar ka code demo mein screen par hi dikhta hai.</p>
+</div></section>
+
+<section class="s"><div class="wrap two">
+  <div class="card card-pad">
+    <h3><svg class="i-lg" aria-hidden="true"><use href="/static/icons.svg#play"/></svg>Demo kaise dekhein (3 minute)</h3>
+    <ol class="howto">
+      <li><b>Family chat</b> kholein, "Shuru karein" dabayein, sahmati dein, aur zameen, bachat aur ghar ke baare mein batayein.</li>
+      <li>Neeche ke sample kagaz chat mein bhejein: pehle <i>naam alag</i> wala khatiyan. GharSetu rukawat pakad kar naya plan banata hai.</li>
+      <li><b>Switch phone</b> se Panchayat ka phone kholein aur naam theek karein. Family ke phone par turant message aata hai.</li>
+      <li>Bank ke phone se summary maangein. Family Haan kahe, tabhi bank ko signed QR passport milta hai.</li>
+      <li><b>Dashboard</b> par wahi case live: task plan, rukawatein, audit chain. <b>Office band</b> ya <b>+30 din</b> dabakar dekhein agent kaise naya plan banata hai.</li>
+    </ol>
+    <div class="eyebrow" style="margin-top:4px">Sample kagaz (synthetic)</div>
+    <div class="samples">
+      <a href="/samples/aadhaar_sample.png" download><svg class="i i-sm" aria-hidden="true"><use href="/static/icons.svg#file"/></svg>Aadhaar (Ramesh Lal)</a>
+      <a href="/samples/land_record_mismatch.png" download><svg class="i i-sm" aria-hidden="true"><use href="/static/icons.svg#file"/></svg>Khatiyan (naam alag)</a>
+      <a href="/samples/land_record_corrected.png" download><svg class="i i-sm" aria-hidden="true"><use href="/static/icons.svg#file"/></svg>Khatiyan (sahi)</a>
+      <a href="/samples/stage_1.png" download><svg class="i i-sm" aria-hidden="true"><use href="/static/icons.svg#camera"/></svg>Stage photo</a>
+    </div>
   </div>
-</div>
-<footer>Tech4Bharat · Real Estate &amp; Land · PS 1.1 — Team GharSetu (BIT Mesra) · Synthetic data only</footer>
-<div class="tour" id="tour"><div class="tbox"><h3 id="tt"></h3><p id="tp"></p>
-  <div class="tnav"><span class="dots" id="td"></span><span class="sp"></span><button id="tskip">Band karein</button><button class="go" id="tnext">Aage</button></div></div></div>
+  <div class="card card-pad">
+    <h3><svg class="i-lg" aria-hidden="true"><use href="/static/icons.svg#shield"/></svg>Bharosa kyun</h3>
+    <ul class="trust">
+      <li><svg class="i" aria-hidden="true"><use href="/static/icons.svg#check"/></svg><span>Paatrata, paisa, task status aur approval tested code tay karta hai. AI sirf padhta aur likhta hai.</span></li>
+      <li><svg class="i" aria-hidden="true"><use href="/static/icons.svg#check"/></svg><span>Har yojana jawab ke saath official source (PIB / myScheme). Aakhri faisla Gram Sabha / official verification ka.</span></li>
+      <li><svg class="i" aria-hidden="true"><use href="/static/icons.svg#check"/></svg><span>Har sarkari / bank kaam is demo mein <span class="sim">SIMULATED</span> hai. Koi asli portal nahi chhua jaata.</span></li>
+      <li><svg class="i" aria-hidden="true"><use href="/static/icons.svg#check"/></svg><span>Phone number store nahi hota, sirf hash. Sahmati ke bina koi jaankari AI ko nahi jaati. Family kabhi bhi sab mita sakti hai.</span></li>
+      <li><svg class="i" aria-hidden="true"><use href="/static/icons.svg#check"/></svg><span>Readiness ek checklist hai: paatrata ya manzoori nahi.</span></li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="s" style="padding-top:8px"><div class="wrap">
+  <div class="band">
+    <div><h2>Khud try karein. 3 minute lagte hain.</h2><p>Demo ko shuru se dikhana ho? Reset dabayein: saare cases mit kar Ramesh aur Sunita ke taaze cases ban jaate hain.</p></div>
+    <div class="cta"><a class="btn go2" href="/chat"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#chat"/></svg>Chat kholein</a>
+      <button class="btn btn-ghost" type="button" id="resetAll"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#refresh"/></svg>Demo reset</button></div>
+  </div>
+</div></section>
+</main>
+
+<footer class="foot"><div class="wrap">
+  <span>Tech4Bharat · Real Estate &amp; Land · PS 1.1</span><span>Team GharSetu, BIT Mesra</span><span>Synthetic data only</span>
+  <a href="https://github.com/MG782469/gharsetu-ai" rel="noopener">GitHub</a>
+</div></footer>
+
+<div class="tour" id="tour" role="dialog" aria-modal="true" aria-labelledby="tt"><div class="tbox"><h3 id="tt"></h3><p id="tp"></p>
+  <div class="tnav"><span class="dots" id="td"></span><span class="sp"></span><button class="btn btn-quiet btn-sm" id="tskip" type="button">Band karein</button><button class="btn btn-primary btn-sm" id="tnext" type="button">Aage</button></div></div></div>
 <script>
 (function(){
   const S=[
-    ['1 · Family WhatsApp par baat karti hai','Ramesh ji (2 acre, ₹40,000 bachat, kachcha ghar) Hindi mein likhte ya bolte hain. GharSetu har sankhya padh kar poochhta hai: "Maine ₹40,000 likha — sahi hai?"'],
-    ['2 · Yojana jaanch rules se','PMAY-G aur Abua Awas ke official niyam code mein. Jawab sirf "sambhavit match" — aakhri faisla Gram Sabha / official verification ka. Source link saath mein.'],
-    ['3 · Rukawat → naya plan','Aadhaar par "Ramesh Lal", khatiyan par "Ramesh Kumar". Agent naam-sudhaar ka kaam Panchayat ko deta hai, aage ke kaam rokta hai, baaki chalne deta hai. Sahi kagaz aate hi plan apne aap aage.'],
-    ['4 · Paise ka plan','₹1,55,000 ka ghar, 5 stage. Stage 3 par ₹35,000 kam padenge — 3 raaste: kaam aage, SHG loan, apni mazdoori. (Assumption saaf likha hai.)'],
-    ['5 · Haan ke baad hi kaam','Aavedan sirf family ki version-bound "Haan" se — receipt par SIMULATED. ⏩ +30 din dabaayein: agent khud yaad dilata hai. Ab khud try karein!']];
-  let i=0;const T=document.getElementById('tour');
+    ['1 · Family WhatsApp par baat karti hai','Ramesh ji (2 acre, ₹40,000 bachat, kachcha ghar) Hindi mein likhte ya bolte hain. GharSetu har sankhya padh kar poochhta hai: "Maine ₹40,000 likha, sahi hai?"'],
+    ['2 · Yojana jaanch niyam se','PMAY-G aur Abua Awas ke official niyam code mein. Jawab sirf "sambhavit match". Aakhri faisla Gram Sabha / official verification ka. Source link saath mein.'],
+    ['3 · Rukawat aaye to naya plan','Aadhaar par "Ramesh Lal", khatiyan par "Ramesh Kumar". Agent naam-sudhaar ka kaam Panchayat ke phone par bhejta hai. Panchayat ko sirf naam dikhta hai, bachat ya phone nahi.'],
+    ['4 · Paise ka plan','₹1,55,000 ka ghar, 5 stage. Stage 3 par ₹35,000 kam padenge. 3 raaste: kaam aage, SHG loan, apni mazdoori.'],
+    ['5 · Haan ke baad hi kaam','Bank summary maange to family ke phone par Haan / Nahi aata hai. Haan ke baad hi bank ko signed QR passport milta hai. Ab khud try karein!']];
+  let i=0,timer=null;const T=document.getElementById('tour');
   function show(){document.getElementById('tt').textContent=S[i][0];document.getElementById('tp').textContent=S[i][1];
     document.getElementById('td').innerHTML=S.map((_,k)=>'<i class="'+(k===i?'on':'')+'"></i>').join('');
     document.getElementById('tnext').textContent=i===S.length-1?'Chat kholein →':'Aage';}
-  document.getElementById('tourBtn').onclick=()=>{i=0;show();T.classList.add('on');};
-  document.getElementById('tskip').onclick=()=>T.classList.remove('on');
+  function close(){T.classList.remove('on');clearInterval(timer);document.getElementById('tourBtn').focus();}
+  document.getElementById('tourBtn').onclick=()=>{i=0;show();T.classList.add('on');document.getElementById('tnext').focus();
+    clearInterval(timer);timer=setInterval(()=>{if(!T.classList.contains('on')||i===S.length-1){clearInterval(timer);return;}i++;show();},12000);};
+  document.getElementById('tskip').onclick=close;
+  T.addEventListener('click',(e)=>{if(e.target===T)close();});
+  document.addEventListener('keydown',(e)=>{if(e.key==='Escape'&&T.classList.contains('on'))close();});
   document.getElementById('tnext').onclick=()=>{if(i===S.length-1){location.href='/chat';return;}i++;show();};
-  let timer=null;T.addEventListener('transitionend',()=>{});
-  document.getElementById('tourBtn').addEventListener('click',()=>{clearInterval(timer);timer=setInterval(()=>{if(!T.classList.contains('on')||i===S.length-1){clearInterval(timer);return;}i++;show();},12000);});
+
+  const esc=(s)=>String(s??'').replace(/[&<>"']/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  fetch('/api/roles').then((r)=>r.json()).then((x)=>{
+    document.getElementById('rgrid').innerHTML=x.roles.map((r)=>`<a class="rcard" href="/chat?phone=${r.role}">
+      <span class="ic ${r.icon}"><svg aria-hidden="true"><use href="/static/icons.svg#${r.icon}"/></svg></span>
+      <div><b>${esc(r.short)}<svg aria-hidden="true"><use href="/static/icons.svg#arrow"/></svg></b><span>${esc(r.sees)}</span></div></a>`).join('');
+  }).catch(()=>{});
+
+  document.getElementById('resetAll').addEventListener('click',async()=>{
+    if(!confirm('Demo reset: saare cases hamesha ke liye mit jayenge, aur Ramesh aur Sunita ke taaze demo cases ban jayenge. Synthetic data hai. Aage badhein?'))return;
+    const r=await fetch('/api/demo/reset-all',{method:'POST'});const j=await r.json().catch(()=>({}));
+    if(!r.ok){alert(j.detail||'Reset nahi hua');return;}
+    ['gs_sel','gs_story','gs_phone','gs_sid','gs_hist','gs_queue'].forEach((k)=>localStorage.removeItem(k));
+    alert(`Reset ho gaya: ${j.erased} case mitaye, Ramesh aur Sunita wapas.`);
+  });
 })();
 </script>
 </body>

@@ -29,6 +29,9 @@ Ramesh (2 acres irrigated, ₹40,000 savings, kachcha house, Ranchi) messages Gh
 7. **Shares a readiness pack** with a bank or SHG: *"Readiness summary — not a loan approval."*
 8. **Signs the passport.** The dashboard issues the Housing Readiness Passport as a W3C-style Verifiable Credential, signed with Ed25519 (compact JWS, issuer `did:key`), behind a small QR. A bank or SHG scans it and the `/verify` page shows whether it is genuine, unchanged and still current. It carries readiness facts only: no name, phone or ID.
 
+9. **One case, seven phones.** The family, the JanAI Café operator, the Panchayat Sachiv, the Block office, the bank / SHG, the mason and the district officer each get their own phone on the same GharSetu number (**Switch phone ▾** in the chat header). The server decides what each phone sees, and each card lists what that phone is *not* shown: the Panchayat sees the name problem but not savings, income or phone; the bank sees nothing until the family taps **Haan**, then gets the signed QR passport; the district sees counts only. Logins use a one-time code (shown on screen in the demo) and an HMAC-signed role token. A role action reaches the family's chat at once. A name problem clears only through a corrected record (issued, simulated, by the Panchayat), never through a bare button.
+10. **Demo reset.** One button on the home page, chat menu and dashboard erases every case and re-seeds Ramesh and Sunita, so a demo always starts from zero (once a minute at most).
+
 | Family chat (360 px) | Worker dashboard |
 |---|---|
 | ![Chat passport](docs/screenshots/chat_passport.jpg) | ![Dashboard](docs/screenshots/dashboard.jpg) |
@@ -68,7 +71,7 @@ Ramesh (2 acres irrigated, ₹40,000 savings, kachcha house, Ranchi) messages Gh
 
 | Check | Result (synthetic, in-sample) |
 |---|---|
-| Unit + integration tests | `py -m pytest -q` → **295 passed**, 1 skipped (Postgres test runs when `TEST_DATABASE_URL` is set) |
+| Unit + integration tests | `py -m pytest -q` → **309 passed**, 1 skipped (Postgres test runs when `TEST_DATABASE_URL` is set) |
 | Scheme rules benchmark | **48/48** scenarios (every PMAY-G exclusion, deprivation, boundaries, unknown fields, AAY, non-JH, state written as "Jharkhand" / "झारखंड" / missing) |
 | Name match | 34/40 exact; **0 real mismatches passed as a match** (near names go to a person) |
 | Fault injection | **30/30** (10 × 3 kinds at seeded random points); **0** actions executed without a current approval |
@@ -93,7 +96,7 @@ Sample documents (synthetic, watermarked): [demo_assets/](demo_assets/). Regener
 ## What is real and what is simulated
 
 - **Real:** Gemini understanding and vision, scheme rules from official sources, cost and cash-flow maths, the agent's planning and recovery, approvals, follow-ups, stage-photo checks, the hash-chained audit log, voice notes heard by Gnani Prisma and replies spoken by Gnani Timbre (live on the public link; Gemini as backup ear), WhatsApp test-number connector (when `WHATSAPP_MODE=live`).
-- **Simulated and labelled:** every government, bank or portal action; the web channel stands in for WhatsApp; all people and documents are synthetic.
+- **Simulated and labelled:** every government, bank or portal action, including what the Panchayat, Block office and bank do from their role phones; the web channel stands in for WhatsApp; all people and documents are synthetic.
 - **Figures:** official (with source and date), indicative (costs), or assumption (instalment timing, SHG interest). Impact tiles are labelled "demo data".
 
 ## Privacy and safety
