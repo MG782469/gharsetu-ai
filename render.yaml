@@ -9,7 +9,7 @@ services:
       - key: DEMO_PUBLIC
         value: "1"
       - key: GNANI_MODE
-        value: mock
+        value: live  # used only when GNANI_API_KEY is set; without it voice falls back to Gemini
       - key: WHATSAPP_MODE
         value: "off"
       - key: GEMINI_MODEL
