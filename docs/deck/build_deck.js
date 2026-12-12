@@ -23,7 +23,7 @@ const CONFIG = {
   liveUrl: process.env.GS_LIVE_URL || "https://gharsetu-ai.onrender.com",
   videoUrl: process.env.GS_VIDEO_URL || "",
   repoUrl: process.env.GS_REPO_URL || "https://github.com/MG782469/gharsetu-ai",
-  gnaniLive: process.env.GS_GNANI_LIVE === "1",
+  gnaniLive: process.env.GS_GNANI_LIVE !== "0",  // live on Render since 12 Dec 2026
   whatsappLive: process.env.GS_WHATSAPP_LIVE === "1",
 };
 const FIELD_FILE = path.join(__dirname, "field.json");
@@ -272,7 +272,7 @@ async function sRound1() {
     ["OCR with Google Document AI", "Gemini vision reads Aadhaar, khatiyan, passbook, stage photos (10/11)", LIVE],
     ["Family approval before acting", "Approval bound to the case version; edits void it; receipts SIMULATED", LIVE],
     ["Housing Readiness Passport", "60% → 80% → 100% as checks clear; signed QR a bank can verify", LIVE],
-    ["Hindi voice (Sarvam / Bhashini)", "Voice notes heard by Gemini now (Gnani Prisma when keyed); replies read aloud on the phone", LIVE],
+    ["Hindi voice (Sarvam / Bhashini)", "Gnani Prisma hears voice notes (~5 s); Gnani Timbre speaks every reply back", LIVE],
     ["WhatsApp-first", "WhatsApp-look web chat (29 KB, offline queue) + Meta connector", wa],
   ];
   const hdr = (t, al) => ({ text: t, options: { bold: true, color: "FFFFFF", fill: { color: HEX.dk2 }, align: al || "left" } });
@@ -284,9 +284,9 @@ async function sRound1() {
     border: { type: "solid", color: "EAD8C6", pt: 1 }, margin: [0.07, 0.12, 0.07, 0.12], valign: "middle", rowH: 0.55, objectName: "Promise vs prototype table" });
   txt(s, [
     { text: "Changed on purpose: ", options: { bold: true, color: C.accent3 } },
-    { text: "Gemini replaces Document AI + a separate LLM (one model reads, understands and phrases); an in-app scheduler replaces Redis/Celery; Render + Supabase replace AWS for the prototype.", options: { color: C.text1 } },
+    { text: "Gemini replaces Document AI + a separate LLM (one model reads, understands and phrases); Gnani (Indian-language speech in and out) replaces Sarvam / Bhashini; an in-app scheduler replaces Redis/Celery; Render + Supabase replace AWS for the prototype.", options: { color: C.text1 } },
   ], { x: M, y: 6.3, w: W - 2 * M, h: 0.55, fontSize: 13 });
-  s.addNotes("Everything we promised in Round 1 now runs. Voice notes already work through Gemini; Gnani and the Meta WhatsApp test number switch on with their keys. We changed three tools on purpose, listed at the bottom.");
+  s.addNotes("Everything we promised in Round 1 now runs. Voice notes are heard by Gnani and every reply is spoken back by Gnani; the Meta WhatsApp test number switches on with its key. We changed three tools on purpose, listed at the bottom.");
 }
 
 async function sSolution() {
@@ -338,7 +338,7 @@ async function sArchitecture() {
   arrow(s, 5.45, 3.3, 5.85, 3.3, HEX.accent1, "FastAPI to graph");
   // AI side
   box(8.6, 1.75, W - M - 8.6, 1.55, HEX.accent4, "AI services (read and phrase only)",
-    "Gemini 3.5 Flash-Lite (3.1 backup): understanding, document vision, voice notes, Hindi phrasing\nGnani Prisma / Timbre when keyed\nRAG over official notes (pgvector)", "AI box");
+    "Gemini 3.5 Flash-Lite (3.1 backup): understanding, document vision, Hindi phrasing, backup ear\nGnani Prisma (STT) + Timbre (TTS): voice in and out\nRAG over official notes (pgvector)", "AI box");
   box(8.6, 3.45, W - M - 8.6, 1.4, HEX.accent3, "CaseService (deterministic, tested)",
     "rules · names · photo check · cost · cash flow · task DAG + recovery · approvals · follow-ups · hash-chained log", "Case service box");
   arrow(s, 8.2, 2.6, 8.6, 2.6, HEX.accent1, "Graph to AI");

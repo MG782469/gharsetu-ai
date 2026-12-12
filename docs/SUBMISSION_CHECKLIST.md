@@ -19,7 +19,7 @@ Ordered by what costs the most points if missed. **Owner:** M = Manas, T = Tejas
 
 | # | Item | Owner | By | Why |
 |---|---|---|---|---|
-| 9 | `GNANI_API_KEY` → `GNANI_MODE=live` | M (key) | 13 Dec | Round 1 promised Hindi voice; voice-first is an organiser condition. Deck status flips to "Running" with `GS_GNANI_LIVE=1` |
+| 9 | ✅ Done 12 Dec: `GNANI_API_KEY` + `GNANI_MODE=live` on Render; live voice note heard in ~5 s, spoken reply MP3 returned | M (key) | 13 Dec | Round 1 promised Hindi voice; voice-first is an organiser condition. Deck status flips to "Running" with `GS_GNANI_LIVE=1` |
 | 10 | Meta WhatsApp test number live (`WHATSAPP_MODE=live`) | M (Meta app), C (webhook) | 14 Dec | real WhatsApp in the video is the strongest "acts in external systems" proof |
 | 11 | Field calls, 13–14 Dec: aim for 8+ across families, JanAI Café/CSC operator, Panchayat staff, mason, bank BC/SHG. Use `docs/field/interview_guide_hi.md` | M + T | 14 Dec | `docs/deck/field.json` filled from `tally.csv`; field slide appears |
 | 12 | `docs/field/FINDINGS.md` filled (counts with denominators, no names) | T | 14 Dec | README links to it |

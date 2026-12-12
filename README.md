@@ -19,7 +19,7 @@ Tech4Bharat · Theme: Real Estate & Land · **PS 1.1 "Rural families cannot turn
 
 Ramesh (2 acres irrigated, ₹40,000 savings, kachcha house, Ranchi) messages GharSetu. The agent:
 
-1. **Understands** Hindi / Hinglish text or a voice note (Gemini listens today; Gnani Prisma STT when its key is set) and reads every number back: *"Maine ₹40,000 likha — sahi hai?"* Families who read Hindi script tap **हिंदी लिपि में** (or type "hindi lipi mein likho") and every reply arrives in Devanagari: Gemini transliterates, while numbers, links, references and the SIMULATED label are locked and checked.
+1. **Understands** Hindi / Hinglish text or a voice note (Gnani Prisma STT live, about 5 s per note; Gemini listens if Gnani is unavailable) and reads every number back: *"Maine ₹40,000 likha — sahi hai?"* Families who read Hindi script tap **हिंदी लिपि में** (or type "hindi lipi mein likho") and every reply arrives in Devanagari: Gemini transliterates, while numbers, links, references and the SIMULATED label are locked and checked.
 2. **Screens schemes with code, not the AI**: PMAY-G (PIB 3 Dec 2024 criteria) and Jharkhand Abua Awas Yojana. The result is *potential match / unverified / likely excluded*, never "eligible", and comes with its source link and *"Gram Sabha / official verification final hai."*
 3. **Reads documents** (Gemini vision): Aadhaar says "Ramesh Lal", the khatiyan says "Ramesh Kumar". That becomes a **blocker**. The agent creates a corrective task for the Panchayat, pauses only the work that depends on it, and keeps the rest moving. When the corrected record arrives, it re-plans by itself.
 4. **Costs the house and plans the money stage by stage**: two rooms ₹1,55,000 vs three floors ₹15,00,000 (indicative). The **largest gap is ₹35,000 at stage 3**, and it offers three ways forward (move the stage, SHG loan, own labour), each labelled as an assumption.
@@ -45,7 +45,7 @@ Ramesh (2 acres irrigated, ₹40,000 savings, kachcha house, Ranchi) messages Gh
 | Tamper-evident record | Every case event carries the SHA-256 hash of the one before it (a per-case hash chain). **🔗 Chain verify** on the dashboard re-walks it; an edited, deleted or reordered event breaks it at that point |
 | Recovers from failure | Blockers → corrective tasks → paused dependents → automatic re-plan with a before/after diff. Fault buttons on the dashboard: name mismatch, office closed, instalment late, ⏩ +30 days |
 | Human approval for money / legal / data | Version-bound approval gate; edits void approvals; no action runs while an earlier task is blocked, and none runs twice; assisted mode asks the worker to confirm the family's consent |
-| Voice-first, low literacy, patchy network | Voice notes heard by Gemini (Gnani Prisma when keyed), replies read aloud, read-aloud passport, quick-reply chips, Roman or Devanagari script, offline queue (🕓 → ✓✓), chat page 29 KB (HTML + CSS + JS). If Gemini fails on every key, optional AI calls pause for 60 s so replies never wait twice |
+| Voice-first, low literacy, patchy network | Voice notes heard by Gnani Prisma (Gemini as backup), replies spoken back by Gnani Timbre as MP3, read-aloud passport, quick-reply chips, Roman or Devanagari script, offline queue (🕓 → ✓✓), chat page 29 KB (HTML + CSS + JS). If Gemini fails on every key, optional AI calls pause for 60 s so replies never wait twice |
 | Cites published rules | Every scheme answer cites PIB / myScheme with title and date |
 
 ## Architecture
@@ -92,7 +92,7 @@ Sample documents (synthetic, watermarked): [demo_assets/](demo_assets/). Regener
 
 ## What is real and what is simulated
 
-- **Real:** Gemini understanding and vision, scheme rules from official sources, cost and cash-flow maths, the agent's planning and recovery, approvals, follow-ups, stage-photo checks, the hash-chained audit log, voice notes (Gemini, or Gnani when `GNANI_MODE=live`), WhatsApp test-number connector (when `WHATSAPP_MODE=live`).
+- **Real:** Gemini understanding and vision, scheme rules from official sources, cost and cash-flow maths, the agent's planning and recovery, approvals, follow-ups, stage-photo checks, the hash-chained audit log, voice notes heard by Gnani Prisma and replies spoken by Gnani Timbre (live on the public link; Gemini as backup ear), WhatsApp test-number connector (when `WHATSAPP_MODE=live`).
 - **Simulated and labelled:** every government, bank or portal action; the web channel stands in for WhatsApp; all people and documents are synthetic.
 - **Figures:** official (with source and date), indicative (costs), or assumption (instalment timing, SHG interest). Impact tiles are labelled "demo data".
 
