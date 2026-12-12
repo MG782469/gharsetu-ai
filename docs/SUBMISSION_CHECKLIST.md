@@ -8,9 +8,9 @@ Ordered by what costs the most points if missed. **Owner:** M = Manas, T = Tejas
 |---|---|---|---|---|
 | 1 | Read the HackCulture R2 form and email: exact fields, video length limit, PPT slide/size limit, repo visibility | M | 11 Dec | limits written here |
 | 2 | GitHub repo public, first commit pushed (`.env`, `*.sqlite3`, `uploads/` are git-ignored; secret scan is clean) | M | 12 Dec | repo URL opens logged-out |
-| 3 | Supabase project + private bucket `gharsetu-docs`; apply `app/storage/schema_pg.sql` | M (account), C (schema) | 12 Dec | `DATABASE_URL` works |
-| 4 | Render web service from `render.yaml`; secrets set in the Render dashboard | M (account), C (checks) | 12 Dec | `py scripts/check_deploy.py <url>` → 9/9 |
-| 5 | **Keep the link awake.** Render free sleeps after 15 min idle; the first judge then waits about a minute. Free uptime ping on `/api/health` every 10 min, or Render Starter for December | M | 12 Dec | link answers in < 3 s after an hour idle |
+| 3 | ✅ **Done 11 Dec.** Supabase project (Singapore) + private bucket `gharsetu-docs`; schema applies itself on start | M (account), C (schema) | 12 Dec | `DATABASE_URL` works |
+| 4 | ✅ **Done 11 Dec: https://gharsetu-ai.onrender.com** (Singapore). Live: Gemini 3.5 reads documents, files stored and signed in Supabase. A `render.yaml` change waits for **Approve** under Blueprint → Syncs | M (account), C (checks) | 12 Dec | `py scripts/check_deploy.py <url>` → 9/9 |
+| 5 | ✅ **Done 11 Dec: UptimeRobot pings `/api/health` every 5 min.** **Keep the link awake.** Render free sleeps after 15 min idle; the first judge then waits about a minute. Free uptime ping on `/api/health` every 10 min, or Render Starter for December | M | 12 Dec | link answers in < 3 s after an hour idle |
 | 6 | Demo video from `docs/VIDEO_SCRIPT.md`, recorded on the deployed link | M + T | 14 Dec | uploaded, link works logged-out |
 | 7 | Rebuild the deck with links: set `GS_LIVE_URL`, `GS_VIDEO_URL`, `GS_REPO_URL`, run `docs/deck/build_deck.js` | C | 15 Dec | QR codes on slides 1 and 12 |
 | 8 | Confirm Grand Finale participation (27 Dec, Bangalore Palace) and travel | M | per email | confirmation sent |

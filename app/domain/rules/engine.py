@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from typing import Any, Callable
 
 from app.domain.models import Facts
+from app.domain.states import state_code
 
 AUTHORITY_NOTE = "Gram Sabha / official verification final hai."
 CROSS_SCHEME_NOTE_HI = (
@@ -91,6 +92,6 @@ RULESETS: dict[str, RuleSet] = _load()
 
 def screen_all(facts: Facts) -> list[ScreeningResult]:
     results = [screen(facts, RULESETS["PMAY-G"])]
-    if (facts.state or "").upper() == "JH":
+    if state_code(facts.state) == "JH":
         results.append(screen(facts, RULESETS["AAY"]))
     return results

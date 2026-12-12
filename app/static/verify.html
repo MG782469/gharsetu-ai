@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GharSetu AI — Passport verify</title>
+<style>
+:root{--g:#075E54;--ok:#1a7f37;--okb:#e6f4ea;--bad:#c62828;--badb:#fdecea;--warn:#a15c00;--warnb:#fff4e0;--mut:#5f6b73;--line:#e3e7ea;--bg:#f4f6f7;--ink:#14202a}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Devanagari",sans-serif;color:var(--ink);background:var(--bg);font-size:15px}
+header{background:var(--g);color:#fff;padding:12px 18px;font-weight:600}
+main{max-width:560px;margin:18px auto;padding:0 14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
+.verdict{font-size:20px;font-weight:700;padding:12px 14px;border-radius:10px}
+.ok{background:var(--okb);color:var(--ok)}.bad{background:var(--badb);color:var(--bad)}.warn{background:var(--warnb);color:var(--warn)}
+.big{font-size:40px;font-weight:800}.mut{color:var(--mut);font-size:13px}
+ul{padding-left:18px;margin:6px 0}code{word-break:break-all;font-size:12px}
+textarea{width:100%;height:90px;font:12px monospace}button{padding:8px 14px;border-radius:8px;border:1px solid var(--g);background:var(--g);color:#fff}
+</style>
+</head>
+<body>
+<header>🏠 GharSetu AI · Housing Readiness Passport — verify</header>
+<main>
+  <div id="out" class="card">Jaanch ho rahi hai…</div>
+  <div class="card mut">
+    Yeh passport ek <b>Verifiable Credential</b> hai: GharSetu ki Ed25519 key se signed. Ek bhi sankhya badli to signature toot jaata hai.
+    Yeh sirf taiyaari ki checklist hai — <b>yojana ki paatrata, manzoori ya loan approval nahi</b>.
+    <div style="margin-top:8px">Issuer: <code id="did">…</code></div>
+  </div>
+  <div class="card"><div class="mut">QR ke bina? Passport code yahan chipkaayein:</div>
+    <textarea id="code" aria-label="Passport code"></textarea><button id="go">Verify</button></div>
+  <p class="mut">Demo · synthetic data only.</p>
+</main>
+<script>
+(function () {
+  const out = document.getElementById('out');
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const inr = (n) => n == null ? '—' : '₹' + Number(n).toLocaleString('en-IN');
+  const STATUS = { POTENTIAL_MATCH: 'potential match', UNVERIFIED: 'unverified', LIKELY_EXCLUDED: 'likely excluded' };
+  fetch('/api/credential/issuer').then((r) => r.json()).then((d) => { document.getElementById('did').textContent = d.did; });
+  async function check(jws) {
+    if (!jws) { out.innerHTML = 'Passport ka QR scan karein ya code neeche chipkaayein.'; return; }
+    out.textContent = 'Jaanch ho rahi hai…';
+    const r = await fetch('/api/credential/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jws }) }).then((x) => x.json());
+    if (!r.valid) { out.innerHTML = `<div class="verdict bad">✗ Passport sahi nahi</div><p>${esc(r.reason)}</p>`; return; }
+    const v = r.credential, s = v.credentialSubject;
+    out.innerHTML = `<div class="verdict ${r.current ? 'ok' : 'warn'}">${r.current ? '✓ Asli passport, aaj tak ka' : '✓ Asli passport — lekin case iske baad badla hai; naya passport maangein'}</div>
+      <div style="margin-top:12px" class="big">${esc(s.readinessPercent)}%</div><div class="mut">taiyaari (readiness)</div>
+      <ul>${(s.checks || []).map((c) => `<li>${c.done ? '✅' : '⏳'} ${esc(c.check)}</li>`).join('')}</ul>
+      <div>${(s.schemes || []).map((x) => `📋 ${esc(x.scheme)}: <b>${esc(STATUS[x.status] || x.status)}</b>`).join('<br>')}</div>
+      <div style="margin-top:6px">Khuli rukawatein: <b>${esc(s.openBlockers)}</b> · sabse bada stage gap: <b>${inr(s.largestStageGapInr)}</b></div>
+      <p class="mut">${esc(s.note)}</p>
+      <div class="mut">Case version ${esc(s.caseVersion)} · ${esc(v.validFrom)} se ${esc(v.validUntil)} tak</div>`;
+  }
+  document.getElementById('go').onclick = () => check(document.getElementById('code').value.trim());
+  const m = location.pathname.match(/^\/v\/([A-Za-z0-9_-]+)$/);
+  if (m) {  // short QR link: fetch the signed code from the issuer, then check its signature like any other
+    fetch('/api/credential/' + m[1]).then((r) => r.ok ? r.json() : { jws: '' })
+      .then((d) => d.jws ? check(d.jws) : (out.innerHTML = '<div class="verdict bad">✗ Yeh passport code nahi mila</div>'));
+  } else check(decodeURIComponent(location.hash.slice(1)));
+})();
+</script>
+</body>
+</html>

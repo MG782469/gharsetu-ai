@@ -84,10 +84,27 @@ def _fix_header(raw: bytes) -> bytes:
     return buf.getvalue()
 
 
-def transcribe_audio(data: bytes, mime: str, settings, transport=None) -> str:
-    if settings.GNANI_MODE != "live" or not settings.GNANI_API_KEY:
+def voice_mode(settings) -> str:
+    """Which ear listens: Gnani Prisma when its key is live, else Gemini when a key exists, else none."""
+    if settings.GNANI_MODE == "live" and settings.GNANI_API_KEY:
+        return "gnani"
+    if any(getattr(settings, k, "") for k in ("GEMINI_API_KEY", "GEMINI_API_KEY_2", "GEMINI_API_KEY_3")):
+        return "gemini"
+    return "mock"
+
+
+def transcribe_audio(data: bytes, mime: str, settings, transport=None, llm=None) -> str:
+    gnani = settings.GNANI_MODE == "live" and settings.GNANI_API_KEY
+    if not gnani and (llm is None or not hasattr(llm, "transcribe")):
         raise AudioError("mock")
-    wav, _ = to_wav16k(data, mime)
+    wav, _ = to_wav16k(data, mime)  # length checks run before any service hears it
+    if not gnani:
+        got = llm.transcribe(wav, "audio/wav")
+        if got is None:
+            raise AudioError("service")
+        if got[0] != "ok" or not got[1].strip():
+            raise AudioError("silent")
+        return got[1].strip()
     try:
         return prisma.transcribe(wav, "voice.wav", "audio/wav", settings.GNANI_API_KEY, max_chars=500,
                                  transport=transport)

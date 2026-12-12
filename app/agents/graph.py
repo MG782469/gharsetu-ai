@@ -15,6 +15,8 @@ from typing import Callable, TypedDict
 from langgraph.graph import END, StateGraph
 
 from app.ai import fallbacks, rag
+from app.agents.roster import agent_name
+from app.domain.photo_check import check_stage_photo
 from app.ai import script as scriptmod
 from app.ai.llm import Intent, Understanding
 from app.channel.whatsapp import Inbound
@@ -37,8 +39,17 @@ YES_NO = [{"id": "confirm:yes", "title": "Haan, sahi hai"}, {"id": "confirm:no",
 CONSENT_TEXT = ("Namaste 🙏 Main GharSetu hoon — zameen se pakka ghar tak har kadam mein saath dene wala sahayak.\n"
                 "Aapki jaankari sirf aapke ghar ke case ke liye rakhi jaayegi. Koi bhi aavedan aapki 'Haan' ke bina "
                 "nahi hoga. (Demo: koi sarkari ya bank system se baat nahi hoti.)\n"
+                "Kabhi bhi 'mera data mitao' likhein — sab kuch mita diya jaayega.\n"
                 "Kya aap sahmati dete hain?")
 CONSENT_BUTTONS = [{"id": "consent:yes", "title": "Haan, sahmati"}, {"id": "consent:no", "title": "Nahi"}]
+ERASE_BUTTONS = [{"id": "erase:yes", "title": "Haan, sab mitao"}, {"id": "erase:no", "title": "Nahi, rehne do"}]
+_ERASE_WORDS = ("data mita", "data hata", "data delete", "delete my data", "erase my data", "sahmati wapas",
+                "consent wapas", "mera data", "sab mita", "डेटा मिटा", "डाटा मिटा", "सहमति वापस", "सब मिटा")
+
+
+def is_erase_request(text: str | None) -> bool:
+    t = " ".join((text or "").lower().split())
+    return any(w in t for w in _ERASE_WORDS)
 
 # Question for each fact the scheme rules need. ("text", question) or ("yn", question, yes_value, no_value)
 QUESTIONS: dict[str, tuple] = {
@@ -71,7 +82,7 @@ def valid_button(bid: str | None) -> bool:
         houses = "|".join(map(re.escape, HOUSE_HI))
         funds = "|".join(map(re.escape, FUND_BUTTON_TITLE))
         _BUTTON_PATTERNS = re.compile(
-            rf"(consent|confirm):(yes|no)|fact:({facts}):(yes|no)|scheme:(PMAY-G|AAY)"
+            rf"(consent|confirm|erase):(yes|no)|fact:({facts}):(yes|no)|scheme:(PMAY-G|AAY)"
             rf"|house:({houses})(:[1-9])?|funding:plan|fund:({funds})|(approve|reject):({actions}):\d{{1,6}}"
             rf"|progress:instalment:[1-5]:(yes|no)|status(:\w+)?|script:(deva|latn)")
     return bool(bid) and bool(_BUTTON_PATTERNS.fullmatch(bid))
@@ -106,6 +117,7 @@ VOICE_HI = {
 
 class TurnState(TypedDict, total=False):
     voice_reason: str
+    erased: bool
     case_id: str
     inbound: Inbound
     understanding: Understanding | None
@@ -312,6 +324,8 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
         ib, c, u = state["inbound"], case(state), state.get("understanding")
         if c.consent_at is None and ib.kind == "button" and ib.button_id in ("script:deva", "script:latn"):
             r = "script"  # a display choice, not personal data: allowed before consent
+        elif ib.button_id in ("erase:yes", "erase:no") or (ib.kind != "button" and is_erase_request(ib.text)):
+            r = "erase"  # the right to erasure works at any point, before or after consent
         elif c.consent_at is None:
             r = "consent"
         elif ib.kind != "button" and scriptmod.requested_script(ib.text):
@@ -346,7 +360,7 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
                 r = "document"
             else:
                 r = "help"
-        return {"route": r, "events": state["events"] + [f"route: {r}"]}
+        return {"route": r, "events": state["events"] + [f"route: {r} → {agent_name(r)}"]}
 
     def consent(state: TurnState):
         ib, c, u = state["inbound"], case(state), state.get("understanding")
@@ -369,6 +383,20 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
             return {"results": next_prompts(c, set())}
         svc.set_pending(c.id, _ask="consent")
         return {"results": [_r("consent", CONSENT_TEXT, CONSENT_BUTTONS)]}
+
+    def erase(state: TurnState):
+        ib, c = state["inbound"], case(state)
+        if ib.button_id == "erase:yes":
+            r = svc.erase_case(c.id, by="family")
+            text = (f"✅ Aapka sara data mita diya gaya — jaankari, kagaz, photo, plan aur passport. "
+                    f"Reference: {r['reference']}. Sirf yeh reference rakha gaya hai ki mitaane ki maang poori hui. "
+                    "Dobara shuru karna ho to 'namaste' likhein.")
+            return {"erased": True, "replies": [{"type": "text", "text": text, "kind": "erased"}],
+                    "events": state["events"] + [f"erased {r['reference']}"]}
+        if ib.button_id == "erase:no":
+            return {"results": [_r("erase_kept", "Theek hai, kuch nahi mitaya.")] + next_prompts(c, set())}
+        return {"results": [_r("erase_ask", "Kya aap chahte hain ki GharSetu aapki saari jaankari, kagaz ki photo, plan aur "
+                                            "passport hamesha ke liye mita de? Yeh wapas nahi hoga.", ERASE_BUTTONS)]}
 
     def confirm(state: TurnState):
         ib, c, u = state["inbound"], case(state), state.get("understanding")
@@ -423,9 +451,18 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
         if fields.doc_type == "other" or fields.confidence < LOW_CONFIDENCE:
             return {"results": [_r("retake", "Photo saaf nahi padh paaya. Kripya roshni mein, poora kagaz seedha "
                                              "rakh kar dobara photo bhejein.")]}
+        check = None
+        if fields.doc_type == "stage_photo":
+            ctx = svc.photo_context(c.id)
+            check = check_stage_photo(ib.media, read_stage=fields.stage, expected_stage=ctx["expected_stage"],
+                                      prior=ctx["prior"],
+                                      site=ctx["site"], now=svc.clock())
         name = f"{fields.doc_type}-{ib.msg_id}.jpg"
         path = svc.files.put(c.id, name, ib.media, ib.mime or "image/jpeg")
-        ch = svc.add_document(c.id, fields, path)
+        ch = svc.add_document(c.id, fields, path, check=check)
+        if check is not None and not check.accept:
+            return {"results": [_r("photo_review", "📷 Photo mil gayi, dhanyavaad. Ek baat dekhni hogi:\n"
+                                                    + "\n".join("• " + x for x in check.reasons_hi))]}
         c2 = case(state)
         what = DOC_HI.get(fields.doc_type, fields.doc_type)
         out = [_r("document", f"✅ {what} mila" + (f": naam '{fields.name}'" if fields.name else "") + ".")]
@@ -610,7 +647,8 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
     def recover(state: TurnState):
         c = case(state)
         blocked = [t.key for t in c.tasks if t.status == TaskStatus.BLOCKED]
-        return {"events": state["events"] + ([f"blocked: {', '.join(blocked)}"] if blocked else [])}
+        check = f"{agent_name('recover')}: " + (f"blocked: {', '.join(blocked)}" if blocked else "no blocker")
+        return {"events": state["events"] + [check]}
 
     def passport(state: TurnState):
         p = svc.passport(state["case_id"])
@@ -646,7 +684,7 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
     g = StateGraph(TurnState)
     agents = {"consent": consent, "confirm": confirm, "facts": facts, "document": document, "scheme": scheme,
               "cost": cost, "funding": funding, "approval": approval, "status": status, "help": help_, "progress": progress,
-              "voice_off": voice_issue, "voice_failed": voice_issue, "script": script}
+              "voice_off": voice_issue, "voice_failed": voice_issue, "script": script, "erase": erase}
     for name, fn in [("load_case", load_case), ("understand", understand), ("route", route),
                      ("recover", recover), ("passport", passport), ("respond", respond)]:
         g.add_node(name, fn)
@@ -659,8 +697,9 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
     g.add_conditional_edges("route", lambda s: "voice_off" if s.get("route") in ("voice_off", "voice_failed") else s["route"],
                             {k: k for k in agents if k != "voice_failed"})
     for name in agents:
-        if name != "voice_failed":
+        if name not in ("voice_failed", "erase"):
             g.add_edge(name, "recover")
+    g.add_conditional_edges("erase", lambda s: END if s.get("erased") else "recover", {END: END, "recover": "recover"})
     g.add_edge("recover", "passport")
     g.add_edge("passport", "respond")
     g.add_edge("respond", END)

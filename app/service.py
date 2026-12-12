@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import uuid
 from dataclasses import fields as dc_fields
 from datetime import datetime
 from typing import Callable
 
 from app.domain import approval as appr
+from app.domain import audit
 from app.domain.cashflow import CashPlan, funding_options, scheme_inflows, simulate
 from app.domain.cost import CostEstimate, estimate
 from app.domain.followups import Followup, due, schedule_for, stalled_stage
@@ -17,11 +19,9 @@ from app.domain.passport import Passport, build_passport
 from app.domain.plan import PlanChange, clear_blocker, complete, initial_plan, make_blocker, raise_blocker
 from app.domain.readiness_pack import ReadinessPack, build_pack
 from app.domain.rules.engine import ScreeningResult, screen_all
+from app.domain.states import STATE_CODES, state_code  # noqa: F401  (STATE_CODES re-exported)
+from app.storage.repo import dumps
 
-STATE_CODES = {"jharkhand": "JH", "झारखंड": "JH", "झारखण्ड": "JH", "jh": "JH", "bihar": "BR", "बिहार": "BR",
-               "odisha": "OD", "orissa": "OD", "ओडिशा": "OD", "chhattisgarh": "CG", "छत्तीसगढ़": "CG",
-               "uttar pradesh": "UP", "उत्तर प्रदेश": "UP", "madhya pradesh": "MP", "मध्य प्रदेश": "MP",
-               "west bengal": "WB", "पश्चिम बंगाल": "WB", "rajasthan": "RJ", "राजस्थान": "RJ"}
 FAULTS = {"name_mismatch", "office_unavailable", "instalment_late"}
 _SCREEN_FIELDS = {f.name for f in dc_fields(Facts)} - {"applicant_name", "district", "savings_inr",
                                                          "desired_house_type", "desired_floors"}
@@ -33,6 +33,10 @@ FUNDING_KEYS = {"reschedule_stage", "shg_loan", "own_labour"}
 
 class NotReady(ValueError):
     """The action's task still waits on unfinished or blocked work."""
+
+
+NOTICE_VERSION = "2026-12-11"  # the consent text version a family agreed to
+PURPOSES = ["housing_case", "scheme_screening", "document_check", "follow_up"]
 
 
 class CaseService:
@@ -65,9 +69,13 @@ class CaseService:
         return c
 
     def _event(self, case_id: str, type_: str, payload: dict | None = None, actor: str = "agent") -> Event:
-        e = Event(case_id, self.clock(), actor, type_, payload or {})
+        e = Event(case_id, self.clock(), actor, type_, json.loads(dumps(payload or {})))  # as it will read back
+        e.payload = audit.seal(e, audit.head_of(self.repo.events_in_order(case_id, last_only=True)))
         self.repo.append_event(e)
         return e
+
+    def verify_audit(self, case_id: str) -> dict:
+        return audit.verify(self.repo.events_in_order(case_id))
 
     def _settle(self, case: Case) -> None:
         """Finish tasks whose decision was taken earlier while they were waiting on a dependency."""
@@ -152,15 +160,34 @@ class CaseService:
         c.consent_at = self.clock()
         c.tasks = complete(c.tasks, "consent").tasks
         self._event(c.id, "CONSENT", {"by": by}, actor=by)
+        self.repo.add_consent_entry(c.id, c.consent_at, "GIVEN",
+                                    {"by": by, "notice_version": NOTICE_VERSION, "purposes": PURPOSES, "channel": c.channel})
         return self._commit(c, v)
+
+    def consent_ledger(self, case_id: str) -> list[dict]:
+        return self.repo.consent_entries(case_id)
+
+    def erase_case(self, case_id: str, by: str = "family") -> dict:
+        """DPDP erasure: the case, its events, approvals, follow-ups, documents and passport codes are deleted.
+        Only a ledger line with counts and a reference remains, as proof the request was honoured."""
+        c = self.repo.get_case(case_id)
+        if c is None:
+            raise KeyError(case_id)
+        n_files = self.files.delete_case(case_id)
+        n_events = len(self.repo.events_in_order(case_id))
+        self.repo.delete_case(case_id)
+        ref = "ERASE-" + hashlib.sha256(f"{case_id}:{self.clock().isoformat()}".encode()).hexdigest()[:8].upper()
+        out = {"reference": ref, "by": by, "files_deleted": n_files, "events_deleted": n_events,
+               "documents_deleted": len(c.documents)}
+        self.repo.add_consent_entry(case_id, self.clock(), "ERASED", out)
+        return out
 
     def update_facts(self, case_id: str, facts: Facts, source: str) -> PlanChange:
         c = self._load(case_id)
         v = c.version
         old = c.facts
         if facts.state:
-            facts.state = STATE_CODES.get(facts.state.strip().lower(), facts.state.strip().upper()[:2]
-                                          if len(facts.state.strip()) == 2 else facts.state.strip())
+            facts.state = state_code(facts.state)
         c.facts = c.facts.merge(facts)
         changed_fields = [k for k, val in facts.to_dict().items() if val is not None and getattr(old, k) != val]
         if not changed_fields:
@@ -175,10 +202,47 @@ class CaseService:
         self._commit(c, v)
         return PlanChange(c.tasks)
 
-    def add_document(self, case_id: str, fields: DocFields, path: str) -> PlanChange:
+    def photo_context(self, case_id: str) -> dict:
+        """What the stage-photo check needs: the stage due next, earlier photo hashes, and the first site GPS."""
+        c = self._load(case_id)
+        done = {t.key for t in c.tasks if t.status == TaskStatus.DONE}
+        expected = next((i for i in range(1, 6) if f"stage_{i}" not in done), None)
+        prior = []
+        for other in self.repo.list_cases():
+            for d in other.documents:
+                if d.doc_type == "stage_photo" and d.check and d.check.get("phash"):
+                    prior.append({"case_id": other.id, "stage": d.stage, "phash": d.check["phash"]})
+        site = next((tuple(d.check["gps"]) for d in c.documents if d.doc_type == "stage_photo" and d.check
+                     and d.check.get("gps") and d.check.get("verdict") != "needs_review"), None)
+        return {"expected_stage": expected, "prior": prior, "site": site}
+
+    def accept_photo(self, case_id: str, phash: str, by: str = "worker") -> PlanChange:
+        """A person looked at a flagged stage photo and accepts it: the stage counts as done."""
+        c = self._load(case_id)
+        v = c.version
+        doc = next((d for d in c.documents if d.doc_type == "stage_photo" and d.check
+                    and d.check.get("phash") == phash and d.check.get("verdict") == "needs_review"), None)
+        if doc is None:
+            raise KeyError(phash)
+        doc.check = dict(doc.check, verdict="accepted_by_person", accepted_by=by)
+        ch = clear_blocker(c.tasks, BlockerType.STAGE_STALLED, self.clock())
+        self._apply_change(c, ch)
+        self._complete_if_ready(c, f"stage_{doc.stage}")
+        self._event(c.id, "PHOTO_ACCEPTED", {"stage": doc.stage, "by": by}, actor=by)
+        self._commit(c, v)
+        return ch
+
+    def add_document(self, case_id: str, fields: DocFields, path: str, check=None) -> PlanChange:
         c = self._load(case_id)
         v = c.version
         fields.path = path
+        if check is not None:
+            fields.check = check.to_dict()
+        if fields.doc_type == "stage_photo" and fields.stage and check is not None and not check.accept:
+            c.documents.append(fields)  # kept as evidence; the stage waits for a person
+            self._event(c.id, "PHOTO_FLAGGED", {"stage": fields.stage, "reasons_hi": check.reasons_hi})
+            self._commit(c, v)
+            return PlanChange(c.tasks)
         if fields.doc_type == "stage_photo" and fields.stage:
             c.documents.append(fields)
             key = f"stage_{fields.stage}"

@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT))
 from app.ai.llm import GeminiPool  # noqa: E402
 from app.ai.rag import search  # noqa: E402
 from app.config import Settings  # noqa: E402
-from app.service import STATE_CODES  # noqa: E402
+from app.domain.states import STATE_CODES  # noqa: E402
 from app.storage.repo import make_repo  # noqa: E402
 
 SET = json.loads((ROOT / "bench" / "ai_quality_set.json").read_text(encoding="utf-8"))

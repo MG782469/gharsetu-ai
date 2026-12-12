@@ -20,15 +20,16 @@ const APPLY_THEME = process.env.PPTX_APPLY_THEME; // path to the pptx skill's sc
 
 // ---- fill these in when they exist; empty = the slot is left out, never faked ----
 const CONFIG = {
-  liveUrl: process.env.GS_LIVE_URL || "",
+  liveUrl: process.env.GS_LIVE_URL || "https://gharsetu-ai.onrender.com",
   videoUrl: process.env.GS_VIDEO_URL || "",
-  repoUrl: process.env.GS_REPO_URL || "",
+  repoUrl: process.env.GS_REPO_URL || "https://github.com/MG782469/gharsetu-ai",
   gnaniLive: process.env.GS_GNANI_LIVE === "1",
   whatsappLive: process.env.GS_WHATSAPP_LIVE === "1",
 };
 const FIELD_FILE = path.join(__dirname, "field.json");
 const FIELD = fs.existsSync(FIELD_FILE) ? JSON.parse(fs.readFileSync(FIELD_FILE, "utf8")) : null;
 
+const UNIT = JSON.parse(fs.readFileSync(path.join(ROOT, "docs", "UNIT_COST.json"), "utf8"));
 const BENCH = JSON.parse(fs.readFileSync(path.join(ROOT, "docs", "BENCHMARK_RESULTS.json"), "utf8"));
 
 const THEME = {
@@ -264,15 +265,14 @@ async function sRound1() {
   const s = pres.addSlide({ masterName: "Content light", sectionTitle: "What we built" });
   head(s, "ROUND 1 → ROUND 2", "Round 1 promised it. The prototype runs it");
   const LIVE = ["Running", HEX.accent4];
-  const voice = CONFIG.gnaniLive ? LIVE : ["Key at deploy", HEX.accent1];
   const wa = CONFIG.whatsappLive ? LIVE : ["Meta at deploy", HEX.accent1];
   const rows = [
-    ["LangGraph orchestrator, five agents", "LangGraph turn graph; a 14-task case plan, each task with an owner", LIVE],
+    ["LangGraph orchestrator, five agents", "Supervisor + 5 named agents in every trace; 14-task case plan with owners", LIVE],
     ["Blocker & Recovery agent ★", "Blocker → corrective task → dependents paused → re-plan with a diff", LIVE],
     ["OCR with Google Document AI", "Gemini vision reads Aadhaar, khatiyan, passbook, stage photos (10/11)", LIVE],
     ["Family approval before acting", "Approval bound to the case version; edits void it; receipts SIMULATED", LIVE],
-    ["Housing Readiness Passport", "Checklist score 60% → 80% → 100% as checks clear; read aloud", LIVE],
-    ["Hindi voice (Sarvam / Bhashini)", "Gnani Prisma speech-to-text, Timbre speech; voice notes in and out", voice],
+    ["Housing Readiness Passport", "60% → 80% → 100% as checks clear; signed QR a bank can verify", LIVE],
+    ["Hindi voice (Sarvam / Bhashini)", "Voice notes heard by Gemini now (Gnani Prisma when keyed); replies read aloud on the phone", LIVE],
     ["WhatsApp-first", "WhatsApp-look web chat (29 KB, offline queue) + Meta connector", wa],
   ];
   const hdr = (t, al) => ({ text: t, options: { bold: true, color: "FFFFFF", fill: { color: HEX.dk2 }, align: al || "left" } });
@@ -286,7 +286,7 @@ async function sRound1() {
     { text: "Changed on purpose: ", options: { bold: true, color: C.accent3 } },
     { text: "Gemini replaces Document AI + a separate LLM (one model reads, understands and phrases); an in-app scheduler replaces Redis/Celery; Render + Supabase replace AWS for the prototype.", options: { color: C.text1 } },
   ], { x: M, y: 6.3, w: W - 2 * M, h: 0.55, fontSize: 13 });
-  s.addNotes("Everything we promised in Round 1 now runs. Two connectors switch to live keys at deploy: Gnani voice and the Meta WhatsApp test number. We changed three tools on purpose, listed at the bottom.");
+  s.addNotes("Everything we promised in Round 1 now runs. Voice notes already work through Gemini; Gnani and the Meta WhatsApp test number switch on with their keys. We changed three tools on purpose, listed at the bottom.");
 }
 
 async function sSolution() {
@@ -337,10 +337,10 @@ async function sArchitecture() {
   box(5.85, 1.75, 2.35, 3.1, HEX.dk2, "LangGraph turn graph", "1 understand (AI)\n2 route\n3 act (case service)\n4 phrase (AI)\n5 guard (code)", "LangGraph box");
   arrow(s, 5.45, 3.3, 5.85, 3.3, HEX.accent1, "FastAPI to graph");
   // AI side
-  box(8.6, 1.75, W - M - 8.6, 1.75, HEX.accent4, "AI services (read and phrase only)",
-    "Gemini 3.1 Flash-Lite, with fallback: understanding, document vision, Hindi phrasing\nGnani Prisma / Timbre: speech\nRAG over official notes (pgvector)", "AI box");
-  box(8.6, 3.7, W - M - 8.6, 1.15, HEX.accent3, "CaseService (deterministic, tested)",
-    "rules · name match · cost · cash flow · task DAG + recovery · approvals · follow-ups", "Case service box");
+  box(8.6, 1.75, W - M - 8.6, 1.55, HEX.accent4, "AI services (read and phrase only)",
+    "Gemini 3.5 Flash-Lite (3.1 backup): understanding, document vision, voice notes, Hindi phrasing\nGnani Prisma / Timbre when keyed\nRAG over official notes (pgvector)", "AI box");
+  box(8.6, 3.45, W - M - 8.6, 1.4, HEX.accent3, "CaseService (deterministic, tested)",
+    "rules · names · photo check · cost · cash flow · task DAG + recovery · approvals · follow-ups · hash-chained log", "Case service box");
   arrow(s, 8.2, 2.6, 8.6, 2.6, HEX.accent1, "Graph to AI");
   arrow(s, 8.2, 4.25, 8.6, 4.25, HEX.accent1, "Graph to case service");
   box(8.6, 5.05, W - M - 8.6, 0.85, "FFFFFF", "Supabase Postgres + private Storage", "signed, expiring links · SQLite offline", "Storage box", HEX.dk2, HEX.dk1);
@@ -468,11 +468,11 @@ async function sTrust() {
   const s = pres.addSlide({ masterName: "Content light", sectionTitle: "Trust and proof" });
   head(s, "TRUST BY DESIGN", "Built so it cannot over-promise");
   const items = [
-    ["FaTag", "Potential match, never “eligible”", "Three statuses: potential match, unverified, likely excluded. Every result adds “Gram Sabha / official verification final hai.”"],
-    ["FaLink", "Every answer cites its source", "Scheme answers carry the PIB or myScheme title, date and link they came from."],
+    ["FaTag", "Potential match, with its source", "Never “eligible”: potential match, unverified or likely excluded, with the PIB / myScheme link and “Gram Sabha verification final hai.”"],
     ["FaUserCheck", "Approval tied to the version", "The family's “Haan” binds to the case version. Any edit voids it. Nothing runs twice or past a blocker."],
-    ["FaLock", "Consent before anything", "Nothing reaches the AI before consent. Assisted mode makes the operator confirm the family agreed."],
-    ["FaUserSecret", "Minimum data kept", "Phone stored only as a salted hash. Documents in a private bucket, shown via signed, expiring links."],
+    ["FaLock", "Consent logged, erasure on request", "Consent ledgered with its notice and purposes. “Mera data mitao” deletes the case, files and codes. Phone only as a salted hash."],
+    ["FaCamera", "Stage photos checked, not accused", "Reused photo, GPS far from the site, old date or wrong stage → a worker looks. No GPS (WhatsApp) = “thin evidence”, not fraud."],
+    ["FaLink", "Tamper-evident case record", "Every event carries the SHA-256 of the one before it. One click re-walks the chain; one edited event breaks it."],
     ["FaFlask", "Simulation is labelled", "Every government, bank or portal action reads: SIMULATED — no government, bank or portal system contacted."],
   ];
   const cw = (W - 2 * M - 2 * 0.3) / 3, ch = 2.35;
@@ -483,7 +483,7 @@ async function sTrust() {
     txt(s, items[i][1], { x: x + 1.0, y: y + 0.25, w: cw - 1.2, h: 0.62, fontSize: 16, bold: true, color: C.text2, valign: "middle" });
     txt(s, items[i][2], { x: x + 0.25, y: y + 1.0, w: cw - 0.5, h: ch - 1.1, fontSize: 14, color: C.text1 });
   }
-  s.addNotes("The organisers asked for cited rules, explicit consent, data minimisation and human approval. Each one is enforced in code and covered by tests, not left to the AI.");
+  s.addNotes("The organisers asked for cited rules, explicit consent, data minimisation and human approval. Each one is enforced in code and covered by tests, not left to the AI. Two are new since Round 1: stage photos are checked the way CAG found they were faked in Bihar, and the case history is a hash chain anyone can re-verify.");
 }
 
 async function sProof() {
@@ -491,8 +491,8 @@ async function sProof() {
   head(s, "PROOF", "Tested hard, and the misses are published");
   const n = BENCH.names, r = BENCH.rules;
   const top = [
-    ["230", "automated tests pass", "unit + integration (pytest)"],
-    [`${r.passed}/${r.total}`, "scheme-rule scenarios", "every PMAY-G exclusion, boundaries, unknowns, AAY"],
+    ["295", "automated tests pass", "unit + integration (pytest)"],
+    [`${r.passed}/${r.total}`, "scheme-rule scenarios", "every PMAY-G exclusion, boundaries, unknowns, AAY, state spellings"],
     ["30/30", "injected faults recovered", "0 actions ran without a current approval"],
     [String(n.missed_mismatches), "mismatches let through", `real name mismatches; ${n.correct}/${n.total} exact, near names go to a person`],
   ];
@@ -561,6 +561,33 @@ async function sBusiness() {
   s.addNotes("Families never pay. The operator network creates local jobs. Who pays is a hypothesis we will test in the pilot: CSR and NGOs per operator, and lenders or SHG federations per complete readiness pack, because a ready file is cheaper for them to process.");
 }
 
+async function sUnit() {
+  const s = pres.addSlide({ masterName: "Content light", sectionTitle: "Business" });
+  head(s, "UNIT ECONOMICS · MEASURED", "The AI costs less than a rupee per family");
+  const inr = (UNIT.usd_per_case * 88).toFixed(2);  // Rs 88 per USD: stated assumption
+  const tiles = [
+    [`$${UNIT.usd_per_case.toFixed(4)}`, "AI cost for one full case", `${UNIT.turns} turns · ${UNIT.tokens_in.toLocaleString("en-IN")} tokens in, ${UNIT.tokens_out} out · ≈ ₹${inr} at ₹88/$`],
+    ["₹1,20,000", "PMAY-G assistance it helps unlock", "per house in plain areas (PIB, 9 Aug 2024): the AI cost is about 0.0002% of it"],
+    ["₹0", "for the family", "free on WhatsApp; the operator's time is the real cost, to be measured in the pilot"],
+  ];
+  const tw = (W - 2 * M - 2 * 0.3) / 3;
+  for (let i = 0; i < 3; i++) {
+    const x = M + i * (tw + 0.3);
+    card(s, x, 1.75, tw, 2.55, i === 0 ? HEX.dk2 : "FFFFFF", "Unit tile " + (i + 1));
+    txt(s, tiles[i][0], { x: x + 0.25, y: 1.95, w: tw - 0.5, h: 0.85, fontSize: 40, bold: true, color: i === 0 ? C.accent2 : C.accent3 });
+    txt(s, tiles[i][1], { x: x + 0.25, y: 2.8, w: tw - 0.5, h: 0.4, fontSize: 16, bold: true, color: i === 0 ? C.background1 : C.text2 });
+    txt(s, tiles[i][2], { x: x + 0.25, y: 3.25, w: tw - 0.5, h: 0.95, fontSize: 13, color: i === 0 ? C.accent5 : C.text1 });
+  }
+  card(s, M, 4.6, W - 2 * M, 1.6, "FFFFFF", "Ops card");
+  txt(s, "MEASURED ON EVERY CALL, SHOWN ON THE DASHBOARD", { x: M + 0.25, y: 4.75, w: 8, h: 0.3, fontSize: 11, bold: true, color: C.accent4, charSpacing: 1 });
+  const o = UNIT.same_run_ops;
+  txt(s, `Tokens and cost from Gemini's own usage data · latency p50 / p95 per step · key retries · backup-model use · outages. In the same run: p50 ${(o.turn_p50_ms / 1000).toFixed(1)} s, p95 ${(o.turn_p95_ms / 1000).toFixed(1)} s per reply; the backup model answered ${o.backup_model_used} times and one key was retried, and the family still got every reply.`,
+    { x: M + 0.25, y: 5.08, w: W - 2 * M - 0.5, h: 1.0, fontSize: 14, color: C.text1 });
+  txt(s, "One synthetic journey on " + UNIT.measured_at.slice(0, 10) + "; price from ai.google.dev (Gemini 3.5 Flash-Lite, standard tier). Hosting today: Render + Supabase free tiers. Indicative, not a forecast.",
+    { x: M, y: 6.35, w: W - 2 * M, h: 0.45, fontSize: 11, color: C.text2 });
+  s.addNotes("We measured, not guessed. One full case used about 5,800 input and 450 output tokens: three tenths of a US cent, well under a rupee. The money it helps a family unlock is 1.2 lakh rupees. The real cost is the operator's time, which the pilot will measure. The dashboard shows the same numbers live.");
+}
+
 async function sClose() {
   const s = pres.addSlide({ masterName: "Title dark", sectionTitle: "Ask" });
   txt(s, "OUR ASK", { x: M, y: 0.6, w: 4, h: 0.3, fontSize: 13, bold: true, color: C.accent2, charSpacing: 2 });
@@ -619,6 +646,7 @@ async function sClose() {
   pres.addSection({ title: "Business" });
   await sBusiness();
   pres.addSection({ title: "Ask" });
+  await sUnit();
   await sClose();
   await pres.writeFile({ fileName: OUT });
   if (APPLY_THEME) {

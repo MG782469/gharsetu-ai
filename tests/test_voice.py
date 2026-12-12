@@ -85,3 +85,69 @@ def test_voice_turn_uses_transcript_and_speaks(tmp_path):
     run_turn(g, Inbound("c1", "u", NOW, "button", button_id="consent:yes", channel="web"))
     out = run_turn(g, Inbound("a1", "u", NOW, "audio", media=b"x", mime="audio/ogg", channel="web"))
     assert "Passport" in out.replies[0]["text"] and out.replies[-1]["type"] == "audio" and spoken
+
+
+class EarLLM:
+    """Stands in for Gemini listening to a voice note."""
+    def __init__(self, result):
+        self.result, self.calls = result, 0
+
+    def transcribe(self, audio, mime):
+        self.calls += 1
+        return self.result
+
+
+def test_without_gnani_key_gemini_listens():
+    ear = EarLLM(("ok", "do acre zameen, chalis hazaar bachat"))
+    text = transcribe_audio(make_wav(1.0, rate=16000), "audio/wav", Settings(GNANI_MODE="mock"), llm=ear)
+    assert text == "do acre zameen, chalis hazaar bachat" and ear.calls == 1
+
+
+def test_gemini_hears_nothing_is_silent():
+    with pytest.raises(AudioError) as e:
+        transcribe_audio(make_wav(1.0, rate=16000), "audio/wav", Settings(GNANI_MODE="mock"), llm=EarLLM(("silent", "")))
+    assert e.value.reason == "silent"
+
+
+def test_gemini_down_is_service_error():
+    with pytest.raises(AudioError) as e:
+        transcribe_audio(make_wav(1.0, rate=16000), "audio/wav", Settings(GNANI_MODE="mock"), llm=EarLLM(None))
+    assert e.value.reason == "service"
+
+
+def test_too_long_note_never_reaches_gemini():
+    ear = EarLLM(("ok", "x"))
+    with pytest.raises(AudioError) as e:
+        transcribe_audio(make_wav(31, rate=16000, tone=False), "audio/wav", Settings(GNANI_MODE="mock"), llm=ear)
+    assert e.value.reason == "too_long" and ear.calls == 0
+
+
+def test_gnani_live_is_preferred_over_gemini():
+    class R:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"transcript": "namaste"}
+    ear = EarLLM(("ok", "from gemini"))
+    s = Settings(GNANI_MODE="live", GNANI_API_KEY="k")
+    assert transcribe_audio(make_wav(1.0), "audio/wav", s, transport=lambda *a, **k: R(), llm=ear) == "namaste"
+    assert ear.calls == 0
+
+
+def test_gemini_pool_transcribe_parses_answer():
+    import json as _j
+    from app.ai.llm import GeminiPool
+    pool = GeminiPool(["k"], "m", "e", transport=lambda *a: _j.dumps({"heard": True, "text": " do acre "}))
+    assert pool.transcribe(b"wav", "audio/wav") == ("ok", "do acre")
+    pool = GeminiPool(["k"], "m", "e", transport=lambda *a: _j.dumps({"heard": False, "text": ""}))
+    assert pool.transcribe(b"wav", "audio/wav") == ("silent", "")
+    assert GeminiPool([], "m", "e").transcribe(b"wav", "audio/wav") is None
+
+
+def test_health_reports_which_ear_is_listening(tmp_path):
+    from fastapi.testclient import TestClient
+    from app.api.main import create_app
+    s = Settings(CASE_DB_PATH=str(tmp_path / "h.sqlite3"), GEMINI_API_KEY="k")
+    app = create_app(s, llm=FakeLLM({}), clock=lambda: NOW, upload_root=str(tmp_path / "u"), start_scheduler=False)
+    assert TestClient(app).get("/api/health").json()["voice"] == "gemini"

@@ -115,6 +115,7 @@ class DocFields:
     confidence: float = 0.0
     owner_status: str | None = None  # "self" | "deceased_relative" | "other"
     path: str | None = None
+    check: dict | None = None  # stage photos: photo_check result (verdict, reasons, phash, gps, taken_at)
 
 
 @dataclass

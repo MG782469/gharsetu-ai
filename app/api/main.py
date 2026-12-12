@@ -5,6 +5,8 @@ import asyncio
 import html
 import json
 import logging
+import time
+import secrets
 import uuid
 from contextlib import asynccontextmanager
 from dataclasses import asdict
@@ -14,9 +16,14 @@ from pathlib import Path
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
+import segno
 
+from app.domain.credential import Issuer, issue as issue_credential, verify as verify_credential
+from app.agents.roster import EVENT_AGENT, agent_activity
 from app.agents.graph import build_graph, run_turn
+from app.ai import llm as llm_mod
 from app.ai.llm import GeminiPool
+from app.ai.metrics import Metrics
 from app.api.ratelimit import RateLimiter
 from app.channel.meta import MetaClient, verify_signature
 from app.channel.whatsapp import Inbound, parse_inbound
@@ -27,7 +34,7 @@ from app.domain.models import BlockerType
 from app.service import FAULTS, CaseService
 from app.storage.files import LocalFileStore, make_file_store
 from app.storage.repo import dumps, make_repo
-from app.voice.audio import speak, to_mp3, transcribe_audio
+from app.voice.audio import speak, to_mp3, transcribe_audio, voice_mode
 
 log = logging.getLogger("gharsetu.api")
 ROOT = Path(__file__).resolve().parents[2]
@@ -44,7 +51,9 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
     s = settings or Settings.from_env()
     repo = repo or make_repo(s)
     files = make_file_store(s) if s.SUPABASE_URL else LocalFileStore(upload_root, s.PHONE_SALT)
-    llm = llm or GeminiPool(s.gemini_keys, s.GEMINI_MODEL, s.GEMINI_EMBED_MODEL)
+    metrics = Metrics()
+    llm = llm or GeminiPool(s.gemini_keys, s.GEMINI_MODEL, s.GEMINI_EMBED_MODEL, metrics=metrics)
+    llm_mod.METRICS_SINK = metrics
     svc = CaseService(repo, files, clock, salt=s.PHONE_SALT)
     meta = MetaClient(s.WHATSAPP_TOKEN, s.WHATSAPP_PHONE_NUMBER_ID, http=http) if s.WHATSAPP_MODE == "live" else None
     limiter = RateLimiter(s.RATE_LIMIT_PER_MIN)
@@ -63,7 +72,7 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
         return (s.PUBLIC_BASE_URL.rstrip("/") + url) if url.startswith("/") and s.PUBLIC_BASE_URL else url
 
     def transcribe(data: bytes, mime: str) -> str:
-        return transcribe_audio(data, mime, s)
+        return transcribe_audio(data, mime, s, llm=llm)
 
     graph = build_graph(svc, llm, transcribe, tts)
 
@@ -117,7 +126,7 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
     @app.get("/api/health")
     def health():
         return {"ok": True, "storage": s.storage_backend, "llm_keys": len(s.gemini_keys), "model": s.GEMINI_MODEL,
-                "voice": s.GNANI_MODE, "whatsapp": s.WHATSAPP_MODE}
+                "voice": voice_mode(s), "whatsapp": s.WHATSAPP_MODE}
 
     @app.post("/api/channel/inbound")
     async def inbound(request: Request):
@@ -157,7 +166,9 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
         key = f"{sid}:{ib.msg_id}"
         if key in answered:
             return dict(answered[key], duplicate=True)
+        t0 = time.perf_counter()
         out = await asyncio.to_thread(run_turn, graph, ib)
+        metrics.record("turn", True, (time.perf_counter() - t0) * 1000)
         resp = {"replies": out.replies, "case_id": out.case_id, "trace": out.events, "duplicate": out.duplicate}
         if not out.duplicate:
             answered[key] = resp
@@ -199,7 +210,9 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
             try:
                 if ib.media_id:
                     ib.media, ib.mime = meta.download_media(ib.media_id)
+                t0 = time.perf_counter()
                 out = run_turn(graph, ib)
+                metrics.record("turn", True, (time.perf_counter() - t0) * 1000)
                 if out.case_id:
                     wa_numbers[out.case_id] = ib.from_id
                 for reply in out.replies:
@@ -247,11 +260,12 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
         cost = svc.cost(c)
         cash = svc.cash(c)
         return {"case": data, "passport": _plain(asdict(svc.passport(case_id))),
-                "events": _plain([asdict(e) for e in repo.events(case_id, 100)]),
+                "events": _plain([dict(asdict(e), agent=EVENT_AGENT.get(e.type, "supervisor")) for e in repo.events(case_id, 100)]),
                 "approvals": _plain([asdict(a) for a in repo.approvals(case_id)]),
                 "screening": _plain([asdict(r) for r in svc.screening(case_id)]),
                 "cost": _plain(asdict(cost)) if cost else None, "cash": _plain(asdict(cash)) if cash else None,
-                "funding_options": svc.funding_options(case_id), "followups": _plain([asdict(f) for f in repo.followups(case_id)])}
+                "funding_options": svc.funding_options(case_id), "followups": _plain([asdict(f) for f in repo.followups(case_id)]),
+                "agents": agent_activity(repo.events(case_id, 1000)), "consent": svc.consent_ledger(case_id)}
 
     @app.post("/api/cases/{case_id}/assisted", dependencies=[Depends(worker)])
     async def assisted(case_id: str, request: Request):
@@ -283,6 +297,20 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
         except (appr.ApprovalRequired, appr.StaleApproval, appr.AlreadyExecuted, appr.ConsentMissing, ValueError) as exc:
             raise HTTPException(409, f"not executed: {type(exc).__name__}")
         return {"ok": True, "receipt": _plain(asdict(r))}
+
+    @app.get("/api/cases/{case_id}/audit/verify", dependencies=[Depends(worker)])
+    def audit_verify(case_id: str):
+        case_or_404(case_id)
+        return svc.verify_audit(case_id)
+
+    @app.post("/api/cases/{case_id}/photo/{phash}/accept", dependencies=[Depends(worker)])
+    def accept_photo(case_id: str, phash: str):
+        case_or_404(case_id)
+        try:
+            svc.accept_photo(case_id, phash, by="worker")
+        except KeyError:
+            raise HTTPException(404, "no flagged photo with that hash")
+        return {"ok": True}
 
     @app.post("/api/cases/{case_id}/resolve/{kind}", dependencies=[Depends(worker)])
     def resolve(case_id: str, kind: str):
@@ -324,6 +352,54 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
     @app.get("/api/impact", dependencies=[Depends(worker)])
     def impact():
         return svc.impact()
+
+    # ---------- signed passport (Verifiable Credential + QR) ----------
+    issuer = Issuer.from_secret(s.PHONE_SALT, s.PASSPORT_SIGNING_KEY)
+
+    @app.get("/api/ops", dependencies=[Depends(worker)])
+    def ops():
+        """AI and turn latency, retries, backup-model use, outages. No message content."""
+        return metrics.summary()
+
+    @app.get("/api/credential/issuer")
+    def credential_issuer():
+        return {"did": issuer.did, "alg": "EdDSA (Ed25519)", "format": "W3C VC 2.0 as compact JWS (vc+jwt)"}
+
+    @app.get("/api/cases/{case_id}/credential", dependencies=[Depends(worker)])
+    def credential(case_id: str, request: Request):
+        c = case_or_404(case_id)
+        jws = issue_credential(issuer, c.id, c.version, _plain(asdict(svc.passport(case_id))), svc.clock())
+        base = (s.PUBLIC_BASE_URL or str(request.base_url)).rstrip("/")
+        code = secrets.token_urlsafe(8)  # 64 random bits: the QR stays small enough for any phone camera
+        repo.save_credential(code, c.id, jws)
+        short = f"{base}/v/{code}"
+        svc.log(case_id, "PASSPORT_SIGNED", {"version": c.version, "did": issuer.did, "code": code})
+        return {"jws": jws, "verify_url": f"{base}/verify#{jws}", "short_url": short, "did": issuer.did,
+                "qr_svg": segno.make(short, error="m").svg_inline(scale=4, dark="#3b0d1a")}
+
+    @app.get("/api/credential/{code}")
+    def credential_lookup(code: str):
+        jws = repo.get_credential(code)
+        if not jws:
+            raise HTTPException(404, "no passport with that code")
+        return {"jws": jws}
+
+    @app.get("/v/{code}")
+    def short_verify_page(code: str):
+        return page("verify.html")
+
+    @app.post("/api/credential/verify")
+    async def credential_verify(request: Request):
+        body = await json_object(request)
+        r = verify_credential(issuer, str(body.get("jws", "")), svc.clock())
+        if r["valid"]:
+            now = repo.get_case(r["case_id"])
+            r["current"] = bool(now and now.version == r["case_version"])
+        return r
+
+    @app.get("/verify")
+    def verify_page():
+        return page("verify.html")
 
     @app.get("/pack/{case_id}", response_class=HTMLResponse, dependencies=[Depends(worker)])
     def pack(case_id: str):

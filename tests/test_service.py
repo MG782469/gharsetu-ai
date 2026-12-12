@@ -241,3 +241,45 @@ def test_two_racing_executions_give_one_receipt(svc):
         svc.repo.executed = real
     sims = [e for e in svc.repo.events(cid, limit=500) if e.type == "ACTION_SIMULATED"]
     assert len(sims) == 1
+
+
+def _to_building(svc):
+    cid = start_ramesh(svc)
+    svc.add_document(cid, DocFields("aadhaar", name="Ramesh Lal", confidence=0.95), "p/a.png")
+    svc.add_document(cid, DocFields("land_record", name="Ramesh Lal", khata_no="112", plot_no="457",
+                                    village="Sundarpur", owner_status="self", confidence=0.9), "p/l.png")
+    svc.run_screening(cid)
+    svc.choose_scheme(cid, "PMAY-G")
+    svc.plan_cost(cid, "2_room_basic")
+    svc.plan_funding(cid)
+    svc.choose_funding(cid, "shg_loan")
+    svc.approve(cid, "submit_scheme_application", "family")
+    svc.execute(cid, "submit_scheme_application")
+    return cid
+
+
+def test_flagged_stage_photo_does_not_complete_the_stage_until_a_person_accepts(svc):
+    from app.domain.photo_check import PhotoCheck, REVIEW
+    cid = _to_building(svc)
+    assert svc.photo_context(cid)["expected_stage"] == 1
+    chk = PhotoCheck(REVIEW, ["Yahi photo pehle bhi aa chuki hai (stage 1)."], phash="00ff00ff00ff00ff")
+    svc.add_document(cid, DocFields("stage_photo", stage=1, confidence=0.9), "p/s1.jpg", check=chk)
+    assert status(svc, cid)["stage_1"] != TaskStatus.DONE
+    assert any(e.type == "PHOTO_FLAGGED" for e in svc.repo.events(cid))
+    doc = svc.repo.get_case(cid).documents[-1]
+    assert doc.check["verdict"] == REVIEW
+    svc.accept_photo(cid, "00ff00ff00ff00ff", by="worker")
+    assert status(svc, cid)["stage_1"] == TaskStatus.DONE
+    assert any(e.type == "PHOTO_ACCEPTED" for e in svc.repo.events(cid))
+    assert svc.photo_context(cid)["expected_stage"] == 2
+
+
+def test_photo_context_lists_hashes_from_every_case_and_the_first_site(svc):
+    from app.domain.photo_check import PhotoCheck, OK
+    cid = _to_building(svc)
+    svc.add_document(cid, DocFields("stage_photo", stage=1, confidence=0.9), "p/s1.jpg",
+                     check=PhotoCheck(OK, phash="aaaa", gps=(23.34, 85.31)))
+    other = svc.get_or_create("web", "sess-2")
+    ctx = svc.photo_context(other.id)
+    assert {"case_id": cid, "stage": 1, "phash": "aaaa"} in ctx["prior"]
+    assert svc.photo_context(cid)["site"] == (23.34, 85.31)

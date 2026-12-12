@@ -7,6 +7,7 @@ import pytest
 from app.agents.graph import build_graph, run_turn
 from app.ai.llm import FakeLLM
 from app.channel.whatsapp import Inbound
+from app.domain.models import DocFields, TaskStatus
 from app.service import CaseService
 from app.storage.files import LocalFileStore
 from app.storage.sqlite_repo import SqliteRepository
@@ -289,3 +290,52 @@ def test_photo_when_reading_service_is_down_says_so_honestly(tmp_path):
     t = texts(out).lower()
     assert "vyast" in t and "saaf nahi" not in t
     assert case(svc).documents == []
+
+
+def _stage_jpeg(tag: bytes, seed: int = 4) -> bytes:
+    from tests.test_photo_check import photo
+    import io
+    from PIL import Image
+    b = io.BytesIO()
+    Image.open(io.BytesIO(photo(seed))).save(b, "JPEG", comment=tag)
+    return b.getvalue()
+
+
+def test_reused_stage_photo_from_another_case_waits_for_a_person(tmp_path):
+    svc = CaseService(SqliteRepository(str(tmp_path / "p.sqlite3")), LocalFileStore(str(tmp_path / "f")), lambda: NOW)
+    script = dict(SCRIPT, documents={"STAGE1": {"doc_type": "stage_photo", "stage": 1, "confidence": 0.9}})
+    g = build_graph(svc, FakeLLM(script), None, None)
+    first = _to_building_via(svc, "sess-1")
+    from app.domain.photo_check import check_stage_photo
+    pic = _stage_jpeg(b"STAGE1")
+    ctx = svc.photo_context(first)
+    svc.add_document(first, DocFields("stage_photo", stage=1, confidence=0.9), "p/s1.jpg",
+                     check=check_stage_photo(pic, read_stage=1, expected_stage=1, prior=[], site=None, now=NOW))
+    second = _to_building_via(svc, "sess-9")
+    out = run_turn(g, Inbound("mx", "sess-9", NOW, "image", None, pic, "image/jpeg", None, channel="web"))
+    t = texts(out)
+    assert "pehle bhi" in t and "JanAI" in t
+    assert {x.key: x.status for x in svc.repo.get_case(second).tasks}["stage_1"] != TaskStatus.DONE
+    assert ctx["expected_stage"] == 1
+
+
+def test_fresh_stage_photo_completes_the_stage_and_records_thin_evidence(tmp_path):
+    svc = CaseService(SqliteRepository(str(tmp_path / "q.sqlite3")), LocalFileStore(str(tmp_path / "f")), lambda: NOW)
+    script = dict(SCRIPT, documents={"STAGE1": {"doc_type": "stage_photo", "stage": 1, "confidence": 0.9}})
+    g = build_graph(svc, FakeLLM(script), None, None)
+    cid = _to_building_via(svc, "sess-7")
+    out = run_turn(g, Inbound("my", "sess-7", NOW, "image", None, _stage_jpeg(b"STAGE1", 11), "image/jpeg", None,
+                              channel="web"))
+    assert {x.key: x.status for x in svc.repo.get_case(cid).tasks}["stage_1"] == TaskStatus.DONE
+    doc = svc.repo.get_case(cid).documents[-1]
+    assert doc.check and doc.check["verdict"] == "thin_evidence" and doc.check["phash"]
+
+
+def _to_building_via(svc, who):
+    from tests.test_service import _to_building
+    real = svc.get_or_create
+    svc.get_or_create = lambda ch, s: real("web", svc.case_key("web", who))
+    try:
+        return _to_building(svc)
+    finally:
+        svc.get_or_create = real

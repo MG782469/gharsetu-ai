@@ -1,0 +1,12 @@
+{
+ "measured_at": "2026-12-11T18:31",
+ "how": "One full synthetic family journey (11 turns: consent, facts, 3 document photos incl. a name mismatch and its fix, scheme, cost, status) against a local server on real Gemini 3.5 Flash-Lite; token counts from the API's usage_metadata. One run, so treat as indicative.",
+ "turns": 11,
+ "tokens_in": 5792,
+ "tokens_out": 451,
+ "usd_per_case": 0.00287,
+ "usd_per_turn": 0.00026,
+ "price": "USD 0.30 / 1M input, 2.50 / 1M output (thinking billed as output)",
+ "price_source": "https://ai.google.dev/gemini-api/docs/pricing (Gemini 3.5 Flash-Lite, standard tier, checked 11 Dec 2026)",
+ "same_run_ops": {"turn_p50_ms": 4631, "turn_p95_ms": 23429, "backup_model_used": 2, "key_retries": 1, "outages": 0}
+}

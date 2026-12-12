@@ -12,7 +12,7 @@ Every number on a slide carries its label: official (source + date), synthetic, 
 6. **The agentic loop** — goal → 14-task plan with owners → blocker → corrective task → paused dependents → re-plan diff → follow-ups over days.
 7. **Demo screens** — chat passport, mismatch blocker, cash table (₹35,000 gap at stage 3, assumption), approval + SIMULATED receipt, dashboard fault + toast.
 8. **Trust & claims** — potential match, never eligible; citations; version-bound approvals; consent first; phone hash; simulated labels.
-9. **Proof** — 230 tests; rules 43/43; names: 0 real mismatches passed; faults 30/30 with 0 unsafe executions; live Gemini 28/30 · 10/11 · 15/15 (synthetic, in-sample; see AI_QUALITY.md).
+9. **Proof** — 295 tests; rules 48/48; names: 0 real mismatches passed; faults 30/30 with 0 unsafe executions; live Gemini 28/30 · 10/11 · 15/15 (synthetic, in-sample; see AI_QUALITY.md).
 10. **Business model & jobs** — free for families; JanAI Café / CSC "Ghar Saathi" operators; payers to validate: CSR/NGO per-operator subscription, banks/HFCs/SHG federations per complete readiness pack (hypotheses).
 11. **Scale path** — one Jharkhand block pilot → state rule-sets as config → more languages (Gnani/Bhashini).
 12. **Ask** — pilot partner (block / JanAI Café), bank or SHG federation for pack feedback, mentorship on Awaas+ data access.

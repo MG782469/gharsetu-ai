@@ -7,7 +7,7 @@
   const EVENT_HI = { CASE_OPENED: 'Case khula', CONSENT: 'Sahmati mili', FACTS_UPDATED: 'Jaankari update', DOCUMENT_ADDED: 'Document mila',
     BLOCKER_RAISED: 'Rukawat mili', REPLANNED: 'Plan dobara bana', SCREENED: 'Yojana jaanch', SCHEME_CHOSEN: 'Yojana chuni',
     COST_PLANNED: 'Kharcha nikala', FUNDING_PLANNED: 'Paise ka plan', FUNDING_CHOSEN: 'Funding option chuna', APPROVED: 'Haan mili',
-    APPROVALS_VOIDED: 'Purani Haan radd (case badla)', ACTION_SIMULATED: 'Kaam hua (SIMULATED)', FAULT_INJECTED: 'Demo: rukawat daali',
+    APPROVALS_VOIDED: 'Purani Haan radd (case badla)', PHOTO_FLAGGED: 'Photo par sawaal (dekhna hoga)', PHOTO_ACCEPTED: 'Photo worker ne maani', ACTION_SIMULATED: 'Kaam hua (SIMULATED)', FAULT_INJECTED: 'Demo: rukawat daali',
     FOLLOWUP_SENT: 'Yaad dilaaya', TIME_SKIP: 'Demo: samay aage', LLM_FALLBACK: 'AI fallback (rules se jawab)', ASSISTED_MODE: 'Assisted mode (worker)' };
   const OWNER_HI = { family: 'Parivaar', panchayat: 'Panchayat', circle_office: 'Circle office', janai_cafe: 'JanAI Café', mason: 'Mistri', agent: 'GharSetu' };
   const STATUS_BADGE = { done: 'b-ok', blocked: 'b-bad', paused: 'b-mut', todo: 'b-todo', in_progress: 'b-todo' };
@@ -67,6 +67,16 @@
       ${fix && t.status !== 'done' && t.corrective_for && !NEEDS_NEW_DOC.includes(blockerOf(t)) ? `<br><button data-resolve="${esc(blockerOf(t))}">Ho gaya ✓</button>` : ''}
       ${fix && t.status !== 'done' && NEEDS_NEW_DOC.includes(blockerOf(t)) ? '<br><span class="fixhi">sahi kagaz ki photo chat mein aane par hatega</span>' : ''}</div></div>`;
   }
+  const VERDICT = { ok: ['b-ok', '✓ GPS + samay mila'], thin_evidence: ['b-mut', 'GPS/samay nahi (WhatsApp)'],
+    needs_review: ['b-bad', '⚠ dekhna hoga'], accepted_by_person: ['b-ok', '✓ worker ne maana'] };
+  function photoCheck(x) {
+    const k = x.check; if (!k) return '';
+    const [cls, label] = VERDICT[k.verdict] || ['b-mut', k.verdict];
+    return `<div><span class="badge ${cls}">${esc(label)}</span></div>` +
+      (k.verdict === 'needs_review' ? `<div class="fixhi">${(k.reasons_hi || []).map(esc).join('<br>')}</div>
+        <button data-accept-photo="${esc(k.phash)}">Dekh liya, stage maanein ✓</button>` : '');
+  }
+  const qrHtml = {};  // case id -> signed QR, kept across re-renders
   let currentTasks = [];
   function blockerOf(fixTask) { const b = currentTasks.find((x) => x.key === fixTask.corrective_for); return b && b.blocker ? b.blocker.type : ''; }
 
@@ -97,12 +107,13 @@
       ${r.assistance_inr ? inr(r.assistance_inr) : ''} ${r.unknown_fields.length ? `<span class="fixhi" title="${esc(r.unknown_fields.join(', '))}">· ${r.unknown_fields.length} jaankari baaki</span>` : ''}
       ${r.hits.map((h) => `<div class="fixhi">• ${esc(h.text_hi)}</div>`).join('')}<div class="fixhi">${esc(r.citation.split(' — ')[0])} <a class="cite" target="_blank" rel="noopener" href="${esc((r.citation.match(/https?:\/\/[^\s,]+/) || ['#'])[0])}">source ↗</a></div></li>`).join('');
     const docs = c.documents.map((x) => `<div class="doc">${x.url ? `<a href="${esc(x.url)}" target="_blank"><img src="${esc(x.url)}" alt="${esc(x.doc_type)}"></a>` : ''}
-      <div><b>${esc(x.doc_type)}</b></div><div>${esc(x.name || '')}</div><div class="fixhi">confidence ${Math.round((x.confidence || 0) * 100)}%</div></div>`).join('') || '<div class="fixhi">Abhi koi document nahi</div>';
+      <div><b>${esc(x.doc_type)}</b>${x.stage ? ' · stage ' + x.stage : ''}</div><div>${esc(x.name || '')}</div><div class="fixhi">confidence ${Math.round((x.confidence || 0) * 100)}%</div>${photoCheck(x)}</div>`).join('') || '<div class="fixhi">Abhi koi document nahi</div>';
     const events = d.events.map((e) => {
       const pl = e.payload || {};
       const extra = pl.diff_hi || (pl.reference ? pl.reference + ' · ' + (pl.label || '') : '') || (pl.kind || pl.action || pl.scheme || pl.doc_type || (pl.fields ? pl.fields.join(', ') : '') || '');
+      const ag = (d.agents || []).find((a) => a.key === e.agent);
       return `<div class="ev ${e.type}"><span class="t">${new Date(e.ts).toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' })}</span>
-        <div>${esc(EVENT_HI[e.type] || e.type)} <span class="fixhi">· ${esc(e.actor)}</span>${extra ? `<div class="d">${esc(extra)}</div>` : ''}</div></div>`;
+        <div>${ag ? `<span title="${esc(ag.name)}">${ag.icon}</span> ` : ''}${esc(EVENT_HI[e.type] || e.type)} <span class="fixhi">· ${esc(ag ? ag.name : e.actor)}</span>${extra ? `<div class="d">${esc(extra)}</div>` : ''}</div></div>`;
     }).join('');
     $('main').innerHTML = `
       <div class="top"><div><h2>${esc(f.applicant_name || 'Naam abhi nahi')}</h2>
@@ -125,7 +136,8 @@
         <div>
           <div class="card"><h3>🏠 Housing Readiness Passport</h3><div class="pp">${p.readiness_pct}%</div><div class="prog"><i style="width:${p.readiness_pct}%"></i></div>
             <ul class="plain">${p.checks.map(([l, ok]) => `<li>${ok ? '✅' : '⏳'} ${esc(l)}</li>`).join('')}</ul>
-            <div style="margin-top:6px">👉 <b>Agla kadam:</b> ${esc(p.next_step_hi)}</div><div class="foot">${esc(p.footnote)}</div></div>
+            <div style="margin-top:6px">👉 <b>Agla kadam:</b> ${esc(p.next_step_hi)}</div><div class="foot">${esc(p.footnote)}</div>
+            <div style="margin-top:8px"><button data-sign="1">🔏 Signed passport QR</button></div><div id="qr-out">${qrHtml[c.id] || ''}</div></div>
           <div class="card" style="margin-top:14px"><h3>🧭 Kaam ki yojana (task plan)</h3>${orderTasks(c.tasks).map(taskRow).join('')}</div>
         </div>
         <div>
@@ -136,25 +148,57 @@
           <div class="card" style="margin-top:14px"><h3>📄 Documents</h3><div class="docs">${docs}</div></div>
           <div class="card" style="margin-top:14px"><h3>✋ Approvals (version-bound)</h3>${approvals ? `<table><tr><th>Kaam</th><th>Version</th><th>Kisne</th><th></th></tr>${approvals}</table>` : '<div class="fixhi">Abhi koi approval nahi</div>'}
             <div class="foot"><span class="sim">SIMULATED — no government, bank or portal system contacted</span></div></div>
-          <div class="card" style="margin-top:14px"><h3>🕘 Audit timeline</h3><div class="tl">${events}</div></div>
+          <div class="card" style="margin-top:14px"><h3>🔐 Sahmati (DPDP consent ledger)</h3>${(d.consent || []).length ? d.consent.map((x) =>
+            `<div>${x.action === 'GIVEN' ? '✅ Sahmati mili' : esc(x.action)} · ${new Date(x.ts).toLocaleString('hi-IN')} · notice ${esc(x.notice_version || '')}
+             <div class="fixhi">Uddeshya: ${esc((x.purposes || []).join(', '))} · ${esc(x.channel || '')}</div></div>`).join('') : '<div class="fixhi">Abhi sahmati nahi</div>'}
+            <div class="fixhi" style="margin-top:6px">Parivaar chat mein "mera data mitao" likh kar sab mita sakta hai; sirf mitaane ka reference bachta hai.</div></div>
+          <div class="card" style="margin-top:14px"><h3>🤖 Agents at work</h3><div class="agents">${(d.agents || []).map((a) =>
+            `<div class="agent ${a.count ? 'on' : ''}" title="${esc(a.does)}"><div class="ai">${a.icon}</div><div><b>${esc(a.name)}</b>
+             <div class="fixhi">${esc(a.does)}</div><div class="fixhi">${a.count} kaam${a.last_type ? ' · aakhri: ' + esc(EVENT_HI[a.last_type] || a.last_type) : ''}</div></div></div>`).join('')}</div></div>
+          <div class="card" style="margin-top:14px"><h3>🕘 Audit timeline <button data-verify="1" style="float:right">🔗 Chain verify karein</button></h3>
+            <div class="fixhi">Har event pichhle event ka SHA-256 hash saath rakhta hai — beech mein koi badlav ho to chain toot jaati hai.</div>
+            <div id="verify-out"></div><div class="tl">${events}</div></div>
         </div>
       </div>`;
   }
 
+  const OPS_HI = { turn: 'Poora jawab', understand: 'Samajhna', document: 'Kagaz padhna', reply: 'Jawab likhna',
+    devanagari: 'Hindi lipi', listen: 'Voice sunna' };
+  async function loadOps() {
+    const o = await api('/api/ops');
+    const parts = Object.entries(o.ops).map(([k, v]) => `<span>${esc(OPS_HI[k] || k)}: <b>p50 ${v.p50_ms} ms</b> · p95 ${v.p95_ms} ms · ${v.ok}/${v.calls} ok${v.retries ? ' · ' + v.retries + ' retry' : ''}</span>`);
+    $('ops').innerHTML = `<span>📈 <b>AI health</b></span>` + (parts.join('') || '<span>abhi koi AI call nahi</span>')
+      + `<span>backup model: <b>${o.backup_model_used}</b></span><span>outage pause: <b>${o.outages}</b></span><span>(server start se, message ka koi text nahi rakha jaata)</span>`;
+  }
   async function refresh() {
     if (locked) return;  // no prompt loop: the worker unlocks on purpose
-    try { await Promise.all([loadCases(), loadImpact()]); await loadCase(); } catch (e) { /* retry next tick */ }
+    try { await Promise.all([loadCases(), loadImpact(), loadOps().catch(() => {})]); await loadCase(); } catch (e) { /* retry next tick */ }
   }
 
   document.addEventListener('click', async (e) => {
     if (e.target.id === 'unlock') { locked = false; refresh(); return; }
-    const t = e.target.closest('[data-id],[data-fault],[data-skip],[data-reset],[data-resolve],[data-assist-action]');
+    const t = e.target.closest('[data-id],[data-fault],[data-skip],[data-reset],[data-resolve],[data-assist-action],[data-accept-photo],[data-verify],[data-sign]');
     if (!t) return;
     try {
       if (t.dataset.id) { selected = t.dataset.id; localStorage.setItem('gs_sel', selected); lastVersion = -1; lastSig = ''; }
       else if (t.dataset.fault) { const r = await api(`/api/faults/${selected}/${t.dataset.fault}`, { method: 'POST' }); toast('Rukawat: ' + (r.created.join(', ') || 'pehle se hai') + (r.paused.length ? '\nRuke kaam: ' + r.paused.join(', ') : '')); }
       else if (t.dataset.skip) { const r = await api(`/api/time/${selected}/skip?days=${t.dataset.skip}`, { method: 'POST' }); toast(r.fired.length ? r.fired.map((x) => x.text).join('\n') : '30 din aage — koi follow-up baaki nahi'); }
       else if (t.dataset.reset) { if (confirm('Is case ko shuru se karein?')) await api(`/api/demo/reset/${selected}`, { method: 'POST' }); }
+      else if (t.dataset.sign) {
+        const r = await api(`/api/cases/${selected}/credential`);
+        qrHtml[selected] = `<div class="qr">${r.qr_svg}</div>
+          <div class="fixhi">Bank / SHG scan karke jaanch sakte hain ki passport badla nahi gaya (Ed25519 signed Verifiable Credential).</div>
+          <a target="_blank" href="${esc(r.short_url)}">${esc(r.short_url)} ↗</a>`;
+        const box = document.getElementById('qr-out'); if (box) box.innerHTML = qrHtml[selected];
+      }
+      else if (t.dataset.verify) {
+        const r = await api(`/api/cases/${selected}/audit/verify`);
+        const out = document.getElementById('verify-out');
+        out.innerHTML = r.ok
+          ? `<span class="badge b-ok">✓ Chain sahi — ${r.sealed} events sealed${r.legacy ? ', ' + r.legacy + ' purane (seal se pehle)' : ''}</span> <span class="fixhi">head ${esc(r.head.slice(0, 16))}…</span>`
+          : `<span class="badge b-bad">✗ Chain tooti — event #${r.broken_at + 1} (${esc(EVENT_HI[r.broken_type] || r.broken_type)}) badla gaya</span>`;
+      }
+      else if (t.dataset.acceptPhoto) { await api(`/api/cases/${selected}/photo/${t.dataset.acceptPhoto}/accept`, { method: 'POST' }); toast('Stage maan liya gaya'); }
       else if (t.dataset.resolve) { const r = await api(`/api/cases/${selected}/resolve/${t.dataset.resolve}`, { method: 'POST' }); toast(r.diff_hi || 'Ho gaya'); }
       else if (t.dataset.assistAction) {
         const action = t.dataset.assistAction;

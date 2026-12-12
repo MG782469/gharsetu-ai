@@ -14,7 +14,7 @@ Record at 1080p. Phone screen via screen mirroring for WhatsApp; browser at 360 
 | 2:35–2:50 | Approval card → "Haan, jama karein" → SIMULATED receipt → passport 100% + 🔊 | "Aavedan sirf family ki Haan se. Receipt par saaf likha hai: simulated." |
 | 2:50–3:20 | Dashboard: Office band → toast diff; ⏩ +30 din → follow-ups land in chat; "Kisht nahi aayi" → money re-plan | "Asli zindagi mein office band hota hai, kisht der se aati hai. Agent khud naya plan banata hai aur family ko yaad dilata hai." |
 | 3:20–3:30 | Readiness pack page | "Bank ya SHG ke liye taiyaari summary — loan approval nahi." |
-| 3:30–3:40 | Terminal: `py -m pytest -q`, `py bench/run_all.py` numbers | "230 tests, 43/43 rule scenarios, 30/30 fault recoveries, aur zero bina-Haan actions." |
+| 3:30–3:40 | Terminal: `py -m pytest -q`, `py bench/run_all.py` numbers | "295 tests, 48/48 rule scenarios, 30/30 fault recoveries, aur zero bina-Haan actions." |
 | 3:40–3:55 | Field findings slide (only if calls happened) → business model → team | "[1 line from FINDINGS.md]. JanAI Café ke 'Ghar Saathi' ise har block tak le jaayenge." |
 
 Checklist before recording: `WHATSAPP_MODE=live` on the recording machine only; reset the demo case; Gemini keys set; `GNANI_MODE=live` if the key is available (otherwise say "voice demo uses Gnani in the WhatsApp clip" only if true). After recording: set `WHATSAPP_MODE=off` on the public service.

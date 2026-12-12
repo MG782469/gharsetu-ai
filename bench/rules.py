@@ -42,6 +42,16 @@ def scenarios():
         s.append((f"non-JH state {st}", {"state": st}, {"PMAY-G": PM, "AAY": None}))
     s.append(("state lower-case jh", {"state": "jh"}, {"PMAY-G": PM, "AAY": PM}))
     s.append(("two exclusions", {"pays_income_tax": True, "land_acres_irrigated": 3.0}, {"PMAY-G": LE, "AAY": PM}))
+    s.append(("state full name Jharkhand", {"state": "Jharkhand"}, {"PMAY-G": PM, "AAY": PM}))
+    s.append(("state in Devanagari", {"state": "झारखंड"}, {"PMAY-G": PM, "AAY": PM}))
+    s.append(("state not given", {"state": None}, {"PMAY-G": PM, "AAY": None}))
+    s.append(("exclusion wins over unknown house", {"pays_income_tax": True, "house_condition": None},
+              {"PMAY-G": LE, "AAY": UV}))
+    s.append(("every PMAY-G field unknown", {f: None for f in (
+        "has_motor_vehicle", "has_mech_farm_equipment", "kcc_limit_inr", "govt_employee_in_family",
+        "govt_registered_nonfarm_enterprise", "max_member_income_month_inr", "pays_income_tax",
+        "pays_professional_tax", "land_acres_irrigated", "land_acres_unirrigated", "rooms", "house_condition")},
+        {"PMAY-G": UV}))
     return s
 
 

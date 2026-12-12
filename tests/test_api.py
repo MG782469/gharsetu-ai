@@ -221,3 +221,77 @@ def test_same_msg_id_from_two_people_is_not_a_duplicate(tmp_path):
     post_text(c, "namaste", sid="person-a", mid="m1")
     r = post_text(c, "namaste", sid="person-b", mid="m1").json()
     assert r["duplicate"] is False and r["replies"]
+
+
+def test_case_detail_shows_the_five_agents_at_work(tmp_path):
+    from app.demo_seed import seed
+    c, _, app = make(tmp_path, DEMO_PUBLIC=True)
+    rid, _ = seed(app.state.service)
+    agents = c.get(f"/api/cases/{rid}").json()["agents"]
+    by = {a["key"]: a for a in agents}
+    assert {"document", "scheme", "cost", "finance", "recovery", "supervisor"} <= set(by)
+    assert by["document"]["count"] >= 1 and by["recovery"]["count"] >= 1
+
+
+def test_worker_accepts_a_flagged_stage_photo(tmp_path):
+    from app.domain.models import DocFields
+    from app.domain.photo_check import PhotoCheck, REVIEW
+    c, _, app = make(tmp_path)
+    cid = _consented_case(c)
+    svc = app.state.service
+    svc.add_document(cid, DocFields("stage_photo", stage=1, confidence=0.9), "p/s.jpg",
+                     check=PhotoCheck(REVIEW, ["Yahi photo pehle bhi aa chuki hai (stage 1)."], phash="0f0f0f0f0f0f0f0f"))
+    docs = c.get(f"/api/cases/{cid}").json()["case"]["documents"]
+    assert docs[-1]["check"]["verdict"] == REVIEW
+    assert c.post(f"/api/cases/{cid}/photo/ffffffffffffffff/accept").status_code == 404
+    assert c.post(f"/api/cases/{cid}/photo/0f0f0f0f0f0f0f0f/accept").status_code == 200
+    detail = c.get(f"/api/cases/{cid}").json()
+    assert detail["case"]["documents"][-1]["check"]["verdict"] == "accepted_by_person"
+    assert any(e["type"] == "PHOTO_ACCEPTED" for e in detail["events"])
+
+
+def test_audit_chain_verify_endpoint(tmp_path):
+    c, _, app = make(tmp_path)
+    cid = _consented_case(c)
+    r = c.get(f"/api/cases/{cid}/audit/verify").json()
+    assert r["ok"] and r["sealed"] >= 2 and len(r["head"]) == 64
+    db = app.state.service.repo._db
+    db.execute("update events set actor='someone' where case_id=? and type='CONSENT'", (cid,))
+    db.commit()
+    r = c.get(f"/api/cases/{cid}/audit/verify").json()
+    assert not r["ok"] and r["broken_type"] == "CONSENT"
+    assert c.get("/api/cases/nope/audit/verify").status_code == 404
+
+
+def test_signed_passport_qr_verifies_publicly_and_flags_a_newer_case(tmp_path):
+    c, _, app = make(tmp_path, WORKER_TOKEN="w")
+    W = {"X-Worker-Token": "w"}
+    c.post("/api/channel/inbound", json={"msg_id": "b1", "button_id": "consent:yes"}, headers={"X-Session-Id": "s"})
+    cid = c.get("/api/cases", headers=W).json()["cases"][0]["id"]
+    assert c.get(f"/api/cases/{cid}/credential").status_code == 401
+    cred = c.get(f"/api/cases/{cid}/credential", headers=W).json()
+    assert cred["qr_svg"].startswith("<svg") and "/verify#" in cred["verify_url"] and cred["did"].startswith("did:key:")
+    import segno
+    assert "/v/" in cred["short_url"] and segno.make(cred["short_url"], error="m").version <= 6  # phone-scannable
+    code = cred["short_url"].rsplit("/", 1)[-1]
+    assert c.get(f"/api/credential/{code}").json()["jws"] == cred["jws"]       # public lookup
+    assert c.get(f"/v/{code}").status_code == 200
+    assert c.get("/api/credential/doesnotexist").status_code == 404
+    r = c.post("/api/credential/verify", json={"jws": cred["jws"]}).json()   # public: no worker token
+    assert r["valid"] and r["current"] is True and r["credential"]["issuer"] == cred["did"]
+    v = app.state.service.repo.get_case(cid).version
+    assert c.post(f"/api/faults/{cid}/office_unavailable", headers=W).status_code == 200
+    assert app.state.service.repo.get_case(cid).version > v
+    r = c.post("/api/credential/verify", json={"jws": cred["jws"]}).json()
+    assert r["valid"] and r["current"] is False
+    assert c.post("/api/credential/verify", json={"jws": "nonsense"}).json()["valid"] is False
+    page = c.get("/verify")
+    assert page.status_code == 200 and "credential/verify" in page.text
+    assert c.get("/api/credential/issuer").json()["did"] == cred["did"]
+
+
+def test_case_detail_shows_the_consent_ledger(tmp_path):
+    c, _, _ = make(tmp_path)
+    cid = _consented_case(c)
+    led = c.get(f"/api/cases/{cid}").json()["consent"]
+    assert led[0]["action"] == "GIVEN" and led[0]["notice_version"] and "housing_case" in led[0]["purposes"]

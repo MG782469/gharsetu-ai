@@ -10,7 +10,7 @@ from enum import Enum
 from typing import Callable, Protocol
 
 from app.ai import fallbacks
-from app.ai.prompts import (DEVA_PROMPT, DEVA_SCHEMA, DOC_PROMPT, DOC_SCHEMA, REPLY_PROMPT, REPLY_SCHEMA, UNDERSTAND_PROMPT,
+from app.ai.prompts import (DEVA_PROMPT, DEVA_SCHEMA, DOC_PROMPT, DOC_SCHEMA, HEAR_PROMPT, HEAR_SCHEMA, REPLY_PROMPT, REPLY_SCHEMA, UNDERSTAND_PROMPT,
                             UNDERSTAND_SCHEMA)
 from app.domain.models import DocFields, Facts
 
@@ -73,12 +73,25 @@ def _understanding_from(d: dict, fallback: bool = False) -> Understanding:
 _TRY_BACKUP = ("404", "not found", "500", "503", "unavailable", "overloaded", "high demand", "internal")
 
 
+METRICS_SINK = None  # the app's Metrics, so the shared transport can count backup-model use and tokens
+
+
+def _record_usage(resp) -> None:
+    u = getattr(resp, "usage_metadata", None)
+    if METRICS_SINK is None or u is None:
+        return
+    METRICS_SINK.tokens(getattr(u, "prompt_token_count", 0) or 0,
+                        (getattr(u, "candidates_token_count", 0) or 0) + (getattr(u, "thoughts_token_count", 0) or 0))
+
+
 def _with_backup_model(gen: Callable[[str], object], model: str):
     """A missing or overloaded model is tried once more on the backup model; bad requests are not retried."""
     try:
         return gen(model)
     except Exception as exc:
         if model != FALLBACK_MODEL and any(t in str(exc).lower() for t in _TRY_BACKUP):
+            if METRICS_SINK is not None:
+                METRICS_SINK.backup()
             return gen(FALLBACK_MODEL)
         raise
 
@@ -123,25 +136,38 @@ def _genai_transport(timeout_s: float):
         def gen(m: str):
             return _gen_plain_on_400(
                 lambda mm, think: clients[key].models.generate_content(model=mm, contents=parts, config=cfg_for(mm, think)), m)
-        return _with_backup_model(gen, model).text
+        resp = _with_backup_model(gen, model)
+        _record_usage(resp)
+        return resp.text
     return call
 
 
 class GeminiPool:
     def __init__(self, keys: list[str], model: str, embed_model: str, timeout_s: float = 10,
-                 transport: Callable | None = None, budget_s: float = 14, clock: Callable[[], float] = time.monotonic):
+                 transport: Callable | None = None, budget_s: float = 14, clock: Callable[[], float] = time.monotonic,
+                 metrics=None):
         self.keys, self.model, self.embed_model = [k for k in keys if k], model, embed_model
         self._transport = transport or _genai_transport(timeout_s)
         self._next = 0
         self.timeout_s, self.budget_s, self._clock = timeout_s, budget_s, clock
         self._down_until = 0.0  # after a full outage, optional calls wait this long before trying again
+        self.metrics = metrics
 
     OUTAGE_PAUSE_S = 60
 
     def _optional_ok(self) -> bool:
         return self._clock() >= self._down_until
 
-    def _call(self, contents, schema: dict, temperature: float = 0.2) -> dict | None:
+    def _call(self, contents, schema: dict, temperature: float = 0.2, op: str = "ai") -> dict | None:
+        t0 = time.perf_counter()
+        data, tries = self._call_keys(contents, schema, temperature)
+        if self.metrics is not None and self.keys:
+            self.metrics.record(op, data is not None, (time.perf_counter() - t0) * 1000, max(tries, 1))
+            if data is None:
+                self.metrics.outage()
+        return data
+
+    def _call_keys(self, contents, schema: dict, temperature: float) -> tuple[dict | None, int]:
         n = len(self.keys)
         start = self._clock()
         for i in range(n):
@@ -153,26 +179,26 @@ class GeminiPool:
                 raw = self._transport(key, self.model, contents, {"schema": schema, "temperature": temperature})
                 data = json.loads(raw)
                 self._next = (self._next + i + 1) % n
-                return data
+                return data, i + 1
             except Exception as exc:  # quota, 5xx, timeout, bad JSON: try the next key
                 log.warning("gemini call failed on key #%d: %s", (self._next + i) % n + 1, type(exc).__name__)
         if n:
             self._down_until = self._clock() + self.OUTAGE_PAUSE_S
-        return None
+        return None, n
 
     def understand(self, text: str, case_summary: str) -> Understanding:
-        data = self._call(UNDERSTAND_PROMPT.format(summary=case_summary or "-", text=text), UNDERSTAND_SCHEMA)
+        data = self._call(UNDERSTAND_PROMPT.format(summary=case_summary or "-", text=text), UNDERSTAND_SCHEMA, op="understand")
         if not isinstance(data, dict) or "intent" not in data:
             return fallbacks.understand(text)
         return _understanding_from(data)
 
     def read_document(self, image: bytes, mime: str) -> DocFields:
-        data = self._call((DOC_PROMPT, image, mime), DOC_SCHEMA, temperature=0.0)
+        data = self._call((DOC_PROMPT, image, mime), DOC_SCHEMA, temperature=0.0, op="document")
         if data is None:  # every key failed: the service is down, not the photo
             return DocFields("unavailable", confidence=0.0)
         if not isinstance(data, dict) or "doc_type" not in data:
             return DocFields("other", confidence=0.0)
-        allowed = {k: data.get(k) for k in DocFields.__dataclass_fields__ if k in data and k != "path"}
+        allowed = {k: data.get(k) for k in DocFields.__dataclass_fields__ if k in data and k not in ("path", "check")}
         allowed["confidence"] = float(allowed.get("confidence") or 0.0)
         if allowed.get("account_no_last4"):
             allowed["account_no_last4"] = re.sub(r"\D", "", str(allowed["account_no_last4"]))[-4:]
@@ -186,7 +212,7 @@ class GeminiPool:
                      if language == "hi" else "simple English")
         lit_rule = "Use at most 3 short sentences; very simple words." if literacy_mode else "Be brief."
         data = self._call(REPLY_PROMPT.format(language_rule=lang_rule, literacy_rule=lit_rule, draft=draft),
-                          REPLY_SCHEMA, temperature=0.4)
+                          REPLY_SCHEMA, temperature=0.4, op="reply")
         text = (data or {}).get("text", "") if isinstance(data, dict) else ""
         if not text or not reply_is_safe(text, result):
             return draft
@@ -197,11 +223,21 @@ class GeminiPool:
         if not self.keys or not texts or not self._optional_ok():
             return None
         data = self._call(DEVA_PROMPT.format(n=len(texts), texts=json.dumps(texts, ensure_ascii=False)),
-                          DEVA_SCHEMA, temperature=0.0)
+                          DEVA_SCHEMA, temperature=0.0, op="devanagari")
         out = data.get("texts") if isinstance(data, dict) else None
         if not isinstance(out, list) or len(out) != len(texts):
             return None
         return [str(t) for t in out]
+
+    def transcribe(self, audio: bytes, mime: str) -> tuple[str, str] | None:
+        """Voice note -> ("ok", text) or ("silent", ""); None when Gemini could not be reached."""
+        if not self.keys:
+            return None
+        data = self._call((HEAR_PROMPT, audio, mime), HEAR_SCHEMA, temperature=0.0, op="listen")
+        if not isinstance(data, dict) or "heard" not in data:
+            return None
+        text = str(data.get("text") or "").strip()
+        return ("ok", text[:500]) if data.get("heard") and text else ("silent", "")
 
     def embed(self, texts: list[str]) -> list[list[float]] | None:
         try:

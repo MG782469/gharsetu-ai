@@ -94,3 +94,14 @@ Hard rules:
 - No markdown headings. At most 2 emojis.
 DRAFT:
 {draft}"""
+
+
+HEAR_SCHEMA = {"type": "OBJECT", "properties": {"heard": {"type": "BOOLEAN"}, "text": {"type": "STRING"}},
+               "required": ["heard", "text"]}
+
+HEAR_PROMPT = """This is a WhatsApp voice note from a rural family in India, usually Hindi or Hinglish.
+Write down exactly what was said, in Roman script (Hinglish), as the person said it.
+- Write numbers as digits when spoken as numbers (do acre -> 2 acre, chalis hazaar -> 40 hazaar).
+- Do not add, explain, translate or correct anything. Do not answer the person.
+- If there is no clear speech, return heard=false and empty text.
+"""

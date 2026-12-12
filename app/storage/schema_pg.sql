@@ -8,4 +8,6 @@ create table if not exists executed (case_id text, action text, version integer,
 create unique index if not exists executed_once on executed (case_id, action);
 create table if not exists followups (id bigserial primary key, case_id text, due_at timestamp, sent boolean, data jsonb);
 create table if not exists seen_messages (id text primary key);
+create table if not exists credentials (id text primary key, case_id text, jws text);
+create table if not exists consent_ledger (id bigserial primary key, case_id text, ts timestamp, action text, data jsonb);
 create table if not exists rule_chunks (id text primary key, data jsonb, text text, embedding vector(768));

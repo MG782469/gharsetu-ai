@@ -55,6 +55,28 @@ class SqliteRepository:
         self._q("insert into events(case_id, ts, actor, type, payload) values(?,?,?,?,?)",
                 (e.case_id, e.ts.isoformat(), e.actor, e.type, dumps(e.payload)))
 
+    def add_consent_entry(self, case_id, ts, action, data):
+        self._q("insert into consent_ledger(case_id, ts, action, data) values(?,?,?,?)",
+                (case_id, ts.isoformat(), action, dumps(data)))
+
+    def consent_entries(self, case_id):
+        rows = self._q("select ts, action, data from consent_ledger where case_id=? order by id", (case_id,))
+        return [{"ts": (t if isinstance(t, str) else t.isoformat()), "action": a,
+                 **(json.loads(d) if isinstance(d, str) else d)} for t, a, d in rows]
+
+    def save_credential(self, code, case_id, jws):
+        self._q("insert into credentials(id, case_id, jws) values(?,?,?)", (code, case_id, jws))
+
+    def get_credential(self, code):
+        rows = self._q("select jws from credentials where id=?", (code,))
+        return rows[0][0] if rows else None
+
+    def events_in_order(self, case_id, last_only=False):
+        """A case's events oldest first by insert order (the audit chain order); last_only: just the newest."""
+        tail = " order by id desc limit 1" if last_only else " order by id"
+        rows = self._q("select case_id, ts, actor, type, payload from events where case_id=?" + tail, (case_id,))
+        return [event_from(*r) for r in rows]
+
     def events(self, case_id, limit=50):
         rows = self._q("select case_id, ts, actor, type, payload from events where case_id=? order by ts desc, id desc limit ?",
                        (case_id, limit))
@@ -128,7 +150,7 @@ class SqliteRepository:
 
     def delete_case(self, case_id):
         with self._lock:
-            for t in ("cases", "events", "approvals", "executed", "followups"):
+            for t in ("cases", "events", "approvals", "executed", "followups", "credentials"):
                 col = "id" if t == "cases" else "case_id"
                 self._db.execute(f"delete from {t} where {col}=?", (case_id,))
             self._db.commit()

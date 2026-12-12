@@ -41,6 +41,7 @@ class Settings:
     PUBLIC_BASE_URL: str = ""
     RATE_LIMIT_PER_MIN: int = 20
     PHONE_SALT: str = "gharsetu-demo"
+    PASSPORT_SIGNING_KEY: str = ""  # optional base64 Ed25519 seed; else derived from PHONE_SALT
     CASE_DB_PATH: str = "gharsetu.sqlite3"
 
     @classmethod

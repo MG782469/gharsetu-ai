@@ -33,6 +33,19 @@ class LocalFileStore:
         sig = hmac.new(self._secret, f"{path}:{exp}".encode(), hashlib.sha256).hexdigest()[:32]
         return f"/api/media?path={path}&exp={exp}&sig={sig}"
 
+    def delete_case(self, case_id: str) -> int:
+        """Remove every stored file of a case (DPDP erasure). Returns how many were deleted."""
+        folder = (self.root / case_id).resolve()
+        if self.root.resolve() not in folder.parents or not folder.exists():
+            return 0
+        files = [f for f in folder.rglob("*") if f.is_file()]
+        for f in files:
+            f.unlink()
+        for d in sorted((d for d in folder.rglob("*") if d.is_dir()), reverse=True):
+            d.rmdir()
+        folder.rmdir()
+        return len(files)
+
     def verify(self, path: str, exp: int, sig: str) -> bool:
         good = hmac.new(self._secret, f"{path}:{exp}".encode(), hashlib.sha256).hexdigest()[:32]
         return exp >= time.time() and hmac.compare_digest(good, sig)
@@ -54,6 +67,18 @@ class SupabaseFileStore:
         r = httpx.get(f"{self._url}/storage/v1/object/{self._bucket}/{path}", headers=self._h, timeout=30)
         r.raise_for_status()
         return r.content
+
+    def delete_case(self, case_id: str) -> int:
+        """Remove every object under the case's folder in the private bucket (DPDP erasure)."""
+        r = httpx.post(f"{self._url}/storage/v1/object/list/{self._bucket}", json={"prefix": f"{case_id}/", "limit": 1000},
+                       headers=self._h, timeout=30)
+        r.raise_for_status()
+        paths = [f"{case_id}/{o['name']}" for o in r.json() or [] if o.get("name")]
+        if paths:
+            d = httpx.request("DELETE", f"{self._url}/storage/v1/object/{self._bucket}", json={"prefixes": paths},
+                              headers=self._h, timeout=30)
+            d.raise_for_status()
+        return len(paths)
 
     def signed_url(self, path: str, seconds: int = 300) -> str:
         r = httpx.post(f"{self._url}/storage/v1/object/sign/{self._bucket}/{path}", json={"expiresIn": seconds},

@@ -87,3 +87,16 @@ def test_no_forbidden_words():
     blob = " ".join(texts).lower()
     for w in FORBIDDEN:
         assert w.lower() not in blob
+
+
+@pytest.mark.parametrize("state", ["Jharkhand", "jharkhand ", "झारखंड", "JH"])
+def test_jharkhand_scheme_screened_whatever_way_state_is_written(state):
+    from dataclasses import replace
+    got = {r.scheme for r in screen_all(replace(ramesh(), state=state))}
+    assert "AAY" in got
+
+
+def test_state_code_maps_names_and_keeps_unknown_text():
+    from app.domain.states import state_code
+    assert state_code("Bihar") == "BR" and state_code("jh") == "JH" and state_code(None) is None
+    assert state_code("Kerala") == "Kerala"
