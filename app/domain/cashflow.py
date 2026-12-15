@@ -37,6 +37,7 @@ class CashPlan:
     pending_gap_inr: int | None = None  # shortfall without the unapproved SHG loan
     loan_cost_inr: int = 0
     loan_emi_inr: int = 0
+    loan_months: int = SHG_MONTHS
     choices: list[str] = field(default_factory=list)
 
 
@@ -103,7 +104,7 @@ def _round_up(n: int, step: int = 1000) -> int:
     return -(-n // step) * step
 
 
-def plan_with(savings_inr: int, stage_costs: list[int], inflows: list[int], choices: dict[str, int], *, sanctioned: bool = False) -> CashPlan:
+def plan_with(savings_inr: int, stage_costs: list[int], inflows: list[int], choices: dict[str, int], *, sanctioned: bool = False, months: int = SHG_MONTHS) -> CashPlan:
     """The cash plan after the family's choices. Waiting to save ("reschedule_stage") brings no money by itself."""
     costs = [c - labour_saving(c) for c in stage_costs] if "own_labour" in choices else list(stage_costs)
     plan = simulate(savings_inr, costs, inflows)
@@ -117,10 +118,13 @@ def plan_with(savings_inr: int, stage_costs: list[int], inflows: list[int], choi
         if not sanctioned:
             plan.pending_gap_inr = unfunded
         plan.loan_inr = loan
-        plan.loan_cost_inr = round(loan * SHG_RATE_PER_YEAR * SHG_MONTHS / 12)
-        plan.loan_emi_inr = round((loan + plan.loan_cost_inr) / SHG_MONTHS)
+        if months not in (6, 12):
+            raise ValueError("Unsupported repayment term")
+        plan.loan_months = months
+        plan.loan_cost_inr = round(loan * SHG_RATE_PER_YEAR * months / 12)
+        plan.loan_emi_inr = round((loan + plan.loan_cost_inr) / months)
         status = "manzoor (SIMULATED)" if sanctioned else "SHG se pakka hona baaki (assumption)"
-        plan.assumptions.append(f"SHG loan ₹{loan:,} · {status}")
+        plan.assumptions.append(f"SHG loan ₹{loan:,} · {months} months · {status}")
     plan.choices = list(choices)
     return plan
 

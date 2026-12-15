@@ -451,7 +451,7 @@ class CaseService:
         """The plan with the family's funding choices applied: this is the gap that is really left."""
         inp = self._cash_inputs(case)
         return plan_with(*inp, parse_choices(case.funding_choice),
-                         sanctioned=loan_sanctioned(case.funding_choice)) if inp else None
+                         sanctioned=loan_sanctioned(case.funding_choice), months=case.loan_months) if inp else None
 
     def _sync_funding_gap(self, c: Case) -> PlanChange:
         """The FUNDING_GAP blocker sits on the stage where the money first runs out, and only while it does."""
@@ -514,6 +514,7 @@ class CaseService:
         choices = parse_choices(c.funding_choice)
         loan = choices.get("shg_loan", 0)
         return {"pending_gap_inr": plan.pending_gap_inr if plan else None, "gap_inr": plan.max_shortfall_inr if plan else None, "loan_inr": loan,
+                "loan_months": c.loan_months if loan else None,
                 "loan_sanctioned": bool(loan) and loan_sanctioned(c.funding_choice),
                 "arranged": money_arranged(plan, c.funding_choice)}
 
@@ -530,12 +531,14 @@ class CaseService:
         if not choices.get("shg_loan") or loan_sanctioned(c.funding_choice):
             raise ValueError("no SHG loan waiting for sanction")
         c.funding_choice = format_choices(choices, sanctioned=True)
-        self._event(c.id, "LOAN_SANCTIONED", {"loan_inr": choices["shg_loan"], "by": by, "simulated": True}, actor=by)
+        self._event(c.id, "LOAN_SANCTIONED", {"loan_inr": choices["shg_loan"], "months": c.loan_months, "by": by, "simulated": True}, actor=by)
         self._commit(c, v)
         return PlanChange(c.tasks)
 
-    def choose_funding(self, case_id: str, option_key: str) -> PlanChange:
+    def choose_funding(self, case_id: str, option_key: str, *, months: int = 6) -> PlanChange:
         """Add a money choice, re-run the plan with it, and keep the blocker unless no gap is left."""
+        if months not in (6, 12) or (months == 12 and option_key != "shg_loan"):
+            raise ValueError("Unsupported repayment term")
         if option_key not in FUNDING_KEYS:
             raise ValueError(f"unknown funding option {option_key!r}")
         c = self._load(case_id)
@@ -548,11 +551,12 @@ class CaseService:
         if not before.max_shortfall_inr or option_key in choices:
             raise ValueError("funding option is no longer available")
         if option_key == "shg_loan":
+            c.loan_months = months
             choices["shg_loan"] = loan_needed(*inp, choices)
         else:
             choices.setdefault(option_key, 0)
         c.funding_choice = format_choices(choices, sanctioned=loan_sanctioned(c.funding_choice))
-        after = plan_with(*inp, choices)
+        after = plan_with(*inp, choices, months=c.loan_months)
         ch = self._sync_funding_gap(c)
         if after.max_shortfall_inr == 0 and "shg_loan" in choices:
             diff = (f"Pehle: kami {format_inr(before.max_shortfall_inr)} → plan mein kami nahi, lekin SHG loan "
@@ -564,7 +568,7 @@ class CaseService:
                     f"stage {after.first_shortfall_stage} par paise khatam honge. Ek aur raasta chunna hoga.")
         ch.diff_hi = diff
         self._event(c.id, "FUNDING_CHOSEN", {"option": option_key, "remaining_gap_inr": after.max_shortfall_inr,
-                                             "loan_inr": choices.get("shg_loan")}, actor="family")
+                                             "loan_inr": choices.get("shg_loan"), "months": c.loan_months if "shg_loan" in choices else None}, actor="family")
         self._commit(c, v)
         return ch
 

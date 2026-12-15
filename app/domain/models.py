@@ -145,6 +145,7 @@ class Case:
     floors: int = 1
     delay_stage: int | None = None
     funding_choice: str | None = None
+    loan_months: int = 6
     demo_space: str = ""
 
 

@@ -230,3 +230,11 @@ def test_a_voice_call_that_timed_out_is_not_followed_by_another_full_wait():
     pool = GeminiPool(["k1", "k2", "k3"], "m", "e", transport=hung, clock=lambda: now[0])
     assert pool.transcribe(b"RIFF", "audio/wav") is None
     assert calls == ["k1"] and now[0] <= 60
+
+
+def test_untrusted_document_fields():
+    for values in ({"confidence": "nan"}, {"confidence": True}, {"confidence": 3},
+                   {"name": []}, {"stage": False}, {"doc_type": "unknown"}):
+        out = {"doc_type": "land_record", "name": "A Roy", "confidence": .95, **values}
+        d = GeminiPool(["k"], "m", "e", transport=lambda *a: json.dumps(out)).read_document(b"x", "image/png")
+        assert d.confidence == 0
