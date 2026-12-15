@@ -92,9 +92,12 @@ def _intake(g, who="u1"):
     return out
 
 
-def _ramesh_until_funding(svc, g):
+def _ramesh_until_funding(svc, g, verified=True):
     """New flow up to the money plan, then the version-bound approval gate (it still guards every action)."""
     out = _intake(g)
+    if verified:
+        from tests.fixtures_facts import RAMESH
+        svc.update_facts(case(svc).id, RAMESH, "test_screening_answers")
     assert "POTENTIAL_MATCH" in json.dumps(out.results) or "UNVERIFIED" in json.dumps(out.results)
     assert any(b["id"] == "scheme:PMAY-G" for r in out.replies for b in r.get("buttons", []))
     say(g, button="scheme:PMAY-G")
@@ -173,7 +176,7 @@ def test_bare_acres_go_to_the_land_type_asked(tmp_path):
     say(g, button="confirm:yes", who="l2")
     say(g, button="fact:land_acres_irrigated:yes", who="l2")
     out = say(g, "1 acre", who="l2")
-    assert "1 acre sinchit" in out.replies[-1]["text"]
+    assert "1 irrigated acre" in out.replies[-1]["text"]
 
 
 def test_instalment_not_received_replans_money(env):
@@ -328,3 +331,72 @@ def _to_building_via(svc, who):
         return _to_building(svc)
     finally:
         svc.get_or_create = real
+
+
+def test_merged_intake_keeps_place_and_both_amounts(env):
+    svc, g = env
+    say(g, "hello")
+    say(g, button="consent:yes")
+    out = say(g, "I am Ramesh Lal from Bero village, Ranchi district, Jharkhand. We own land and live in a kutcha house. Our family earns Rs 9000 per month and has Rs 40000 in savings.")
+    assert "9,000" in texts(out) and "40,000" in texts(out)
+    assert case(svc).facts.savings_inr is None
+    say(g, button="confirm:yes")
+    f = case(svc).facts
+    assert f.build_location.startswith("Bero") and f.state == "JH"
+    assert (f.household_income_month_inr, f.savings_inr, f.investable_inr) == (9000, 40000, None)
+    assert f.site_address is None and f.pincode is None and f.desired_floors is None
+
+
+def test_review_is_not_application_and_checks_unlock_application(env):
+    svc, g = env
+    request = _ramesh_until_funding(svc, g, verified=False)
+    assert "request_eligibility_review" in request["buttons"][0]["id"]
+    result = say(g, button=request["buttons"][0]["id"])
+    assert "No application submitted" in texts(result)
+    assert not svc.done_versions(case(svc).id, "submit_scheme_application")
+    out = say(g, button="status:checks")
+    for _ in range(18):
+        question = out.replies[-1]
+        if question["kind"] != "question":
+            break
+        field = question["data"]["field"]
+        if question.get("buttons"):
+            out = say(g, button=f"fact:{field}:no")
+        else:
+            out = say(g, {"house_condition": "kutcha", "rooms": "1"}.get(field, "0"))
+            if out.replies[-1]["kind"] == "readback":
+                out = say(g, button="confirm:yes")
+    assert svc._apply_ready(case(svc)), texts(out)
+
+
+def test_monthly_expenses_are_confirmed_and_private(env):
+    svc, g = env
+    _intake(g)
+    out = say(g, "expenses 6000")
+    assert "6,000" in texts(out)
+    assert case(svc).facts.monthly_expenses_inr is None
+    say(g, button="confirm:yes")
+    assert case(svc).facts.monthly_expenses_inr == 6000
+
+
+def test_location_change_invalidates_previous_quote_and_loan(env):
+    from app.domain.models import Facts
+    svc, g = env
+    _intake(g)
+    cid = case(svc).id
+    svc.update_facts(cid, Facts(site_address="Bero", build_location="Bero", pincode="834006"), "test")
+    svc.plan_cost(cid, "g_plus")
+    say(g, "Sundarpur, Ranchi, Jharkhand")
+    f = case(svc).facts
+    assert f.build_location.startswith("Sundarpur") and not f.site_address and not f.pincode
+    assert svc.cost(case(svc)) is None
+
+
+def test_rejected_combined_readback_discards_location_and_money(env):
+    svc, g = env
+    say(g, "hello")
+    say(g, button="consent:yes")
+    say(g, "I am from Bero, Ranchi, Jharkhand. Income 9000 and savings 40000.")
+    say(g, button="confirm:no")
+    f = case(svc).facts
+    assert f.build_location is None and f.savings_inr is None and f.household_income_month_inr is None

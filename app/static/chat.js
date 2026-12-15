@@ -398,7 +398,13 @@
       add({ dir: 'in', kind: 'intro', text: ui('intro'), buttons: [{ id: '__start', title: ui('start') }] });
       return;
     }
-    hist.forEach((m) => { divider(m); render(m); }); scroll();
+    hist.forEach((m) => {
+      if (m.kind === 'intro') {
+        m.text = ui('intro');
+        if (m.buttons?.[0]?.id === '__start') m.buttons[0].title = ui('start');
+      }
+      divider(m); render(m);
+    }); scroll();
   }
   /* hooks for the role phones (roles.js) */
   async function sendImageUrl(url) {

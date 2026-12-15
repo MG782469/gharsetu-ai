@@ -15,6 +15,7 @@ class Facts:
     district: str | None = None
     land_acres_irrigated: float | None = None
     land_acres_unirrigated: float | None = None
+    monthly_expenses_inr: int | None = None
     savings_inr: int | None = None
     house_condition: str | None = None  # kutcha | pucca_roof | pucca_wall | pucca
     rooms: int | None = None

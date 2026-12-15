@@ -7,8 +7,9 @@ from datetime import datetime
 
 from app.domain.models import Approval, Case
 
-ACTIONS = {"submit_scheme_application", "share_readiness_pack", "book_office_or_janai_cafe_slot"}
+ACTIONS = {"request_eligibility_review", "submit_scheme_application", "share_readiness_pack", "book_office_or_janai_cafe_slot"}
 ACTION_TITLES_HI = {
+    "request_eligibility_review": "Paatrata ki jaanch maangna",
     "submit_scheme_application": "Yojana ka aavedan jama karna",
     "share_readiness_pack": "Bank / SHG ko taiyaari summary bhejna",
     "book_office_or_janai_cafe_slot": "Panchayat / JanAI Café ka samay book karna",
