@@ -74,9 +74,9 @@ def test_family_erases_from_chat_after_confirming(svc):
     _say(g, "delete my data")
     out = _say(g, button="erase:yes")
     assert svc.repo.get_case(cid) is None
-    assert "mita" in " ".join(r["text"] for r in out.replies).lower()
+    assert "deleted" in " ".join(r["text"] for r in out.replies).lower()
     again = _say(g, "namaste")
-    assert again.case_id != cid and "sahmati" in " ".join(r["text"] for r in again.replies).lower()
+    assert again.case_id != cid and "do you agree" in " ".join(r["text"] for r in again.replies).lower()
 
 
 def test_supabase_store_deletes_every_object_of_the_case(monkeypatch):

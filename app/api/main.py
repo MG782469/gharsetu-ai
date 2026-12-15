@@ -60,6 +60,11 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
     limiter = RateLimiter(s.RATE_LIMIT_PER_MIN)
     answered: dict[str, dict] = {}           # "sid:msg_id" -> response, so a resend after a dropped reply gets it again
     outbox: dict[str, list[dict]] = {}       # case_id -> replies waiting for the web chat to poll
+    outbox_seq = [int(time.time() * 1000)]   # reply ids keep growing across restarts, so a phone's "seen up to" stays valid
+
+    def push(case_id: str, reply: dict) -> None:
+        outbox_seq[0] += 1
+        outbox.setdefault(case_id, []).append(dict(reply, oid=outbox_seq[0]))
     wa_numbers: dict[str, str] = {}          # case_id -> WhatsApp number, memory only (never stored)
 
     def tts(case_id: str, text: str) -> str | None:
@@ -81,7 +86,7 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
         out = []
         for case, f in pairs:
             reply = followup_reply(f)
-            outbox.setdefault(case.id, []).append(reply)
+            push(case.id, reply)
             if meta and case.id in wa_numbers:
                 meta.send(wa_numbers[case.id], reply)
             out.append({"case_id": case.id, "kind": f.kind, "text": reply["text"]})
@@ -181,7 +186,15 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
     def poll(request: Request):
         sid = request.headers.get("X-Session-Id", "").strip()
         c = repo.get_case_by_phone(svc.case_key("web", sid)) if sid else None
-        return {"replies": outbox.pop(c.id, []) if c else []}
+        if not c:
+            return {"replies": []}
+        after = request.query_params.get("after")
+        if after is None or not after.isdigit():  # an older page: hand over and forget, as before
+            return {"replies": outbox.pop(c.id, [])}
+        # Replies stay until the phone says it has shown them (after=<last id seen>): a dropped answer is sent again.
+        keep = [r for r in outbox.get(c.id, []) if r.get("oid", 0) > int(after)]
+        outbox[c.id] = keep
+        return {"replies": keep}
 
     @app.get("/api/media")
     def media(path: str, exp: int, sig: str):
@@ -253,7 +266,8 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
         for d in c.documents:
             item = _plain(asdict(d))
             public = (d.path or "").startswith("/samples/")  # synthetic specimens are already public
-            item["url"] = d.path if public else (files.signed_url(d.path, 600) if d.path else None)
+            stored = bool(d.path) and not d.path.startswith("simulated:")  # a record a role phone issued has no image
+            item["url"] = d.path if public else (files.signed_url(d.path, 600) if stored else None)
             docs.append(item)
         data = _plain(asdict(c))
         data.pop("phone_hash", None)
@@ -332,7 +346,7 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
         if kind not in FAULTS:
             raise HTTPException(400, f"fault must be one of {sorted(FAULTS)}")
         ch = svc.inject_fault(case_id, kind)
-        return {"ok": True, "created": ch.created, "paused": ch.paused}
+        return {"ok": True, "created": ch.created, "paused": ch.paused, "diff_hi": ch.diff_hi}
 
     @app.post("/api/time/{case_id}/skip", dependencies=[Depends(worker)])
     def time_skip(case_id: str, days: int = 30):
@@ -385,7 +399,7 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
     role_auth = roles_mod.RoleAuth(s.PHONE_SALT)
 
     def notify_family(case, reply: dict) -> None:
-        outbox.setdefault(case.id, []).append(reply)
+        push(case.id, reply)
         if meta and case.id in wa_numbers:
             meta.send(wa_numbers[case.id], reply)
 
@@ -436,7 +450,10 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
     async def role_photo(case_id: str, request: Request):
         if role_from(request) != "mason":
             raise HTTPException(403, "only the mason's phone sends stage photos")
-        form = await request.form()
+        try:
+            form = await request.form()
+        except Exception:
+            raise HTTPException(400, "bad form data")
         up = form.get("file")
         data = await up.read() if up is not None and hasattr(up, "read") else b""
         if not data or len(data) > MAX_UPLOAD:
@@ -449,20 +466,25 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
 
     last_reset = [0.0]
 
-    @app.post("/api/demo/reset-all")
-    def reset_all():
-        """Wipe every case and bring back the two demo families. Synthetic data only; once a minute."""
+    @app.post("/api/demo/reset-all", dependencies=[Depends(worker)])
+    def reset_all(request: Request):
+        """Bring the two demo families back to their starting point, and erase the caller's own chat case.
+        Other visitors' chats are left alone, so two people can try the demo at the same time. Once a minute."""
         if time.monotonic() - last_reset[0] < 60 and last_reset[0]:
             raise HTTPException(429, "Abhi reset hua hai. Ek minute baad dobara karein.")
         last_reset[0] = time.monotonic()
-        cases = repo.list_cases()
-        for c in cases:
+        sid = request.headers.get("X-Session-Id", "").strip()
+        mine = repo.get_case_by_phone(svc.case_key("web", sid)) if sid else None
+        gone = [c for c in repo.list_cases() if c.channel == "demo" or (mine and c.id == mine.id)]
+        for c in gone:
             svc.erase_case(c.id, by="demo_reset")
-        outbox.clear()
-        answered.clear()
+            outbox.pop(c.id, None)
+        if sid:
+            for k in [k for k in answered if k.startswith(sid + ":")]:
+                answered.pop(k, None)
         from app.demo_seed import seed
         ids = seed(svc)
-        return {"ok": True, "erased": len(cases), "seeded": ids}
+        return {"ok": True, "erased": len(gone), "seeded": ids}
 
     @app.get("/api/credential/{code}")
     def credential_lookup(code: str):
@@ -508,6 +530,14 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
     def chat():
         return page("chat.html")
 
+    @app.get("/sw.js")
+    def service_worker():
+        """Offline shell for the chat; served from the root so it may cover /chat."""
+        f = STATIC / "sw.js"
+        if not f.exists():
+            raise HTTPException(404)
+        return FileResponse(f, media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
     @app.get("/dashboard")
     def dashboard():
         return page("dashboard.html")
@@ -542,25 +572,60 @@ def followup_reply(f) -> dict:
     return reply
 
 
+PACK_LABELS = {
+    "irrigated_acres": "Sinchit zameen (acre)", "unirrigated_acres": "Asinchit zameen (acre)", "village": "Gaon",
+    "khata_no": "Khata no.", "plot_no": "Plot no.", "scheme": "Yojana", "status": "Sthiti", "matches": "Sambhavit yojana",
+    "assistance_inr": "Sahayata", "note": "Note", "total_inr": "Kul kharcha", "stages": "Stage-wise kharcha",
+    "label": "Prakar", "max_shortfall_inr": "Sabse badi kami", "stage": "Sabse badi kami ka stage",
+    "first_shortfall_stage": "Paise pehli baar kis stage par khatam", "loan_inr": "Chuna gaya SHG loan",
+    "final_balance_inr": "Aakhir mein bacha",
+}
+PACK_STATUS = {"POTENTIAL_MATCH": "sambhavit match", "UNVERIFIED": "jaankari adhoori", "LIKELY_EXCLUDED": "shayad bahar"}
+DOC_LABELS = {"aadhaar": "Aadhaar", "land_record": "Zameen ka kagaz", "bank_passbook": "Bank passbook"}
+
+
+def _pack_value(k, v) -> str:
+    from app.domain.amounts import format_inr
+    if v is None or v == "" or v == []:
+        return "— (abhi nahi)"
+    if k.endswith("_inr") and isinstance(v, int):
+        return format_inr(v) if v or k != "loan_inr" else "Nahi"
+    if k == "stages" and isinstance(v, list):
+        return " · ".join(f"{i}: {format_inr(x)}" for i, x in enumerate(v, 1))
+    if k == "status":
+        return PACK_STATUS.get(v, v)
+    if k == "matches":
+        for code, hi in PACK_STATUS.items():
+            v = v.replace(code, hi)
+    return str(v)
+
+
 def render_pack_html(p) -> str:
     e = html.escape
 
-    def table(d: dict) -> str:
-        rows = "".join(f"<tr><th>{e(str(k))}</th><td>{e(str(v))}</td></tr>" for k, v in d.items())
+    def table(d: dict, empty: str) -> str:
+        if not d:
+            return f"<p class='empty'>{e(empty)}</p>"
+        rows = "".join(f"<tr><th>{e(PACK_LABELS.get(k, k))}</th><td>{e(_pack_value(k, v))}</td></tr>" for k, v in d.items())
         return f"<table>{rows}</table>"
-    docs = "".join(f"<li>{e(d['doc_type'])}: {'✅ naam milaan hua' if d.get('verified') else '⏳ jaanch baaki'}"
+    docs = "".join(f"<li>{e(DOC_LABELS.get(d['doc_type'], d['doc_type']))}: mila ✓ · "
+                   f"{'naam milaan hua ✅' if d.get('verified') else 'naam milaan baaki ⏳'}"
                    + (f" (account ••••{e(d['account_last4'])})" if d.get("account_last4") else "") + "</li>"
                    for d in p.documents) or "<li>Abhi koi document nahi</li>"
-    return f"""<!DOCTYPE html><html lang="hi"><head><meta charset="utf-8"><title>GharSetu Readiness Pack {e(p.case_id)}</title>
-<style>body{{font-family:system-ui,sans-serif;max-width:760px;margin:24px auto;color:#1f2937}}h1{{font-size:22px}}
+    consent = p.consent_at.strftime("%d-%m-%Y, %I:%M %p") if p.consent_at else "Abhi nahi"
+    repay = "".join(f"<li>{e(x)}</li>" for x in p.repayment_sources) or \
+        "<li class='empty'>Family ne abhi nahi bataya. JanAI Café family se poochh kar likhe — GharSetu apne se nahi bharta.</li>"
+    return f"""<!DOCTYPE html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GharSetu Readiness Pack {e(p.case_id)}</title>
+<style>body{{font-family:system-ui,sans-serif;max-width:760px;margin:24px auto;padding:0 14px;color:#1f2937}}h1{{font-size:22px}}
 table{{border-collapse:collapse;width:100%;margin:8px 0 16px}}th,td{{border:1px solid #d1d5db;padding:6px 8px;text-align:left;font-size:14px}}
 th{{background:#f3f4f6;width:38%}}.label{{background:#fef3c7;border:1px solid #f59e0b;padding:8px;border-radius:6px}}
-@media print{{button{{display:none}}}}</style></head><body>
+.empty{{color:#6b7280;font-style:italic}}@media print{{button{{display:none}}}}</style></head><body>
 <h1>Housing Readiness Pack — case {e(p.case_id)} (v{p.version})</h1>
 <p class="label"><b>Readiness summary — not a loan approval.</b> {e(p.label)}</p>
-<h2>Zameen</h2>{table(p.land)}<h2>Yojana</h2>{table(p.scheme)}<h2>Kharcha (indicative)</h2>{table(p.cost)}
-<h2>Paise ka plan (assumption)</h2>{table(p.cash)}<h2>Documents</h2><ul>{docs}</ul>
-<h2>Repayment sources (family-stated)</h2><ul>{''.join(f'<li>{e(x)}</li>' for x in p.repayment_sources)}</ul>
-<p>Consent: {e(str(p.consent_at))} · Shared fields: {e(', '.join(p.fields_shared))}</p>
+<h2>Zameen</h2>{table(p.land, "Abhi zameen ki jaankari nahi")}<h2>Yojana</h2>{table(p.scheme, "Abhi yojana jaanch nahi hui")}
+<h2>Kharcha (indicative)</h2>{table(p.cost, "Abhi ghar ka prakar nahi chuna — kharcha baaki")}
+<h2>Paise ka plan (assumption)</h2>{table(p.cash, "Paise ka plan ghar aur yojana chunne ke baad banega")}<h2>Documents</h2><ul>{docs}</ul>
+<h2>Kist chukane ke saadhan (sirf family ke bataye)</h2><ul>{repay}</ul>
+<p>Sahmati: {e(consent)}</p>
 <button onclick="print()">Print</button></body></html>"""
-

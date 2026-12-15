@@ -14,6 +14,9 @@ _FACT_PROPS = {
     "govt_employee_in_family": {"type": "BOOLEAN"}, "govt_registered_nonfarm_enterprise": {"type": "BOOLEAN"},
     "max_member_income_month_inr": {"type": "INTEGER"}, "pays_income_tax": {"type": "BOOLEAN"},
     "pays_professional_tax": {"type": "BOOLEAN"}, "prior_housing_benefit": {"type": "BOOLEAN"},
+    "build_location": {"type": "STRING"}, "household_income_month_inr": {"type": "INTEGER"},
+    "investable_inr": {"type": "INTEGER"}, "site_address": {"type": "STRING"}, "pincode": {"type": "STRING"},
+    "desired_floors": {"type": "INTEGER"},
 }
 
 UNDERSTAND_SCHEMA = {
@@ -43,13 +46,18 @@ Rules:
 - "haan / ji haan / theek hai" -> APPROVE_YES. "nahi" -> APPROVE_NO.
 - "PMAY wali chunni hai" -> CHOOSE_SCHEME with scheme PMAY-G; "Abua Awas" -> AAY.
 - "deewar ban gayi / chhat pad gayi / kisht aayi" -> REPORT_PROGRESS.
+- "I want to build a house in Sundarpur, Ranchi" -> build_location "Sundarpur, Ranchi" (and state if named).
+- Family's monthly income -> household_income_month_inr. "I can invest 50,000" -> investable_inr 50000.
+- A 6-digit Indian PIN code -> pincode. "2 floors / do manzil" -> desired_floors 2.
 Case summary (what we already know): {summary}
 Message: {text}"""
 
 DOC_SCHEMA = {
     "type": "OBJECT",
     "properties": {
-        "doc_type": {"type": "STRING", "enum": ["aadhaar", "land_record", "bank_passbook", "stage_photo", "other"]},
+        "doc_type": {"type": "STRING", "enum": ["aadhaar", "land_record", "pan_card", "caste_certificate", "bank_passbook",
+                                                "stage_photo", "other"]},
+        "category": {"type": "STRING", "enum": ["SC", "ST", "OBC", "other"]},
         "name": {"type": "STRING"}, "father_or_husband_name": {"type": "STRING"},
         "khata_no": {"type": "STRING"}, "plot_no": {"type": "STRING"}, "area": {"type": "STRING"},
         "village": {"type": "STRING"}, "account_no_last4": {"type": "STRING"},
@@ -61,7 +69,10 @@ DOC_SCHEMA = {
 }
 
 DOC_PROMPT = """Read this document photo for a rural housing case and return JSON only.
-- doc_type: aadhaar | land_record (khatiyan, jamabandi, khasra, RoR) | bank_passbook | stage_photo (house under construction) | other.
+- doc_type: aadhaar | land_record (khatiyan, jamabandi, khasra, RoR, registry / sale deed) | pan_card | caste_certificate
+  | bank_passbook | stage_photo (house under construction) | other.
+- For pan_card: the card holder's name only. Never return the PAN number.
+- For caste_certificate: the holder's name and category (SC / ST / OBC).
 - name: the holder / raiyat (land owner) name exactly as written (Latin or Devanagari as printed).
 - For land_record: khata_no, plot_no, area, village. owner_status = deceased_relative if the owner is marked Late / Swargiya / स्व.
 - For bank_passbook: ONLY the last 4 digits of the account number in account_no_last4. Never return full numbers.

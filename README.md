@@ -17,19 +17,27 @@ Tech4Bharat · Theme: Real Estate & Land · **PS 1.1 "Rural families cannot turn
 
 ## What it does
 
+**The family chat, step by step** (English by default; **हिं** in the chat header switches to Hindi):
+consent → *where do you want to build?* → monthly income, savings and how much you can invest (each amount read back)
+→ scheme suggestions from the official rules, with sources → the family picks one → land papers, Aadhaar, PAN
+(and a caste certificate when the scheme asks for it), read by OCR → every name must match the Aadhaar, and the case
+does not move until a corrected document arrives → how to apply for that scheme, with doubts answered from the cited
+texts → house cost for the exact place (address, PIN code, floors) with the reasons behind the number → any other question.
+
+
 Ramesh (2 acres irrigated, ₹40,000 savings, kachcha house, Ranchi) messages GharSetu. The agent:
 
 1. **Understands** Hindi / Hinglish text or a voice note (Gnani Prisma STT live, about 5 s per note; Gemini listens if Gnani is unavailable) and reads every number back: *"Maine ₹40,000 likha — sahi hai?"* Families who read Hindi script tap **हिंदी लिपि में** (or type "hindi lipi mein likho") and every reply arrives in Devanagari: Gemini transliterates, while numbers, links, references and the SIMULATED label are locked and checked.
 2. **Screens schemes with code, not the AI**: PMAY-G (PIB 3 Dec 2024 criteria) and Jharkhand Abua Awas Yojana. The result is *potential match / unverified / likely excluded*, never "eligible", and comes with its source link and *"Gram Sabha / official verification final hai."*
 3. **Reads documents** (Gemini vision): Aadhaar says "Ramesh Lal", the khatiyan says "Ramesh Kumar". That becomes a **blocker**. The agent creates a corrective task for the Panchayat, pauses only the work that depends on it, and keeps the rest moving. When the corrected record arrives, it re-plans by itself.
-4. **Costs the house and plans the money stage by stage**: two rooms ₹1,55,000 vs three floors ₹15,00,000 (indicative). The **largest gap is ₹35,000 at stage 3**, and it offers three ways forward (move the stage, SHG loan, own labour), each labelled as an assumption.
+4. **Costs the house and plans the money stage by stage**: two rooms ₹1,55,000 vs three floors ₹15,00,000 (indicative). The money **runs out at stage 2**, and the **largest gap is ₹35,000 at stage 3**. It offers three ways forward (own labour, an SHG loan sized to the gap with its EMI checked against the family's stated income, or pausing to save), each labelled as an assumption, and re-runs the plan with the family's choice: the blocker clears only when no gap is left (own labour alone still leaves ₹18,500, so it asks for a second step). No scheme is assumed before the family picks one, and the readiness pack lists only repayment sources the family itself gave.
 5. **Asks before acting.** The application is submitted only on the family's **version-bound "Haan"**. If the case changes, the old approval is void. The receipt is marked SIMULATED.
 6. **Follows up over time**: stage photos, instalment checks, office visits. "Kisht nahi aayi" re-plans the money; a stalled stage raises a blocker.
    **Checks every stage photo** before the stage counts: a photo already used in any case (perceptual hash), GPS far from the first stage's spot, a date more than 45 days old, or the wrong stage goes to a JanAI Café worker, never to an accusation. A photo without GPS or time (WhatsApp strips it) is accepted and marked "thin evidence"; the Awaas app's geo-tagged photo stays the official proof. (Why: CAG found PMAY-G stage photos geo-tagged 51–915 km from the house in Bihar.)
 7. **Shares a readiness pack** with a bank or SHG: *"Readiness summary — not a loan approval."*
 8. **Signs the passport.** The dashboard issues the Housing Readiness Passport as a W3C-style Verifiable Credential, signed with Ed25519 (compact JWS, issuer `did:key`), behind a small QR. A bank or SHG scans it and the `/verify` page shows whether it is genuine, unchanged and still current. It carries readiness facts only: no name, phone or ID.
 
-9. **One case, seven phones.** The family, the JanAI Café operator, the Panchayat Sachiv, the Block office, the bank / SHG, the mason and the district officer each get their own phone on the same GharSetu number (**Switch phone ▾** in the chat header). The server decides what each phone sees, and each card lists what that phone is *not* shown: the Panchayat sees the name problem but not savings, income or phone; the bank sees nothing until the family taps **Haan**, then gets the signed QR passport; the district sees counts only. Logins use a one-time code (shown on screen in the demo) and an HMAC-signed role token. A role action reaches the family's chat at once. A name problem clears only through a corrected record (issued, simulated, by the Panchayat), never through a bare button.
+9. **One case, seven phones.** The family, the JanAI Café operator, the Panchayat Sachiv, the Block office, the bank / SHG, the mason and the district officer each get their own phone on the same GharSetu number (**Switch phone ▾** in the chat header). The server decides what each phone sees, and each card lists what that phone is *not* shown: the Panchayat sees the name problem but not savings, income or phone; before the family taps **Haan** the bank sees only an anonymous request number, then gets the signed QR passport, and a case that changes after sharing needs a fresh **Haan**; the district sees counts only. Logins use a one-time code (shown on screen in the demo) and an HMAC-signed role token. A role action reaches the family's chat at once. A name problem clears only through a corrected record (issued, simulated, by the Panchayat), never through a bare button.
 10. **Demo reset.** One button on the home page, chat menu and dashboard erases every case and re-seeds Ramesh and Sunita, so a demo always starts from zero (once a minute at most).
 
 | Family chat (360 px) | Worker dashboard |
@@ -71,7 +79,7 @@ Ramesh (2 acres irrigated, ₹40,000 savings, kachcha house, Ranchi) messages Gh
 
 | Check | Result (synthetic, in-sample) |
 |---|---|
-| Unit + integration tests | `py -m pytest -q` → **309 passed**, 1 skipped (Postgres test runs when `TEST_DATABASE_URL` is set) |
+| Unit + integration tests | `py -m pytest -q` → **340 passed**, 1 skipped (Postgres test runs when `TEST_DATABASE_URL` is set) |
 | Scheme rules benchmark | **48/48** scenarios (every PMAY-G exclusion, deprivation, boundaries, unknown fields, AAY, non-JH, state written as "Jharkhand" / "झारखंड" / missing) |
 | Name match | 34/40 exact; **0 real mismatches passed as a match** (near names go to a person) |
 | Fault injection | **30/30** (10 × 3 kinds at seeded random points); **0** actions executed without a current approval |
