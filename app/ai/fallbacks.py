@@ -34,6 +34,131 @@ def _num(tok: str) -> int | None:
     return int(tok) if tok.isdigit() else _NUMWORDS.get(tok)
 
 
+def _state_in(t: str) -> str | None:
+    """A state name written anywhere in the text (English or Hindi), as its two-letter code."""
+    from app.domain.states import STATE_CODES
+    for name, code in STATE_CODES.items():
+        if len(name) > 2 and re.search(rf"(?<![\wऀ-ॿ]){re.escape(name)}(?![\wऀ-ॿ])", t):
+            return code
+    return None
+
+
+_NUM_RE = re.compile(r"(?<![\d.])(\d+(?:\.\d+)?)(?![\d.])")
+_NOT_ROOMS = ("manzil", "manjil", "floor", "मंजिल", "मंज़िल", "acre", "एकड़", "bachat", "hazaar", "hazar", "lakh",
+              "₹", "rs", "rupa", "रुपय", "हज़ार", "हजार", "लाख")
+_ROOM_WORDS = ("kamr", "room", "कमर", "कमरा")
+
+
+def _small_number(t: str) -> float | None:
+    m = _NUM_RE.search(t)
+    if m:
+        return float(m.group(1))
+    for w in re.findall(r"[\wऀ-ॿ]+", t):
+        if w in _NUMWORDS:
+            return float(_NUMWORDS[w])
+    return None
+
+
+def _has_command(t: str) -> bool:
+    """A command word ("status", "madad", "kharcha"...) as a whole word: "hi" inside "Ranchi" is not a greeting."""
+    for _, keys in _KEYWORDS:
+        for k in keys:
+            if k in ("awas", "आवास"):
+                continue
+            if _kw(k, t):
+                return True
+    return False
+
+
+def _kw(k: str, t: str) -> bool:
+    """Short keywords ("hi") must be whole words — "hi" inside "Ranchi" is not a greeting; longer ones may be stems."""
+    k = k.strip()
+    if len(k) <= 3:
+        return bool(re.search(rf"(?<![\wऀ-ॿ]){re.escape(k)}(?![\wऀ-ॿ])", t))
+    return k in t
+
+
+def answer_for(asked: str | None, text: str | None) -> dict:
+    """The answer to the open-ended question GharSetu just asked, read without the AI.
+
+    "2 kamre" after "Abhi ghar mein kitne kamre hain?" is the number of rooms today, not a request for a 2-room
+    house; a bare "1" after the land question is one acre. Returns {} when the text does not look like an answer.
+    """
+    raw = " ".join((text or "").strip().split())
+    t = raw.lower()
+    if not asked or not t or len(t) > 200:
+        return {}
+    words = re.findall(r"[\wऀ-ॿ]+", t)
+    commands = _has_command(t)
+    if asked in ("build_location", "site_address"):
+        if commands or set(words) <= (_YES | _NO) or not re.search(r"[a-zऀ-ॿ]", t):
+            return {}
+        if re.search(r"\d", t) and any(w in t for w in ("acre", "एकड़", "bachat", "saving", "hazaar", "hazar", "lakh", "₹",
+                                                          "rs ", "rupee", "kamr", "room", "income", "salary", "floor")):
+            return {}  # land size, money or rooms: an answer to something else, not a place
+        place = re.sub(r"^(i want to build (a |my )?(house|home) (in|at)|i live in|in|at|mujhe|mera ghar)\s+", "",
+                       raw, flags=re.I).strip(" .") or raw
+        out = {asked: place[:120]}
+        code = _state_in(t)
+        if code and asked == "build_location":
+            out["state"] = code
+        pin = re.search(r"(?<!\d)([1-9]\d{5})(?!\d)", t)
+        if pin and asked == "site_address":
+            out["pincode"] = pin.group(1)
+        return out
+    if asked in ("household_income_month_inr", "savings_inr", "investable_inr"):
+        if re.search(r"\b(nothing|none|zero|kuch nahi|kuchh nahi|nahi hai)\b", t) or t.strip() == "0":
+            return {asked: 0}
+        amt = parse_inr(raw) or _first_amount(t)
+        if amt is None:
+            m = re.search(r"(?<![\d.])(\d[\d,]*)(?![\d.])", t)
+            amt = int(m.group(1).replace(",", "")) if m else None
+        return {asked: int(amt)} if amt is not None and 0 <= amt <= 10**8 else {}
+    if asked == "pincode":
+        m = re.search(r"(?<!\d)([1-9]\d{5})(?!\d)", t.replace(" ", ""))
+        return {"pincode": m.group(1)} if m else {}
+    if asked == "desired_floors":
+        if re.search(r"\b(g\s*\+\s*(\d))\b", t):
+            return {"desired_floors": int(re.search(r"g\s*\+\s*(\d)", t).group(1)) + 1}
+        if "ground" in t and not re.search(r"\d", t):
+            return {"desired_floors": 1}
+        n = _small_number(t)
+        return {"desired_floors": int(n)} if n is not None and n == int(n) and 1 <= n <= 5 else {}
+    if asked == "state":
+        code = _state_in(t)
+        if code:
+            return {"state": code}
+        # "status", "madad", "kharcha"... (the location check above already returned)
+        if 1 <= len(words) <= 3 and not re.search(r"\d", t) and not (set(words) & (_YES | _NO)) and not commands:
+            return {"state": t.title()}
+        return {}
+    if asked == "rooms":
+        if any(w in t for w in _NOT_ROOMS):
+            return {}
+        n = _small_number(t)
+        if n is not None and n == int(n) and 0 <= n <= 20 and (len(words) <= 3 or any(w in t for w in _ROOM_WORDS)):
+            return {"rooms": int(n)}
+        return {}
+    if asked == "house_condition":
+        if any(w in t for w in ("kachcha", "kachha", "kacha", "कच्चा", "kutcha", "mitti", "मिट्टी", "jhopdi", "झोपड़ी")):
+            return {"house_condition": "kutcha"}
+        pakka = any(w in t for w in ("pakk", "pucca", "पक्क"))
+        if pakka and any(w in t for w in ("chhat", "chat", "roof", "छत")):
+            return {"house_condition": "pucca_roof"}
+        if pakka and any(w in t for w in ("deewar", "diwar", "wall", "दीवार")):
+            return {"house_condition": "pucca_wall"}
+        if pakka:
+            return {"house_condition": "pucca"}
+        return {}
+    if asked in ("land_acres_irrigated", "land_acres_unirrigated"):
+        if any(w in t for w in ("bachat", "hazaar", "hazar", "lakh", "₹", "kamr", "room")):
+            return {}
+        n = _small_number(t)
+        if n is not None and 0 <= n <= 100 and len(words) <= 4:
+            return {asked: n}
+    return {}
+
+
 def understand(text: str):
     from app.ai.llm import Intent, Understanding
     t = (text or "").strip().lower()
@@ -54,6 +179,7 @@ def understand(text: str):
         facts.savings_inr = _first_amount(t)
     if any(w in t for w in ("kachcha", "kachha", "कच्चा")):
         facts.house_condition = "kutcha"
+    facts.state = _state_in(t)
 
     m = re.search(r"(\d|ek|do|teen|char|chaar|एक|दो|तीन|चार)\s*(manzil|manjil|floor|मंजिल|मंज़िल)", t)
     if m:
@@ -79,7 +205,7 @@ def understand(text: str):
     else:
         intent = Intent.OTHER
         for name, keys in _KEYWORDS:
-            if any(k in t for k in keys):
+            if any(_kw(k, t) for k in keys):
                 intent = Intent[name]
                 break
     if scheme and intent in (Intent.OTHER, Intent.ASK_SCHEME) and any(w in t for w in ("chun", "wali", "chahiye", "lena")):

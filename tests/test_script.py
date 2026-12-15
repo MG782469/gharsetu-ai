@@ -114,7 +114,7 @@ def test_roman_is_default_and_costs_no_call(tmp_path):
     say(g, "namaste")
     out = say(g, button="consent:yes")
     assert llm.calls == 0 and not out.replies[0]["text"].startswith("[देव]")
-    assert any(b["id"] == "script:deva" for r in out.replies for b in r.get("buttons", []))
+    assert out.replies[0]["text"].startswith("Thank you")  # English by default; Hindi via the language switch
 
 
 def test_gemini_to_devanagari_checks_length():

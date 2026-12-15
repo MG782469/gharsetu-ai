@@ -26,6 +26,7 @@ NODE_AGENT: dict[str, str] = {
     "script": "supervisor", "voice_off": "supervisor", "passport": "supervisor", "respond": "supervisor",
     "document": "document", "facts": "scheme", "scheme": "scheme", "cost": "cost",
     "funding": "finance", "progress": "finance", "recover": "recovery", "erase": "supervisor",
+    "qa": "scheme", "lang": "supervisor",
 }
 
 EVENT_AGENT: dict[str, str] = {
@@ -35,7 +36,7 @@ EVENT_AGENT: dict[str, str] = {
     "COST_PLANNED": "cost", "FUNDING_PLANNED": "finance", "FUNDING_CHOSEN": "finance",
     "INSTALMENT_REPORTED": "finance", "BLOCKER_RAISED": "recovery", "REPLANNED": "recovery",
     "FOLLOWUP_SENT": "recovery", "PHOTO_FLAGGED": "document", "PHOTO_ACCEPTED": "document",
-    "PASSPORT_SIGNED": "supervisor",
+    "PASSPORT_SIGNED": "supervisor", "LOAN_SANCTIONED": "finance",
 }
 
 

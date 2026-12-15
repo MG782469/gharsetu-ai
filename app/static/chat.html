@@ -1,86 +1,81 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#075E54">
 <meta name="description" content="GharSetu AI on WhatsApp: one case, seven phones. The family, JanAI Café, Panchayat, Block office, bank, mason and district each see only their part.">
-<title>GharSetu AI — WhatsApp chat aur role phones</title>
+<title>GharSetu AI — WhatsApp chat and role phones</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Noto+Sans+Devanagari:wght@400;600&display=swap">
-<link rel="stylesheet" href="/static/gs.css?v=2">
-<link rel="stylesheet" href="/static/chat.css?v=4">
+<link rel="stylesheet" href="/static/gs.css?v=3">
+<link rel="stylesheet" href="/static/chat.css?v=7">
 </head>
 <body class="chatpage">
-<a class="skip" href="#text">Message likhne par jaayein</a>
+<a class="skip" href="#text">Skip to the message box</a>
 <div class="stage">
   <section class="app" aria-label="WhatsApp phone">
     <header class="wa-hdr">
-      <a class="hbtn" href="/" aria-label="Home par wapas"><svg class="i"><use href="/static/icons.svg#back"/></svg></a>
+      <a class="hbtn" href="/" aria-label="Back to home"><svg class="i"><use href="/static/icons.svg#back"/></svg></a>
       <div class="avatar" aria-hidden="true"><svg><use href="/static/icons.svg#logo"/></svg></div>
       <div class="who"><b>GharSetu AI <svg class="vf" aria-label="verified"><use href="/static/icons.svg#verified"/></svg></b><small id="status">Business account · online</small></div>
-      <button class="hbtn" id="btnScript" type="button" title="हिंदी लिपि / English letters" aria-label="Hindi lipi ya English letters">अ</button>
+      <button class="hbtn lang" id="btnScript" type="button" title="हिंदी में बात करें" aria-label="हिंदी में बात करें">हिं</button>
       <div class="menuwrap">
-        <button class="hbtn" id="btnMenu" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Aur options"><svg class="i"><use href="/static/icons.svg#more"/></svg></button>
+        <button class="hbtn" id="btnMenu" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="More options"><svg class="i"><use href="/static/icons.svg#more"/></svg></button>
         <div class="menu" id="menu" role="menu" hidden>
-          <button role="menuitem" id="btnTrace" type="button"><svg class="i"><use href="/static/icons.svg#search"/></svg>Agent trace dikhayein</button>
-          <button role="menuitem" id="btnNew" type="button"><svg class="i"><use href="/static/icons.svg#chat"/></svg>Naya family case</button>
+          <button role="menuitem" id="btnTrace" type="button"><svg class="i"><use href="/static/icons.svg#search"/></svg>Show agent trace</button>
+          <button role="menuitem" id="btnNew" type="button"><svg class="i"><use href="/static/icons.svg#chat"/></svg>New family case</button>
           <a role="menuitem" href="/dashboard" target="_blank" rel="noopener"><svg class="i"><use href="/static/icons.svg#dash"/></svg>JanAI Café dashboard</a>
-          <button role="menuitem" type="button" data-reset="1" class="danger"><svg class="i"><use href="/static/icons.svg#refresh"/></svg>Demo reset (sab mitao)</button>
+          <button role="menuitem" type="button" data-reset="1" class="danger"><svg class="i"><use href="/static/icons.svg#refresh"/></svg>Demo reset</button>
         </div>
       </div>
     </header>
     <div class="phonebar">
       <svg class="i i-sm" aria-hidden="true"><use href="/static/icons.svg#lock"/></svg>
-      <span class="pn">Phone of <b id="phoneName">Ramesh Lal · parivaar</b></span>
+      <span class="pn">Phone of <b id="phoneName">Family · your phone</b></span>
       <button id="switchBtn" type="button" aria-haspopup="listbox" aria-expanded="false">Switch phone <svg class="i i-sm"><use href="/static/icons.svg#down"/></svg><i class="dot" id="switchDot" hidden></i></button>
-      <div class="phonemenu" id="phoneMenu" role="listbox" aria-label="Phone chunein" hidden></div>
+      <div class="phonemenu" id="phoneMenu" role="listbox" aria-label="Choose a phone" hidden></div>
     </div>
     <main id="log" aria-live="polite" aria-label="Family chat"></main>
     <main id="roleLog" aria-live="polite" aria-label="Role phone" hidden></main>
     <div class="chips" id="chips">
-      <button type="button" data-send="mera status kya hai"><svg class="i i-sm"><use href="/static/icons.svg#clipboard"/></svg><span>Mera status</span></button>
+      <button type="button" data-send="my status"><svg class="i i-sm"><use href="/static/icons.svg#clipboard"/></svg><span>My status</span></button>
       <button type="button" data-docs="1"><svg class="i i-sm"><use href="/static/icons.svg#file"/></svg><span>Documents</span></button>
-      <button type="button" data-send="kharcha kitna lagega"><svg class="i i-sm"><use href="/static/icons.svg#rupee"/></svg><span>Kharcha kitna?</span></button>
-      <button type="button" data-speak="1"><svg class="i i-sm"><use href="/static/icons.svg#volume"/></svg><span>Sunao</span></button>
+      <button type="button" data-send="house cost"><svg class="i i-sm"><use href="/static/icons.svg#rupee"/></svg><span>House cost</span></button>
+      <button type="button" data-speak="1"><svg class="i i-sm"><use href="/static/icons.svg#volume"/></svg><span>Read aloud</span></button>
     </div>
     <footer id="composer">
       <div class="bar" id="bar">
-        <label class="ib" title="Photo" aria-label="Photo bhejein"><svg class="i"><use href="/static/icons.svg#clip"/></svg><input id="file" type="file" accept="image/*" class="hidden"></label>
-        <textarea id="text" rows="1" placeholder="Message likhein" aria-label="Message"></textarea>
+        <label class="ib" title="Photo" aria-label="Send a photo"><svg class="i"><use href="/static/icons.svg#clip"/></svg><input id="file" type="file" accept="image/*" class="hidden"></label>
+        <textarea id="text" rows="1" placeholder="Type a message" aria-label="Message"></textarea>
         <label class="ib" title="Camera" aria-label="Camera"><svg class="i"><use href="/static/icons.svg#camera"/></svg><input id="cam" type="file" accept="image/*" capture="environment" class="hidden"></label>
       </div>
-      <div class="recbar" id="recbar"><span class="recdot"></span><span><span id="recsec">0</span>s</span><span class="lvl"><i id="lvl"></i></span><span class="rechint">chhodein = bhejein · ← cancel</span></div>
-      <button class="round" id="action" type="button" aria-label="Voice note (dabaa kar rakhein)"><svg class="i i-lg"><use href="/static/icons.svg#mic"/></svg></button>
+      <div class="recbar" id="recbar"><span class="recdot"></span><span><span id="recsec">0</span>s</span><span class="lvl"><i id="lvl"></i></span><span class="rechint">release = send · ← cancel</span></div>
+      <button class="round" id="action" type="button" aria-label="Voice note (press and hold)"><svg class="i i-lg"><use href="/static/icons.svg#mic"/></svg></button>
     </footer>
-    <div class="rolefoot" id="roleFoot" hidden><svg class="i i-sm" aria-hidden="true"><use href="/static/icons.svg#shield"/></svg><span>Server sirf is phone ka hissa bhejta hai. Jawab neeche ke buttons se.</span></div>
+    <div class="rolefoot" id="roleFoot" hidden><svg class="i i-sm" aria-hidden="true"><use href="/static/icons.svg#shield"/></svg><span>The server sends this phone only its part. Reply with the buttons below.</span></div>
   </section>
 
   <aside class="side" aria-label="Demo guide">
-    <a class="brand" href="/"><svg><use href="/static/icons.svg#logo"/></svg><span>GharSetu AI<small>zameen se pakka ghar tak</small></span></a>
-    <h1>Ek case. Saat phone.<br><span>Har kisi ko sirf apna hissa.</span></h1>
-    <p class="lead">Family, JanAI Café, Panchayat, Block office, Bank, Mistri aur District: sab ek hi GharSetu number se baat karte hain. Upar <b>Switch phone</b> se phone badlein. Kaun kya dekhega, yeh server tay karta hai, browser nahi.</p>
-
-    <section class="panel" aria-labelledby="storyH">
-      <div class="panel-h"><h2 id="storyH">3 minute ki demo kahani</h2></div>
-      <ol class="story" id="story"></ol>
-    </section>
-
-    <section class="panel" aria-labelledby="whoH">
-      <div class="panel-h"><h2 id="whoH">Kaun kya dekhta hai</h2><span class="pill ok"><svg class="i i-sm"><use href="/static/icons.svg#shield"/></svg>Server par lagu</span></div>
-      <ul class="whosees" id="whoList"></ul>
-    </section>
+    <a class="brand" href="/"><svg><use href="/static/icons.svg#logo"/></svg><span>GharSetu AI<small>from land to a pucca home</small></span></a>
+    <h1>One case. Seven phones.<br><span>Everyone sees only their part.</span></h1>
+    <p class="lead">Family, JanAI Café, Panchayat, Block office, Bank, Mason and District all talk to the same GharSetu number. Change phones with <b>Switch phone</b> at the top. The server decides who sees what, not the browser.</p>
 
     <div class="side-actions">
       <a class="btn btn-ghost btn-sm" href="/dashboard" target="_blank" rel="noopener"><svg class="i i-sm"><use href="/static/icons.svg#dash"/></svg>Dashboard</a>
       <a class="btn btn-ghost btn-sm" href="/verify" target="_blank" rel="noopener"><svg class="i i-sm"><use href="/static/icons.svg#qr"/></svg>Passport verify</a>
       <button class="btn btn-danger btn-sm" type="button" data-reset="1"><svg class="i i-sm"><use href="/static/icons.svg#refresh"/></svg>Demo reset</button>
     </div>
-    <p class="fine">Synthetic log aur kagaz. Panchayat, Block office aur Bank ke kaam <span class="sim">SIMULATED</span> hain: koi asli daftar ya system nahi chhua jaata.</p>
+    <p class="fine">Synthetic records and documents. Panchayat, Block office and Bank actions are <span class="sim">SIMULATED</span>: no real office or system is contacted.</p>
+
+    <section class="panel" aria-labelledby="storyH">
+      <div class="panel-h"><h2 id="storyH">Family demo · 7 steps</h2></div>
+      <ol class="story" id="story"></ol>
+    </section>
   </aside>
 </div>
 <script src="/static/voice.js?v=2"></script>
-<script src="/static/chat.js?v=5"></script>
-<script src="/static/roles.js?v=1"></script>
+<script src="/static/chat.js?v=10"></script>
+<script src="/static/roles.js?v=5"></script>
 </body>
 </html>

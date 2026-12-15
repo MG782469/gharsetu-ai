@@ -102,8 +102,8 @@ table.cash tr.gap td{color:#B3203F;font-weight:700}
 .chips button{flex:none;display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid #D1D7DB;border-radius:18px;padding:7px 12px;font:600 14px system-ui,sans-serif;cursor:pointer;color:#0B4C44;min-height:38px}
 .chips button:hover{border-color:var(--wa-accent)}
 footer#composer{display:flex;align-items:flex-end;gap:6px;padding:6px 7px 9px}
-.bar{flex:1;display:flex;align-items:flex-end;background:#fff;border-radius:26px;padding:3px 6px;min-height:48px;box-shadow:0 1px .5px rgba(0,0,0,.1)}
-.bar textarea{flex:1;border:0;outline:0;resize:none;font:inherit;font-size:16px;padding:11px 6px;max-height:120px;background:transparent;color:var(--wa-ink)}
+.bar{flex:1;min-width:0;display:flex;align-items:flex-end;background:#fff;border-radius:26px;padding:3px 6px;min-height:48px;box-shadow:0 1px .5px rgba(0,0,0,.1)}
+.bar textarea{flex:1;min-width:0;width:100%;border:0;outline:0;resize:none;font:inherit;font-size:16px;padding:11px 6px;max-height:120px;background:transparent;color:var(--wa-ink)}
 .ib{display:grid;place-items:center;width:40px;height:42px;cursor:pointer;color:#54656F;border-radius:50%}.ib:hover{color:#0B4C44}
 .round{width:50px;height:50px;border-radius:50%;border:0;background:var(--wa-accent);color:#fff;display:grid;place-items:center;cursor:pointer;flex:none;touch-action:none;user-select:none;box-shadow:0 2px 6px rgba(0,0,0,.18);transition:transform .15s}
 .round:hover{background:#008F6F}.round.rec{background:#E53950;transform:scale(1.12)}
@@ -139,11 +139,19 @@ footer#composer{display:flex;align-items:flex-end;gap:6px;padding:6px 7px 9px}
 .whosees li.me{background:#EAF6F1;box-shadow:inset 3px 0 0 var(--leaf-700)}
 .whosees .ic{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#fff}.whosees .ic svg{width:18px;height:18px}
 .whosees b{font-size:15px}.whosees span{display:block;font-size:13.5px;color:var(--ink-3);line-height:1.45}
-.side-actions{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
-.fine{font-size:13px;color:var(--ink-3)}
+.side-actions{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}
+.fine{font-size:13px;color:var(--ink-3);margin:0 0 20px}
+.hbtn.lang{min-width:44px;height:32px;border-radius:16px;border:1.5px solid rgba(255,255,255,.7);font-size:14px;padding:0 10px}
 
 @media (max-width:980px){
   .stage{grid-template-columns:1fr;padding:0;gap:0}
   .app{height:100dvh;min-height:0;border-radius:0;box-shadow:none;max-width:600px;margin:0 auto;width:100%}
   .side{padding:28px 18px 40px;max-width:600px;margin:0 auto}
+}
+
+@media (max-width:520px){
+  .chips {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:5px 6px}
+  .chips button {flex-direction:column;justify-content:center;gap:3px;min-height:48px;padding:5px 1px;
+    font-size:11.5px;line-height:1.1;border-radius:12px;white-space:normal;overflow-wrap:anywhere}
+  .chips button span {text-align:center}
 }

@@ -4,14 +4,14 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from app.domain.amounts import format_inr
-from app.domain.cashflow import CashPlan
+from app.domain.cashflow import CashPlan, loan_sanctioned, money_arranged
 from app.domain.models import Case, Event, TaskStatus
 from app.domain.plan import next_task, open_blockers
 from app.domain.rules.engine import ScreeningResult
 
 FOOTNOTE = "Readiness is a checklist, not eligibility or approval."
 CHECK_LABELS = ["Zameen ki jaankari", "Documents (Aadhaar + zameen ke kagaz)", "Naam milaan",
-                "Yojana jaanch", "Kharcha aur paise ka plan"]
+                "Yojana jaanch", "Kharcha aur paise ka plan (bina kami)"]
 STATUS_HI = {"POTENTIAL_MATCH": "sambhavit match", "UNVERIFIED": "jaankari adhoori (unverified)",
              "LIKELY_EXCLUDED": "shayad bahar (niyam dekhein)"}
 EVENT_HI = {
@@ -20,8 +20,11 @@ EVENT_HI = {
     "SCHEME_CHOSEN": "Yojana chuni gayi", "COST_PLANNED": "Kharcha nikala", "FUNDING_PLANNED": "Paise ka plan bana",
     "APPROVED": "Haan mili", "APPROVALS_VOIDED": "Purani Haan radd (case badla)", "ACTION_SIMULATED": "Kaam hua (simulated)",
     "FAULT_INJECTED": "Demo: rukawat daali gayi", "FOLLOWUP_SENT": "Yaad dilaaya", "TIME_SKIP": "Demo: samay aage",
-    "LLM_FALLBACK": "AI fallback",
+    "CASE_OPENED": "Case khula", "FUNDING_CHOSEN": "Paise ka raasta chuna", "PHOTO_FLAGGED": "Photo dekhi jaayegi",
+    "PHOTO_ACCEPTED": "Photo maan li gayi", "INSTALMENT_REPORTED": "Kisht ki khabar di", "ROLE_ACTION": "Daftar / bank ne kaam kiya",
+    "PASSPORT_SIGNED": "Passport sign hua", "ASSISTED_MODE": "JanAI Café ne madad ki", "LOAN_SANCTIONED": "SHG loan manzoor",
 }
+INTERNAL_EVENTS = {"LLM_FALLBACK"}  # for the worker's audit view, not the family's card
 
 
 @dataclass
@@ -45,11 +48,12 @@ def build_passport(case: Case, screening: list[ScreeningResult], cash: CashPlan 
     f = case.facts
     doc_types = {d.doc_type for d in case.documents}
     checks = [
-        (CHECK_LABELS[0], f.land_acres_irrigated is not None or f.land_acres_unirrigated is not None),
+        (CHECK_LABELS[0], f.land_acres_irrigated is not None or f.land_acres_unirrigated is not None
+         or "land_record" in doc_types),
         (CHECK_LABELS[1], {"aadhaar", "land_record"} <= doc_types),
         (CHECK_LABELS[2], _done(case, "verify_names")),
         (CHECK_LABELS[3], _done(case, "scheme_screening")),
-        (CHECK_LABELS[4], _done(case, "funding_plan")),
+        (CHECK_LABELS[4], _done(case, "funding_plan") and money_arranged(cash, case.funding_choice)),
     ]
     pct = round(100 * sum(ok for _, ok in checks) / len(checks))
     nt = next_task(case.tasks)
@@ -61,11 +65,21 @@ def build_passport(case: Case, screening: list[ScreeningResult], cash: CashPlan 
         next_step = f"{nt.title_hi}: {fix}".strip()
     else:
         next_step = nt.title_hi
+    if nt and nt.key == "apply" and not checks[-1][1]:
+        next_step = ("Bank / SHG ki manzoori baaki hai" if cash and cash.loan_inr and not loan_sanctioned(case.funding_choice)
+                     else "Paise ka plan dobara jaanchein")
     blockers = [{"type": t.blocker.type.value, "reason_hi": t.blocker.reason_hi, "owner": t.blocker.owner}
                 for t in open_blockers(case.tasks) if t.blocker]
     schemes = [{"scheme": r.scheme, "status": r.status, "status_hi": STATUS_HI[r.status],
                 "assistance_inr": r.assistance_inr} for r in screening]
-    recent = [EVENT_HI.get(e.type, e.type) for e in events[:5]]
+    recent: list[str] = []
+    for e in events:
+        label = EVENT_HI.get(e.type)
+        if e.type in INTERNAL_EVENTS or not label or (recent and recent[-1] == label):
+            continue  # internal, unknown or a repeat of the line before: not news for the family
+        recent.append(label)
+        if len(recent) == 5:
+            break
     return Passport(pct, checks, next_step, blockers, schemes,
                     cash.max_shortfall_inr if cash else None, recent)
 
@@ -86,6 +100,26 @@ def render_whatsapp(p: Passport) -> str:
     lines.append(f"_{p.footnote}_")
     text = "\n".join(lines)
     return text if len(text) <= 1024 else text[:1000] + "…\n_" + p.footnote + "_"
+
+
+CHECK_EN = {CHECK_LABELS[0]: "Land details", CHECK_LABELS[1]: "Documents (Aadhaar + land papers)",
+            CHECK_LABELS[2]: "Names match", CHECK_LABELS[3]: "Scheme check", CHECK_LABELS[4]: "Money arranged (no gap, loan sanctioned)"}
+STATUS_EN = {"POTENTIAL_MATCH": "possible match", "UNVERIFIED": "possible (checks pending)",
+             "LIKELY_EXCLUDED": "likely not eligible"}
+
+
+def render_whatsapp_en(p: Passport) -> str:
+    lines = ["🏠 *Housing Readiness Passport*", f"Readiness: *{p.readiness_pct}%*"]
+    for label, ok in p.checks:
+        lines.append(f"{'✅' if ok else '⏳'} {CHECK_EN.get(label, label)}")
+    if p.open_blockers:
+        lines.append(f"⚠️ Open problems: {len(p.open_blockers)}")
+    for s in p.scheme_status:
+        lines.append(f"📋 {s['scheme']}: {STATUS_EN.get(s['status'], s['status'])}")
+    if p.max_gap_inr:
+        lines.append(f"💰 Largest money gap: {format_inr(p.max_gap_inr)} (assumption)")
+    lines.append(f"_{p.footnote}_")
+    return "\n".join(lines)
 
 
 def render_tts_hi(p: Passport) -> str:

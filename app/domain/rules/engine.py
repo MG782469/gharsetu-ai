@@ -49,6 +49,7 @@ class RuleHit:
     rule_id: str
     text_hi: str
     source_url: str
+    text_en: str = ""
 
 
 @dataclass
@@ -74,7 +75,7 @@ def screen(facts: Facts, ruleset: RuleSet) -> ScreeningResult:
                 unknown.append(rule.field)
             continue
         if rule.test(value):
-            hits.append(RuleHit(rule.id, rule.text_hi, rule.source_url))
+            hits.append(RuleHit(rule.id, rule.text_hi, rule.source_url, rule.text_en))
     status = "LIKELY_EXCLUDED" if hits else ("UNVERIFIED" if unknown else "POTENTIAL_MATCH")
     citation = f"{ruleset.source_title} ({ruleset.fy_from} se {ruleset.fy_to}) — {ruleset.source_url}, dekha {ruleset.retrieved_on}"
     return ScreeningResult(ruleset.scheme, status, hits, unknown, ruleset.assistance_inr, ruleset.assistance_label,

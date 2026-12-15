@@ -77,34 +77,47 @@ def test_low_confidence_photo_asks_retake(env):
     svc, g = env
     say(g, button="consent:yes")
     out = say(g, image=b"BLURRY")
-    assert "dobara" in texts(out).lower()
+    assert "again" in texts(out).lower()
     assert case(svc).documents == []
 
 
+def _intake(g, who="u1"):
+    """The guided start: consent, where to build, income, savings, what the family can invest."""
+    say(g, "namaste", who=who)
+    say(g, button="consent:yes", who=who)
+    say(g, "Sundarpur, Ranchi, Jharkhand", who=who)
+    for amount in ("9000", "40000", "40000"):
+        say(g, amount, who=who)
+        out = say(g, button="confirm:yes", who=who)
+    return out
+
+
 def _ramesh_until_funding(svc, g):
-    say(g, "namaste")
-    say(g, button="consent:yes")
-    say(g, "Mera naam Ramesh Lal, Jharkhand. 2 acre sinchit zameen, 40 hazaar bachat")
-    say(g, button="confirm:yes")
-    out = say(g, "koi gaadi nahi, koi tax nahi, sarkari naukri nahi")
-    assert "POTENTIAL_MATCH" in json.dumps(out.results) or "Sambhavit" in texts(out)
+    """New flow up to the money plan, then the version-bound approval gate (it still guards every action)."""
+    out = _intake(g)
+    assert "POTENTIAL_MATCH" in json.dumps(out.results) or "UNVERIFIED" in json.dumps(out.results)
+    assert any(b["id"] == "scheme:PMAY-G" for r in out.replies for b in r.get("buttons", []))
+    say(g, button="scheme:PMAY-G")
     say(g, image=b"AADHAAR")
     out = say(g, image=b"LAND1")
-    assert "Ramesh Kumar" in texts(out)
-    assert svc.passport(case(svc).id).readiness_pct == 60
+    assert "Ramesh Kumar" in texts(out) and any(r["kind"] == "blocker" for r in out.replies)
+    say(g, image=b"PANCARD")
     out = say(g, image=b"LAND2")
-    assert "Pehle" in texts(out)
-    assert svc.passport(case(svc).id).readiness_pct == 80
-    say(g, "PMAY wali chunni hai")
-    assert "15,00,000" in texts(say(g, "teen manzil ka ghar"))
-    assert "1,55,000" in texts(say(g, "do kamre ka ghar"))
-    out = say(g, "paise kaafi honge?")
-    assert "35,000" in texts(out)
+    assert any(r["kind"] == "process" for r in out.replies)
+    say(g, button="cost:start")
+    say(g, "Sundarpur, Ranchi")
+    say(g, "834006")
+    out = say(g, "1")
+    assert "1,55,000" in texts(out)
+    assert svc.passport(case(svc).id).readiness_pct == 80  # a plan that runs out of money is not "ready"
+    say(g, button="fund:shg_loan")
+    assert svc.passport(case(svc).id).readiness_pct == 80  # chosen is not sanctioned
+    svc.sanction_loan(case(svc).id, by="bank")
     assert svc.passport(case(svc).id).readiness_pct == 100
-    out = say(g, button="fund:shg_loan")
-    req = out.replies[-1]
-    assert req["type"] == "approval_request"
-    return req
+    c = case(svc)
+    # Use the real button a family sees after the bank responds.
+    out = say(g, button="status")
+    return next(r for r in out.replies if r["kind"] == "approval_request")
 
 
 def test_full_ramesh_chat(env):
@@ -122,17 +135,15 @@ def test_stale_button(env):
     req = _ramesh_until_funding(svc, g)
     svc.inject_fault(case(svc).id, "office_unavailable")
     out = say(g, button=req["buttons"][0]["id"])
-    assert "Case badal gaya" in texts(out) and out.replies[-1]["type"] == "approval_request"
+    assert "case has changed" in texts(out) and not any(r["type"] == "approval_request" for r in out.replies)
     assert "SIMULATED" not in texts(out)
 
 
-def test_unverified_items_in_hindi(env):
+def test_scheme_suggestion_names_pending_checks_in_plain_words(env):
     svc, g = env
-    say(g, button="consent:yes")
-    say(g, "Mera naam Ramesh Lal")
-    say(g, button="confirm:yes")
-    out = say(g, "koi gaadi nahi")
-    assert "instalment_schedule" not in texts(out) and "kisht" in texts(out)
+    out = _intake(g)
+    t = texts(out)
+    assert "motor vehicle" in t and "has_motor_vehicle" not in t and "Source: https://" in t
 
 
 def test_low_confidence_doc_no_blocker(env):
@@ -150,21 +161,6 @@ def test_replies_carry_card_data(env):
     assert out.replies[-1]["data"]["reference"].startswith("SIM-")
     p = say(g, "status").replies[0]
     assert p["kind"] == "passport" and p["data"]["passport"]["readiness_pct"] == 100
-
-
-def test_one_land_type_asks_about_the_other_once(tmp_path):
-    svc = CaseService(SqliteRepository(str(tmp_path / "l.sqlite3")), LocalFileStore(str(tmp_path / "f")), lambda: NOW)
-    script = {"understand": {"sirf sinchit": {"intent": "GIVE_FACTS", "language": "hi", "confidence": 0.9,
-                                              "facts": {"land_acres_irrigated": 2.0}}}}
-    g = build_graph(svc, FakeLLM(script), None, None)
-    say(g, button="consent:yes", who="l1")
-    say(g, "sirf sinchit 2 acre", who="l1")
-    out = say(g, button="confirm:yes", who="l1")
-    q = out.replies[-1]
-    assert "asinchit" in q["text"] and any(b["id"] == "fact:land_acres_unirrigated:no" for b in q["buttons"])
-    out = say(g, button="fact:land_acres_unirrigated:no", who="l1")
-    assert case(svc, "l1").facts.land_acres_unirrigated == 0.0
-    assert "zameen" not in out.replies[-1]["text"].lower()
 
 
 def test_bare_acres_go_to_the_land_type_asked(tmp_path):
@@ -193,30 +189,23 @@ def test_instalment_not_received_replans_money(env):
     assert case(svc).delay_stage is None
 
 
-def test_no_approval_offered_or_executed_while_names_blocked(env):
+def test_no_approval_executed_and_no_next_step_while_names_blocked(env):
     svc, g = env
-    say(g, "namaste")
-    say(g, button="consent:yes")
-    say(g, "Mera naam Ramesh Lal, Jharkhand. 2 acre sinchit zameen, 40 hazaar bachat")
-    say(g, button="confirm:yes")
-    say(g, "koi gaadi nahi, koi tax nahi, sarkari naukri nahi")
+    _intake(g)
+    say(g, button="scheme:PMAY-G")
     say(g, image=b"AADHAAR")
-    say(g, image=b"LAND1")
-    say(g, "PMAY wali chunni hai")
-    say(g, "do kamre ka ghar")
-    say(g, "paise kaafi honge?")
-    out = say(g, button="fund:shg_loan")
-    assert not any(r["type"] == "approval_request" for r in out.replies)
+    say(g, image=b"PANCARD")
+    out = say(g, image=b"LAND1")
+    assert any(r["kind"] == "blocker" for r in out.replies) and not any(r["kind"] == "process" for r in out.replies)
+    out = say(g, "what next?")  # nothing moves until the corrected paper arrives
+    assert out.replies[0]["kind"] == "blocker" and "can't move" in texts(out)
+    out = say(g, button="cost:start")
+    assert any(r["kind"] == "blocker" for r in out.replies) and not any(r["kind"] == "cost" for r in out.replies)
     out = say(g, button=f"approve:submit_scheme_application:{case(svc).version}")
     assert not any(r.get("kind") == "receipt" for r in out.replies)
     assert not svc.repo.executed(case(svc).id)
-    # names fixed → approval offered → executes and apply completes
-    say(g, image=b"LAND2")
-    out = say(g, button="fund:shg_loan")
-    req = [r for r in out.replies if r["type"] == "approval_request"]
-    assert req
-    say(g, button=req[0]["buttons"][0]["id"])
-    assert any(t.key == "apply" and t.status.value == "done" for t in case(svc).tasks)
+    out = say(g, image=b"LAND2")
+    assert any(r["kind"] == "verified" for r in out.replies)
 
 
 def test_scheme_answer_keeps_source_and_authority_note_after_rephrase(env):
@@ -288,7 +277,7 @@ def test_photo_when_reading_service_is_down_says_so_honestly(tmp_path):
     say(g, button="consent:yes")
     out = say(g, image=b"BUSY")
     t = texts(out).lower()
-    assert "vyast" in t and "saaf nahi" not in t
+    assert "busy" in t and "could not read" not in t
     assert case(svc).documents == []
 
 

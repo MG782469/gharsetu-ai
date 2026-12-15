@@ -2,16 +2,20 @@
 from __future__ import annotations
 
 import hashlib
+from contextvars import ContextVar
 import json
 import uuid
+from copy import deepcopy
 from dataclasses import fields as dc_fields
 from datetime import datetime
 from typing import Callable
 
 from app.domain import approval as appr
 from app.domain import audit
-from app.domain.cashflow import CashPlan, funding_options, scheme_inflows, simulate
-from app.domain.cost import CostEstimate, estimate
+from app.domain.amounts import format_inr
+from app.domain.cashflow import (FUNDING_KEYS, CashPlan, format_choices, funding_options, loan_needed, loan_sanctioned, money_arranged, parse_choices,
+                                   plan_with, scheme_inflows, simulate)
+from app.domain.cost import CostEstimate, estimate, site_factor
 from app.domain.followups import Followup, due, schedule_for, stalled_stage
 from app.domain.models import BlockerType, Case, DocFields, Event, Facts, TaskStatus, new_case
 from app.domain.names import name_match
@@ -28,7 +32,9 @@ _SCREEN_FIELDS = {f.name for f in dc_fields(Facts)} - {"applicant_name", "distri
 
 
 APPLY = "submit_scheme_application"
-FUNDING_KEYS = {"reschedule_stage", "shg_loan", "own_labour"}
+SHARE = "share_readiness_pack"
+NAMED_DOCS = {"aadhaar", "land_record", "pan_card", "caste_certificate"}  # documents that carry the applicant's name
+REPEATABLE = {SHARE}  # done again, with a fresh "Haan", each time the case changes
 
 
 class NotReady(ValueError):
@@ -42,6 +48,10 @@ PURPOSES = ["housing_case", "scheme_screening", "document_check", "follow_up"]
 class CaseService:
     def __init__(self, repo, files, clock: Callable[[], datetime] = datetime.now, salt: str = ""):
         self.repo, self.files, self.clock, self._salt = repo, files, clock, salt
+        self.space = ContextVar("demo_space", default="")
+
+    def visible_cases(self):
+        return self.repo.list_cases(space=self.space.get())
 
     def case_key(self, channel: str, sender: str) -> str:
         """Stable, non-reversible key for a sender; the raw phone number is never stored."""
@@ -78,21 +88,30 @@ class CaseService:
         return audit.verify(self.repo.events_in_order(case_id))
 
     def _settle(self, case: Case) -> None:
-        """Finish tasks whose decision was taken earlier while they were waiting on a dependency."""
+        """Finish tasks whose decision was taken earlier while they were waiting on a dependency (in DAG order)."""
+        types = {d.doc_type for d in case.documents}
+        if "land_record" in types or case.facts.build_location:
+            self._complete_if_ready(case, "land_details")
+        if {"aadhaar", "land_record"} <= types:
+            self._complete_if_ready(case, "collect_documents")
+        if self._status(case, "scheme_screening") != TaskStatus.DONE and case.scheme_choice and any(
+                e.type == "SCREENED" for e in self.repo.events(case.id, 200)):
+            self._complete_if_ready(case, "scheme_screening")  # the family was shown the result and chose
+        if {"aadhaar", "land_record"} <= types and self._status(case, "verify_names") == TaskStatus.TODO:
+            self._check_names(case)  # a blocker was just cleared: names decide again
         if case.scheme_choice:
             self._complete_if_ready(case, "choose_scheme")
         if case.house_type:
             self._complete_if_ready(case, "cost_plan")
         if case.house_type and case.funding_choice:
             self._complete_if_ready(case, "funding_plan")  # money option chosen while names were blocked
-        types = {d.doc_type for d in case.documents}
-        if {"aadhaar", "land_record"} <= types and self._status(case, "verify_names") == TaskStatus.TODO:
-            self._check_names(case)  # a blocker was just cleared: names decide again
         if any(a == APPLY for a, _ in self.repo.executed(case.id)):
             self._complete_if_ready(case, "apply")
 
     def _commit(self, case: Case, before_version: int, changed: bool = True) -> Case:
         self._settle(case)
+        if changed and self._status(case, "funding_plan") == TaskStatus.DONE and self._status(case, "apply") != TaskStatus.DONE:
+            self._sync_funding_gap(case)
         if changed:
             case.version = before_version + 1
             approvals = self.repo.approvals(case.id)
@@ -117,11 +136,22 @@ class CaseService:
     def _apply_ready(self, case: Case) -> bool:
         idx = {t.key: t for t in case.tasks}
         t = idx.get("apply")
-        return bool(t) and t.status not in (TaskStatus.BLOCKED, TaskStatus.PAUSED) and all(
-            idx[d].status == TaskStatus.DONE for d in t.depends_on if d in idx)
+        return (self.funding_state(case)["arranged"] and self._status(case, "verify_names") == TaskStatus.DONE
+                and self._status(case, "scheme_screening") == TaskStatus.DONE
+                and bool(t) and t.status == TaskStatus.TODO and all(
+            idx[d].status == TaskStatus.DONE for d in t.depends_on if d in idx))
+
+    def done_versions(self, case_id: str, action: str) -> set[int]:
+        """Case versions at which an action was carried out (from the audit log, so repeats are seen too)."""
+        return {e.payload.get("version") for e in self.repo.events_in_order(case_id)
+                if e.type == "ACTION_SIMULATED" and e.payload.get("action") == action} | {
+            v for a, v in self.repo.executed(case_id) if a == action}
 
     def _guard(self, case: Case, action: str) -> None:
-        if any(a == action for a, _ in self.repo.executed(case.id)):
+        if action in REPEATABLE:  # sharing is consent for what the case says now: a changed case asks again
+            if case.version in self.done_versions(case.id, action):
+                raise appr.AlreadyExecuted(action, case.version)
+        elif self.done_versions(case.id, action):
             raise appr.AlreadyExecuted(action, case.version)
         if action == APPLY and not self._apply_ready(case):
             raise NotReady(action)
@@ -149,6 +179,7 @@ class CaseService:
         if c:
             return c
         c = new_case("case-" + uuid.uuid4().hex[:10], channel, key)
+        c.demo_space = self.space.get()
         c.tasks = initial_plan()
         self.repo.save_case(c, 0)
         self._event(c.id, "CASE_OPENED", {"channel": channel})
@@ -192,12 +223,37 @@ class CaseService:
         changed_fields = [k for k, val in facts.to_dict().items() if val is not None and getattr(old, k) != val]
         if not changed_fields:
             return PlanChange(c.tasks)
-        if c.facts.land_acres_irrigated is not None or c.facts.land_acres_unirrigated is not None:
+        if (c.facts.land_acres_irrigated is not None or c.facts.land_acres_unirrigated is not None
+                or c.facts.build_location):
             self._complete_if_ready(c, "land_details")
+        f = c.facts
+        if f.household_income_month_inr is not None and f.max_member_income_month_inr is None \
+                and f.household_income_month_inr <= 15000:
+            # no member can earn more than the whole family: under the PMAY-G ₹15,000 line by arithmetic, not a guess
+            c.facts = f.merge(Facts(max_member_income_month_inr=f.household_income_month_inr))
         if self._status(c, "scheme_screening") == TaskStatus.DONE and set(changed_fields) & _SCREEN_FIELDS:
             for t in c.tasks:
                 if t.key == "scheme_screening":
                     t.status = TaskStatus.TODO
+        if c.scheme_choice and not any(r.scheme == c.scheme_choice and r.status != "LIKELY_EXCLUDED"
+                                       for r in screen_all(c.facts)):
+            c.scheme_choice = None
+            c.funding_choice = None
+            for task in c.tasks:
+                if task.key == "choose_scheme":
+                    task.status = TaskStatus.TODO
+        if "savings_inr" in changed_fields and facts.investable_inr is None and old.investable_inr is not None:
+            # The previous contribution can include outside funds. Ask again instead of assuming it still holds.
+            c.facts.investable_inr = None
+            c.facts_pending["_reconfirm_contribution"] = True
+        if facts.investable_inr is not None:
+            c.facts_pending.pop("_reconfirm_contribution", None)
+        if {"savings_inr", "investable_inr", "pincode"} & set(changed_fields):
+            # A changed budget needs a new quote. Never silently resize an approved loan.
+            if not loan_sanctioned(c.funding_choice):
+                choices = parse_choices(c.funding_choice)
+                choices.pop("shg_loan", None)
+                c.funding_choice = format_choices(choices) or None
         self._event(c.id, "FACTS_UPDATED", {"fields": changed_fields, "source": source})
         self._commit(c, v)
         return PlanChange(c.tasks)
@@ -208,7 +264,7 @@ class CaseService:
         done = {t.key for t in c.tasks if t.status == TaskStatus.DONE}
         expected = next((i for i in range(1, 6) if f"stage_{i}" not in done), None)
         prior = []
-        for other in self.repo.list_cases():
+        for other in self.visible_cases():
             for d in other.documents:
                 if d.doc_type == "stage_photo" and d.check and d.check.get("phash"):
                     prior.append({"case_id": other.id, "stage": d.stage, "phash": d.check["phash"]})
@@ -252,32 +308,55 @@ class CaseService:
             self._event(c.id, "DOCUMENT_ADDED", {"doc_type": "stage_photo", "stage": fields.stage})
             self._commit(c, v)
             return ch
-        c.documents = [d for d in c.documents if d.doc_type != fields.doc_type] + [fields]
+        # A newer Aadhaar / land record replaces the old one; stage photos are evidence and are never replaced.
+        c.documents = [d for d in c.documents if d.doc_type != fields.doc_type or d.doc_type == "stage_photo"] + [fields]
         self._event(c.id, "DOCUMENT_ADDED", {"doc_type": fields.doc_type, "confidence": fields.confidence})
         types = {d.doc_type for d in c.documents}
         change = PlanChange(c.tasks)
         if {"aadhaar", "land_record"} <= types:
             self._complete_if_ready(c, "collect_documents")
+        if "aadhaar" in types and types & (NAMED_DOCS - {"aadhaar"}):
             change = self._check_names(c)
         self._commit(c, v)
         return change
 
+    def name_problems(self, c: Case) -> list[dict]:
+        """Every document whose name does not match the Aadhaar, with what to fix. Empty when all agree."""
+        aad = next((d for d in c.documents if d.doc_type == "aadhaar"), None)
+        if aad is None:
+            return []
+        out = []
+        for d in c.documents:
+            if d.doc_type not in NAMED_DOCS or d.doc_type == "aadhaar":
+                continue
+            if d.doc_type == "land_record" and d.owner_status in ("deceased_relative", "other"):
+                out.append({"doc": d.doc_type, "kind": "owner", "aadhaar": aad.name, "other": d.name})
+                continue
+            m = name_match(aad.name, d.name)
+            if m.result != "MATCH":
+                out.append({"doc": d.doc_type, "kind": "name", "aadhaar": m.a, "other": m.b, "reason": m.reason})
+        return out
+
     def _check_names(self, c: Case) -> PlanChange:
-        aad = next(d for d in c.documents if d.doc_type == "aadhaar")
-        land = next(d for d in c.documents if d.doc_type == "land_record")
+        """Aadhaar is the reference: the land record, PAN and caste certificate must carry the same name."""
         now = self.clock()
-        if land.owner_status in ("deceased_relative", "other"):
+        problems = self.name_problems(c)
+        owner = next((p for p in problems if p["kind"] == "owner"), None)
+        if owner:
             ch = raise_blocker(c.tasks, "verify_names", make_blocker(
-                BlockerType.OWNER_NOT_APPLICANT, {"land_owner": land.name, "applicant": aad.name}), now)
+                BlockerType.OWNER_NOT_APPLICANT, {"land_owner": owner["other"], "applicant": owner["aadhaar"]}), now)
             self._apply_change(c, ch)
             return ch
-        m = name_match(aad.name, land.name)
-        if m.result == "MISMATCH" or (m.result == "UNSURE" and aad.name and land.name):
+        if problems:
+            first = problems[0]
             ch = raise_blocker(c.tasks, "verify_names", make_blocker(
-                BlockerType.DOCUMENT_MISMATCH, {"aadhaar": m.a, "land_record": m.b, "reason": m.reason}), now)
+                BlockerType.DOCUMENT_MISMATCH, {"aadhaar": first["aadhaar"], first["doc"]: first["other"],
+                                                "land_record": first["other"] if first["doc"] == "land_record" else None,
+                                                "docs": [p["doc"] for p in problems], "reason": first.get("reason")}), now)
             self._apply_change(c, ch)
             return ch
-        if m.result == "MATCH":
+        types = {d.doc_type for d in c.documents}
+        if {"aadhaar", "land_record"} <= types:
             ch = clear_blocker(c.tasks, BlockerType.DOCUMENT_MISMATCH, now)
             ch2 = clear_blocker(ch.tasks, BlockerType.OWNER_NOT_APPLICANT, now)
             merged = PlanChange(ch2.tasks, closed=ch.closed + ch2.closed, unpaused=ch.unpaused + ch2.unpaused,
@@ -288,12 +367,13 @@ class CaseService:
         return PlanChange(c.tasks)
 
     # ---------- agents' decisions ----------
-    def run_screening(self, case_id: str) -> list[ScreeningResult]:
+    def run_screening(self, case_id: str, final: bool = False) -> list[ScreeningResult]:
+        """final: the family has been shown the result; facts still unknown are left to the Gram Sabha's check."""
         c = self._load(case_id)
         v = c.version
         results = screen_all(c.facts)
         changed = False
-        if all(not r.unknown_fields for r in results):
+        if final or all(not r.unknown_fields for r in results):
             changed = self._complete_if_ready(c, "scheme_screening")
         self._event(c.id, "SCREENED", {r.scheme: r.status for r in results})
         self._commit(c, v, changed)
@@ -305,8 +385,10 @@ class CaseService:
     def choose_scheme(self, case_id: str, scheme: str) -> PlanChange:
         c = self._load(case_id)
         v = c.version
-        if scheme not in {r.scheme for r in screen_all(c.facts)}:
+        if scheme not in {r.scheme for r in screen_all(c.facts) if r.status != "LIKELY_EXCLUDED"}:
             raise ValueError(f"scheme {scheme} not available for this case")
+        if c.scheme_choice != scheme:
+            c.funding_choice = None  # other instalments: the money choices are made again
         c.scheme_choice = scheme
         self._complete_if_ready(c, "choose_scheme")
         self._event(c.id, "SCHEME_CHOSEN", {"scheme": scheme}, actor="family")
@@ -316,7 +398,10 @@ class CaseService:
     def plan_cost(self, case_id: str, house_type: str, floors: int = 1) -> CostEstimate:
         c = self._load(case_id)
         v = c.version
-        est = estimate(house_type, floors=floors)
+        est = estimate(house_type, floors=floors, factor=site_factor(c.facts.pincode, floors)) if house_type == "g_plus" \
+            else estimate(house_type, floors=floors)
+        if (c.house_type, c.floors) != (house_type, floors):
+            c.funding_choice = None  # a loan sized for another house no longer fits
         c.house_type, c.floors = house_type, floors
         self._complete_if_ready(c, "cost_plan")
         self._event(c.id, "COST_PLANNED", {"house_type": house_type, "floors": floors, "total_inr": est.total_inr})
@@ -324,46 +409,145 @@ class CaseService:
         return est
 
     def cost(self, case: Case) -> CostEstimate | None:
-        return estimate(case.house_type, floors=case.floors) if case.house_type else None
+        if not case.house_type:
+            return None
+        if case.house_type == "g_plus":  # the guided chat's estimate is priced for the site's PIN code
+            return estimate("g_plus", floors=case.floors, factor=site_factor(case.facts.pincode, case.floors))
+        return estimate(case.house_type, floors=case.floors)
+
+    def _cash_inputs(self, case: Case):
+        """Savings, stage costs and scheme instalments, or None. No scheme is assumed before the family picks one."""
+        est = self.cost(case)
+        own = case.facts.investable_inr if case.facts.investable_inr is not None else case.facts.savings_inr
+        if case.facts_pending.get("_reconfirm_contribution") or not est or own is None or not case.scheme_choice or not any(
+                r.scheme == case.scheme_choice and r.status != "LIKELY_EXCLUDED" for r in screen_all(case.facts)):
+            return None
+        return (own, [s.cost_inr for s in est.stages],
+                scheme_inflows(case.scheme_choice, delay_stage=case.delay_stage))
+
+    def base_cash(self, case: Case) -> CashPlan | None:
+        """The plan before any funding choice: where the family's own money runs out."""
+        inp = self._cash_inputs(case)
+        return simulate(*inp) if inp else None
 
     def cash(self, case: Case) -> CashPlan | None:
-        est = self.cost(case)
-        if not est or case.facts.savings_inr is None:
-            return None
-        scheme = case.scheme_choice or "PMAY-G"
-        return simulate(case.facts.savings_inr, [s.cost_inr for s in est.stages],
-                        scheme_inflows(scheme, delay_stage=case.delay_stage))
+        """The plan with the family's funding choices applied: this is the gap that is really left."""
+        inp = self._cash_inputs(case)
+        return plan_with(*inp, parse_choices(case.funding_choice),
+                         sanctioned=loan_sanctioned(case.funding_choice)) if inp else None
+
+    def _sync_funding_gap(self, c: Case) -> PlanChange:
+        """The FUNDING_GAP blocker sits on the stage where the money first runs out, and only while it does."""
+        plan, now = self.cash(c), self.clock()
+        current = next((t for t in c.tasks if t.status == TaskStatus.BLOCKED and t.blocker
+                        and t.blocker.type == BlockerType.FUNDING_GAP), None)
+        if plan is None or not plan.first_shortfall_stage:
+            if current is None:
+                return PlanChange(c.tasks)
+            ch = clear_blocker(c.tasks, BlockerType.FUNDING_GAP, now)
+            self._apply_change(c, ch)
+            return ch
+        target = f"stage_{plan.first_shortfall_stage}"
+        if self._status(c, target) in (TaskStatus.DONE, TaskStatus.BLOCKED) and not (current and current.key == target):
+            return PlanChange(c.tasks)  # preserve independent delays and completed construction
+        evidence = {"stage": plan.first_shortfall_stage, "shortfall_inr": plan.max_shortfall_inr,
+                    "max_gap_stage": plan.max_shortfall_stage}
+        if current is not None and current.key == target:
+            current.blocker.evidence = evidence  # same stage, new amount
+            return PlanChange(c.tasks)
+        if current is not None:
+            c.tasks = clear_blocker(c.tasks, BlockerType.FUNDING_GAP, now).tasks
+        ch = raise_blocker(c.tasks, target, make_blocker(BlockerType.FUNDING_GAP, evidence), now)
+        self._apply_change(c, ch)
+        return ch
 
     def plan_funding(self, case_id: str) -> CashPlan:
         c = self._load(case_id)
         v = c.version
+        if not c.scheme_choice and self.cost(c) and (c.facts.savings_inr is not None or c.facts.investable_inr is not None):
+            raise ValueError("choose a scheme first")
         plan = self.cash(c)
         if plan is None:
             raise ValueError("cost plan and savings needed first")
-        if plan.max_shortfall_stage and not c.funding_choice:
-            ch = raise_blocker(c.tasks, f"stage_{plan.max_shortfall_stage}", make_blocker(
-                BlockerType.FUNDING_GAP, {"stage": plan.max_shortfall_stage, "shortfall_inr": plan.max_shortfall_inr}),
-                self.clock())
-            self._apply_change(c, ch)
+        self._sync_funding_gap(c)
         self._complete_if_ready(c, "funding_plan")
         self._event(c.id, "FUNDING_PLANNED", {"max_shortfall_inr": plan.max_shortfall_inr,
-                                              "stage": plan.max_shortfall_stage})
+                                              "stage": plan.max_shortfall_stage,
+                                              "first_shortfall_stage": plan.first_shortfall_stage})
         self._commit(c, v)
         return plan
 
     def funding_options(self, case_id: str) -> list[dict]:
-        plan = self.cash(self._load(case_id))
-        return funding_options(plan) if plan else []
+        c = self._load(case_id)
+        inp, plan = self._cash_inputs(c), self.cash(c)
+        if not plan:
+            return []
+        return funding_options(plan, *inp, choices=parse_choices(c.funding_choice),
+                               income_month_inr=self.repay_income(c))
+
+    @staticmethod
+    def repay_income(c: Case) -> int | None:
+        """What a loan is repaid from: the whole family's monthly income, else the top earner's."""
+        income = c.facts.household_income_month_inr
+        return income if income is not None else c.facts.max_member_income_month_inr
+
+    def funding_state(self, c: Case) -> dict:
+        """Where the money stands: gap left in the plan, and whether a chosen SHG loan is only planned or sanctioned."""
+        plan = self.cash(c)
+        choices = parse_choices(c.funding_choice)
+        loan = choices.get("shg_loan", 0)
+        return {"gap_inr": plan.max_shortfall_inr if plan else None, "loan_inr": loan,
+                "loan_sanctioned": bool(loan) and loan_sanctioned(c.funding_choice),
+                "arranged": money_arranged(plan, c.funding_choice)}
+
+    def sanction_loan(self, case_id: str, by: str = "shg", *, expected_version: int | None = None) -> PlanChange:
+        """The SHG / bank confirms the loan the family chose (simulated). Only then is the money arranged."""
+        c = self._load(case_id)
+        v = c.version
+        choices = parse_choices(c.funding_choice)
+        plan = self.cash(c)
+        if expected_version is not None and (v != expected_version or v not in self.done_versions(c.id, SHARE)):
+            raise ValueError("The case changed. Request fresh consent.")
+        if not plan or plan.max_shortfall_inr:
+            raise ValueError("review the revised funding plan before sanction")
+        if not choices.get("shg_loan") or loan_sanctioned(c.funding_choice):
+            raise ValueError("no SHG loan waiting for sanction")
+        c.funding_choice = format_choices(choices, sanctioned=True)
+        self._event(c.id, "LOAN_SANCTIONED", {"loan_inr": choices["shg_loan"], "by": by, "simulated": True}, actor=by)
+        self._commit(c, v)
+        return PlanChange(c.tasks)
 
     def choose_funding(self, case_id: str, option_key: str) -> PlanChange:
+        """Add a money choice, re-run the plan with it, and keep the blocker unless no gap is left."""
         if option_key not in FUNDING_KEYS:
             raise ValueError(f"unknown funding option {option_key!r}")
         c = self._load(case_id)
         v = c.version
-        c.funding_choice = option_key
-        ch = clear_blocker(c.tasks, BlockerType.FUNDING_GAP, self.clock())
-        self._apply_change(c, ch)
-        self._event(c.id, "FUNDING_CHOSEN", {"option": option_key}, actor="family")
+        inp = self._cash_inputs(c)
+        if inp is None:
+            raise ValueError("cost plan, savings and scheme needed first")
+        choices = parse_choices(c.funding_choice)
+        before = plan_with(*inp, choices)
+        if not before.max_shortfall_inr or option_key in choices:
+            raise ValueError("funding option is no longer available")
+        if option_key == "shg_loan":
+            choices["shg_loan"] = loan_needed(*inp, choices)
+        else:
+            choices.setdefault(option_key, 0)
+        c.funding_choice = format_choices(choices, sanctioned=loan_sanctioned(c.funding_choice))
+        after = plan_with(*inp, choices)
+        ch = self._sync_funding_gap(c)
+        if after.max_shortfall_inr == 0 and "shg_loan" in choices:
+            diff = (f"Pehle: kami {format_inr(before.max_shortfall_inr)} → plan mein kami nahi, lekin SHG loan "
+                    f"{format_inr(choices['shg_loan'])} abhi sirf chuna gaya hai; SHG ki manzoori baaki.")
+        elif after.max_shortfall_inr == 0:
+            diff = f"Pehle: sabse badi kami {format_inr(before.max_shortfall_inr)} → Ab: koi kami nahi (assumption)."
+        else:
+            diff = (f"Pehle: kami {format_inr(before.max_shortfall_inr)} → Ab bhi kami {format_inr(after.max_shortfall_inr)}; "
+                    f"stage {after.first_shortfall_stage} par paise khatam honge. Ek aur raasta chunna hoga.")
+        ch.diff_hi = diff
+        self._event(c.id, "FUNDING_CHOSEN", {"option": option_key, "remaining_gap_inr": after.max_shortfall_inr,
+                                             "loan_inr": choices.get("shg_loan")}, actor="family")
         self._commit(c, v)
         return ch
 
@@ -392,7 +576,8 @@ class CaseService:
         self._guard(c, action)
         executed = self.repo.executed(case_id)
         receipt = appr.execute(c, self.repo.approvals(case_id), executed, action, self.clock())
-        if not self.repo.mark_executed(case_id, action, receipt.case_version):
+        first_time = not any(a == action for a, _ in executed)
+        if not self.repo.mark_executed(case_id, action, receipt.case_version) and (first_time or action not in REPEATABLE):
             raise appr.AlreadyExecuted(action, receipt.case_version)  # another request won the race
         self._event(case_id, "ACTION_SIMULATED", {"action": action, "reference": receipt.reference,
                                                   "version": receipt.case_version, "label": receipt.label})
@@ -423,6 +608,7 @@ class CaseService:
         c = self._load(case_id)
         v = c.version
         now = self.clock()
+        before_tasks, before_delay = deepcopy(c.tasks), c.delay_stage
         if kind == "name_mismatch":
             ch = raise_blocker(c.tasks, "verify_names", make_blocker(BlockerType.DOCUMENT_MISMATCH, {"demo": True}), now)
         elif kind == "office_unavailable":
@@ -436,9 +622,11 @@ class CaseService:
                 stage = 3
             c.delay_stage = stage
             ch = raise_blocker(c.tasks, f"stage_{stage}", make_blocker(BlockerType.PAYMENT_DELAY, {"stage": stage}), now)
-        self._event(c.id, "FAULT_INJECTED", {"kind": kind}, actor="demo")
         self._apply_change(c, ch)
-        self._commit(c, v)
+        # The same blocker again changes nothing: no new version, so the family's current "Haan" stays valid.
+        changed = c.tasks != before_tasks or c.delay_stage != before_delay
+        self._event(c.id, "FAULT_INJECTED", {"kind": kind, "changed": changed}, actor="demo")
+        self._commit(c, v, changed)
         return ch
 
     def time_skip(self, case_id: str, days: int) -> list[Followup]:
@@ -481,6 +669,7 @@ class CaseService:
         old = self.repo.get_case(case_id)
         self.repo.delete_case(case_id)
         c = new_case(case_id, old.channel if old else "web", old.phone_hash if old else None)
+        c.demo_space = self.space.get()
         c.tasks = initial_plan()
         self.repo.save_case(c, 0)
         self._event(c.id, "CASE_OPENED", {"reset": True}, actor="demo")
@@ -489,14 +678,14 @@ class CaseService:
     # ---------- views ----------
     def passport(self, case_id: str) -> Passport:
         c = self._load(case_id)
-        return build_passport(c, screen_all(c.facts), self.cash(c), self.repo.events(case_id, 10))
+        return build_passport(c, screen_all(c.facts), self.cash(c), self.repo.events(case_id, 30))
 
     def pack(self, case_id: str) -> ReadinessPack:
         c = self._load(case_id)
         return build_pack(c, screen_all(c.facts), self.cost(c), self.cash(c))
 
     def impact(self) -> dict:
-        cases = self.repo.list_cases()
+        cases = self.visible_cases()
         blockers = actions = followups = approvals = 0
         blocked_days = []
         for c in cases:

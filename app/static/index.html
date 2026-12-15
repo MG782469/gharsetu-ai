@@ -8,7 +8,7 @@
 <meta name="description" content="Agentic AI caseworker on WhatsApp that walks a rural family from land they own to a pucca home: scheme screening, documents, cost, money plan, approvals and follow-ups, in Hindi, by text or voice.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Noto+Sans+Devanagari:wght@400;600&display=swap">
-<link rel="stylesheet" href="/static/gs.css?v=2">
+<link rel="stylesheet" href="/static/gs.css?v=3">
 <style>
 /* hero */
 .hero{position:relative;overflow:hidden;padding:56px 0 72px;background:
@@ -16,7 +16,7 @@
   radial-gradient(620px 420px at 4% 100%,rgba(14,102,85,.12) 0,transparent 70%)}
 .hero .wrap{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center}
 .tag{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 12px 6px 6px;font-size:13.5px;color:var(--ink-2);box-shadow:var(--sh-1)}
-.tag b{background:var(--maroon-700);color:#fff;border-radius:999px;padding:2px 9px;font-size:12px;letter-spacing:.04em}
+.tag b{white-space:nowrap;background:var(--maroon-700);color:#fff;border-radius:999px;padding:2px 9px;font-size:12px;letter-spacing:.04em}
 .hero h1{font-size:clamp(36px,5.4vw,62px);line-height:1.04;letter-spacing:-.03em;margin:18px 0 16px;color:var(--maroon-900)}
 .hero h1 em{font-style:normal;background:linear-gradient(90deg,var(--saffron-500),var(--maroon-500));-webkit-background-clip:text;background-clip:text;color:transparent}
 .hero .lead{font-size:clamp(17px,1.6vw,19.5px);color:var(--ink-2);max-width:600px;margin:0 0 28px}
@@ -131,7 +131,7 @@ section.s{padding:64px 0}
   <div class="mock" aria-hidden="true">
     <div class="ph">
       <div class="hd"><svg><use href="/static/icons.svg#logo"/></svg><div><b>GharSetu AI <svg style="width:15px;height:15px"><use href="/static/icons.svg#verified"/></svg></b><small>Business account · online</small></div></div>
-      <div class="bar2">Phone of <b>Ramesh Lal · parivaar</b><i>Switch phone ▾</i></div>
+      <div class="bar2">Phone of <b>Family · your phone</b><i>Switch phone ▾</i></div>
       <div class="th">
         <div class="b bo"><div class="voice"><span class="pl"><svg><use href="/static/icons.svg#play"/></svg></span><span class="wave"></span>0:06</div><small>10:41 ✓✓</small></div>
         <div class="b bi">Maine suna: <b>₹40,000 bachat</b>, <b>2 acre</b> sinchit zameen. Sahi hai?<div class="btns2"><span>Haan, sahi</span><span>Badlein</span></div></div>
@@ -156,7 +156,7 @@ section.s{padding:64px 0}
 </div></section>
 
 <section class="s roles"><div class="wrap">
-  <div class="sh"><span class="eyebrow">Ek case, saat phone</span><h2>Har kisi ko sirf apna hissa</h2><p>Ek hi GharSetu number. Panchayat ko bachat nahi dikhti, bank ko family ki Haan se pehle kuch nahi, district ko sirf ginti. Yeh server tay karta hai.</p></div>
+  <div class="sh"><span class="eyebrow">Ek case, saat phone</span><h2>Har kisi ko sirf apna hissa</h2><p>Ek hi GharSetu number. Panchayat ko bachat nahi dikhti, bank ko family ki Haan se pehle sirf ek request number, district ko sirf ginti. Yeh server tay karta hai.</p></div>
   <div class="rgrid" id="rgrid"></div>
   <p class="rnote">Kisi bhi phone par click karein. Login ka ek baar ka code demo mein screen par hi dikhta hai.</p>
 </div></section>
@@ -206,25 +206,34 @@ section.s{padding:64px 0}
 </div></footer>
 
 <div class="tour" id="tour" role="dialog" aria-modal="true" aria-labelledby="tt"><div class="tbox"><h3 id="tt"></h3><p id="tp"></p>
-  <div class="tnav"><span class="dots" id="td"></span><span class="sp"></span><button class="btn btn-quiet btn-sm" id="tskip" type="button">Band karein</button><button class="btn btn-primary btn-sm" id="tnext" type="button">Aage</button></div></div></div>
+  <div class="tnav"><span class="dots" id="td"></span><span class="sp"></span><button class="btn btn-quiet btn-sm" id="tskip" type="button">Band karein</button><button class="btn btn-quiet btn-sm" id="tprev" type="button">← Peeche</button><button class="btn btn-primary btn-sm" id="tnext" type="button">Aage</button></div></div></div>
 <script>
 (function(){
   const S=[
     ['1 · Family WhatsApp par baat karti hai','Ramesh ji (2 acre, ₹40,000 bachat, kachcha ghar) Hindi mein likhte ya bolte hain. GharSetu har sankhya padh kar poochhta hai: "Maine ₹40,000 likha, sahi hai?"'],
     ['2 · Yojana jaanch niyam se','PMAY-G aur Abua Awas ke official niyam code mein. Jawab sirf "sambhavit match". Aakhri faisla Gram Sabha / official verification ka. Source link saath mein.'],
     ['3 · Rukawat aaye to naya plan','Aadhaar par "Ramesh Lal", khatiyan par "Ramesh Kumar". Agent naam-sudhaar ka kaam Panchayat ke phone par bhejta hai. Panchayat ko sirf naam dikhta hai, bachat ya phone nahi.'],
-    ['4 · Paise ka plan','₹1,55,000 ka ghar, 5 stage. Stage 3 par ₹35,000 kam padenge. 3 raaste: kaam aage, SHG loan, apni mazdoori.'],
+    ['4 · Paise ka plan','₹1,55,000 ka ghar, 5 stage. Paise stage 2 par khatam ho jaate hain; sabse badi kami ₹35,000 (stage 3). Har raaste (apni mazdoori, SHG loan, kaam rok kar jodna) ke baad kitni kami bachegi, yeh hisaab dikhta hai. Kami poori ho, tabhi rukawat hatti hai.'],
     ['5 · Haan ke baad hi kaam','Bank summary maange to family ke phone par Haan / Nahi aata hai. Haan ke baad hi bank ko signed QR passport milta hai. Ab khud try karein!']];
-  let i=0,timer=null;const T=document.getElementById('tour');
+  let i=0;const T=document.getElementById('tour');
   function show(){document.getElementById('tt').textContent=S[i][0];document.getElementById('tp').textContent=S[i][1];
     document.getElementById('td').innerHTML=S.map((_,k)=>'<i class="'+(k===i?'on':'')+'"></i>').join('');
-    document.getElementById('tnext').textContent=i===S.length-1?'Chat kholein →':'Aage';}
-  function close(){T.classList.remove('on');clearInterval(timer);document.getElementById('tourBtn').focus();}
-  document.getElementById('tourBtn').onclick=()=>{i=0;show();T.classList.add('on');document.getElementById('tnext').focus();
-    clearInterval(timer);timer=setInterval(()=>{if(!T.classList.contains('on')||i===S.length-1){clearInterval(timer);return;}i++;show();},12000);};
+    document.getElementById('tnext').textContent=i===S.length-1?'Chat kholein →':'Aage';
+    document.getElementById('tprev').disabled=i===0;}
+  /* no auto-advance: each person reads at their own pace (Aage / Peeche) */
+  function close(){T.classList.remove('on');document.getElementById('tourBtn').focus();}
+  document.getElementById('tourBtn').onclick=()=>{i=0;show();T.classList.add('on');document.getElementById('tnext').focus();};
   document.getElementById('tskip').onclick=close;
+  document.getElementById('tprev').onclick=()=>{if(i>0){i--;show();}};
   T.addEventListener('click',(e)=>{if(e.target===T)close();});
-  document.addEventListener('keydown',(e)=>{if(e.key==='Escape'&&T.classList.contains('on'))close();});
+  document.addEventListener('keydown',(e)=>{
+    if(!T.classList.contains('on'))return;
+    if(e.key==='Escape')close();
+    if(e.key==='Tab'){  // keep the keyboard inside the tour while it is open
+      const f=[...T.querySelectorAll('button:not([disabled])')];const a=f.indexOf(document.activeElement);
+      e.preventDefault();f[(a+(e.shiftKey?-1:1)+f.length)%f.length].focus();}
+    if(e.key==='ArrowRight'&&i<S.length-1){i++;show();}
+    if(e.key==='ArrowLeft')document.getElementById('tprev').click();});
   document.getElementById('tnext').onclick=()=>{if(i===S.length-1){location.href='/chat';return;}i++;show();};
 
   const esc=(s)=>String(s??'').replace(/[&<>"']/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -235,11 +244,11 @@ section.s{padding:64px 0}
   }).catch(()=>{});
 
   document.getElementById('resetAll').addEventListener('click',async()=>{
-    if(!confirm('Demo reset: saare cases hamesha ke liye mit jayenge, aur Ramesh aur Sunita ke taaze demo cases ban jayenge. Synthetic data hai. Aage badhein?'))return;
-    const r=await fetch('/api/demo/reset-all',{method:'POST'});const j=await r.json().catch(()=>({}));
+    if(!confirm('Demo reset: Ramesh aur Sunita ke demo cases shuru se banenge, aur is browser ka chat mit jayega. Doosre logon ke chat nahi mitenge. Aage badhein?'))return;
+    const r=await fetch('/api/demo/reset-all',{method:'POST',headers:Object.assign({}, localStorage.getItem('gs_wtoken') ? { 'X-Worker-Token': localStorage.getItem('gs_wtoken') } : {}, localStorage.getItem('gs_sid') ? { 'X-Session-Id': localStorage.getItem('gs_sid') } : {})});const j=await r.json().catch(()=>({}));
     if(!r.ok){alert(j.detail||'Reset nahi hua');return;}
     ['gs_sel','gs_story','gs_phone','gs_sid','gs_hist','gs_queue'].forEach((k)=>localStorage.removeItem(k));
-    alert(`Reset ho gaya: ${j.erased} case mitaye, Ramesh aur Sunita wapas.`);
+    alert("Reset ho gaya: Ramesh aur Sunita shuru se, is browser ka chat naya.");
   });
 })();
 </script>

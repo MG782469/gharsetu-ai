@@ -11,7 +11,7 @@ import psycopg
 
 from app.domain.followups import Followup
 from app.domain.models import Approval, Case, Event
-from app.storage.repo import (VersionConflict, approval_from, case_from_row, dumps, event_from, followup_from,
+from app.storage.repo import (ReplyStore, VersionConflict, approval_from, case_from_row, dumps, event_from, followup_from,
                               case_to_row, keyword_rank)
 
 SCHEMA = (Path(__file__).parent / "schema_pg.sql").read_text(encoding="utf-8")
@@ -21,7 +21,9 @@ def _vec(v: list[float]) -> str:
     return "[" + ",".join(f"{x:.6f}" for x in v) + "]"
 
 
-class PgRepository:
+class PgRepository(ReplyStore):
+    placeholder = "%s"
+
     def __init__(self, url: str, schema: str = "public"):
         self._schema = schema
         self._conn = psycopg.connect(url, autocommit=True, prepare_threshold=None)
@@ -126,8 +128,11 @@ class PgRepository:
     def all_due_followups(self, now: datetime):
         return [followup_from(r[0]) for r in self._q("select data from followups where not sent and due_at<=%s order by id", (now,))]
 
-    def list_cases(self):
-        rows = self._q("select id, channel, phone_hash, version, data from cases order by updated_at desc, id")
+    def list_cases(self, space=None):
+        sql = "select id, channel, phone_hash, version, data from cases"
+        if space is not None:
+            sql += f" where coalesce(data->>'demo_space', '')={self.placeholder}"
+        rows = self._q(sql + " order by updated_at desc, id", (space,) if space is not None else ())
         return [case_from_row(*r) for r in rows]
 
     def seen_message(self, msg_id):
@@ -156,5 +161,5 @@ class PgRepository:
     def delete_case(self, case_id):
         with self._lock, self._conn.transaction(), self._conn.cursor() as cur:
             cur.execute("delete from cases where id=%s", (case_id,))
-            for t in ("events", "approvals", "executed", "followups", "credentials"):
+            for t in ("events", "approvals", "executed", "followups", "credentials", "web_replies"):
                 cur.execute(f"delete from {t} where case_id=%s", (case_id,))

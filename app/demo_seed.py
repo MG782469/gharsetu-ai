@@ -19,6 +19,8 @@ SUNITA = Facts(applicant_name="Sunita Devi", land_acres_irrigated=0.0, land_acre
 
 
 def _fresh(svc, key: str) -> str:
+    if svc.space.get():
+        key = svc.space.get() + ":" + key
     c = svc.get_or_create("demo", key)
     if c.facts.applicant_name or c.documents:
         c = svc.reset_demo(c.id)
@@ -41,8 +43,8 @@ def seed(svc) -> list[str]:
     svc.update_facts(s, replace(SUNITA), "seed")
     svc.run_screening(s)
     svc.add_document(s, DocFields("aadhaar", name="Sunita Devi", confidence=0.95), "/samples/aadhaar_sunita.png")
-    svc.add_document(s, DocFields("land_record", name="Late Bhola Mahto", khata_no="112", plot_no="457",
-                                  village="Sundarpur", owner_status="deceased_relative", confidence=0.9),
+    svc.add_document(s, DocFields("land_record", name="Late Bhola Mahto", khata_no="87", plot_no="233",
+                                  area="1.50 acre", village="Sundarpur", owner_status="deceased_relative", confidence=0.9),
                      "/samples/land_record_sunita.png")
     return [r, s]
 
