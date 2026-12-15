@@ -1,6 +1,6 @@
 # GharSetu AI walkthrough and demo script
 
-This update is based on cbaa65a. Use synthetic data. The Render URL can still point to an older build.
+This update follows the deployed 2f98eca build. Use synthetic data. The Render URL can still point to an older build.
 
 ## Run locally in PowerShell
 
@@ -29,11 +29,11 @@ Keep the simulation notice visible. When live vision is unavailable, identify th
 | 95–120 s | Start the estimate. Enter Sundarpur, Ranchi, then 834006 and 1 floor. Show ₹1,55,000 estimated cost. | Is andaaze mein doosre stage par hi pachchees hazaar kam padte hain. Sabse badi kami teesre stage par paintees hazaar ki hai. |
 | 120–145 s | Family labour, then SHG request | Apni mazdoori ke baad bhi athaarah hazaar paanch sau ki kami hai. Unnees hazaar ka loan chuna gaya hai. Abhi manzoori baaki hai, isliye taiyaari assi pratishat hai. |
 | 145–170 s | Match the R- number on the bank phone. Request summary, approve sharing on Family, switch back for simulated sanction. | Bank ko pehle sirf request number dikhta hai. Family ki Haan par summary khulti hai. Loan manzoori demo mein simulate ki gayi hai. |
-| 170–195 s | Family, My status, separate application approval, receipt. Select the web case on the dashboard and verify the signed QR. | Ab plan mein kami nahi hai. Family alag se aavedan ki Haan deti hai. Yeh simulated receipt aur signed passport hai. Kisi asli bank ya portal ko kuch nahi bheja gaya. |
+| 170–195 s | Family, My status, Request review, then Answer checks. Only complete screening permits a separate simulated application. Select the web case on the dashboard and verify the signed QR. | Ab plan mein kami nahi hai. Paatrata ki jaanch abhi baaki hai. Yeh sirf jaanch ki receipt hai. Aavedan abhi nahi hua. Kisi asli bank ya portal ko kuch nahi bheja gaya. |
 
 ## What the numbers mean
 
-The model rounds the illustrative loan up to a ₹1,000 increment. With a six-month term and assumed flat annual interest of 12%, the monthly payment is about ₹3,357. Comparing this to 40% of stated income only flags a possible burden. Actual expenses and repayment capacity remain unknown. The checklist does not establish eligibility, land title, disbursement or government approval.
+The model rounds the illustrative loan up to a ₹1,000 increment. With a six-month term and assumed flat annual interest of 12%, the monthly payment is about ₹3,357. Comparing this to 40% of stated income only flags a possible burden. Try "expenses 6000" before sharing to compare the six-month plan with an illustrative twelve-month term after costs. These are estimates, not lender offers. The checklist does not establish eligibility, land title, disbursement or government approval.
 
 ## Operational checks
 

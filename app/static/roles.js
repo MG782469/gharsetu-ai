@@ -106,7 +106,7 @@
     const role = current;
     if (role === 'family' || busy || (!force && document.hidden)) return;
     try {
-      const x = await api('/api/role/inbox', {}, role);
+      const x = await api('/api/role/inbox?lang=' + (localStorage.getItem('gs_lang') === 'hi' ? 'hi' : 'en'), {}, role);
       if (role !== current) return;
       const sig = JSON.stringify(x.cards);
       if (!force && sig === lastSig) return;
@@ -208,7 +208,7 @@
     { role: 'family', t: 'Learn how to apply, ask questions', d: 'Once the names match, GharSetu explains the application steps for your scheme and answers your doubts from the official texts.' },
     { role: 'family', t: 'Get the house cost', d: 'Give the exact place, PIN code and number of floors: GharSetu gives an approximate cost with the reasons, and compares it with your money.' },
     { role: 'bank', t: 'Review the funding gap', d: 'For an SHG loan, match the request number in chat. Ask for the summary, approve sharing on the family phone and return here for simulated sanction.' },
-    { role: 'family', t: 'Review and submit', d: 'Tap My status. When checks and funding are complete, approve the simulated application and keep your receipt.' },
+    { role: 'family', t: 'Review eligibility', d: 'Tap My status. Missing checks allow a review request only. After checks and funding are complete you can approve a simulated application.' },
   ];
   const story = () => { try { return JSON.parse(localStorage.getItem('gs_story')) || {}; } catch (e) { return {}; } };
   window.addEventListener('gs-new-case', renderStory);

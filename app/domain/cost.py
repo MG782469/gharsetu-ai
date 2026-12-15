@@ -34,6 +34,8 @@ DEFAULT_REGION = (1.10, "outside the demo's base region: 10% above the rural Jha
 
 def region_factor(pincode: str | None) -> tuple[float, str]:
     pin = (pincode or "").strip()
+    if len(pin) != 6 or not pin.isascii() or not pin.isdigit() or pin.startswith("0"):
+        return 1.0, "PIN unavailable. Provisional base rate only, no location surcharge"
     for prefix, factor, why in REGION_FACTORS:
         if pin.startswith(prefix):
             return factor, why

@@ -119,7 +119,8 @@ def answer_for(asked: str | None, text: str | None) -> dict:
         return {"pincode": m.group(1)} if m else {}
     if asked == "desired_floors":
         if re.search(r"\b(g\s*\+\s*(\d))\b", t):
-            return {"desired_floors": int(re.search(r"g\s*\+\s*(\d)", t).group(1)) + 1}
+            floors = int(re.search(r"g\s*\+\s*(\d)", t).group(1)) + 1
+            return {"desired_floors": floors} if floors <= 5 else {}
         if "ground" in t and not re.search(r"\d", t):
             return {"desired_floors": 1}
         n = _small_number(t)
@@ -212,3 +213,37 @@ def understand(text: str):
         intent = Intent.CHOOSE_SCHEME
     return Understanding(intent=intent, facts=facts, scheme=scheme, house_type=house_type, floors=floors,
                          amounts={}, language="hi", confidence=0.5, fallback=True)
+
+
+def labelled_intake(text: str | None) -> dict:
+    """Extract explicit labels independently so the first number cannot fill every field."""
+    raw = (text or "").strip()
+    if not raw or len(raw) > 2000 or "?" in raw or re.search(r"\b(annual|annually|yearly|per year|per day|weekly)\b", raw, re.I):
+        return {}
+    result = {}
+    labels = {
+        "household_income_month_inr": r"(?:family |household |monthly )?(?:earns?|income|salary|kamai|aamdani)",
+        "savings_inr": r"(?:saved|savings|bachat)",
+        "investable_inr": r"(?:can invest|investable|laga sakte hain)",
+        "monthly_expenses_inr": r"(?:monthly expenses|expenses|mahine ka kharcha)",
+    }
+    number = r"(?:₹|rs\.?|inr)?\s*(\d[\d,]*)(?!\d|\.\d|,\d)(?!\s*(?:lakh|lac|k\b|thousand|hazar|crore))"
+    for field, label in labels.items():
+        m = re.search(r"\b" + label + r"\b\s*(?:(?:of|is|are|:|=)\s*)?" + number, raw, re.I)
+        if not m and field == "savings_inr":
+            m = re.search(number + r"\s+in savings\b", raw, re.I)
+        if m:
+            digits = m[1].replace(",", "")
+            if len(digits) > 9:
+                continue
+            value = int(digits)
+            if value <= 10**8:
+                result[field] = value
+    place = re.search(r"\b(?:from|build in|location is|location:|change location to)\s+([^.!?\n]{2,120})", raw, re.I)
+    if not place and re.fullmatch(r"[^0-9?!₹]{2,60},\s*[^0-9?!₹]{2,40},\s*[^0-9?!₹]{2,25}", raw) and _state_in(raw.lower()):
+        result.update(answer_for("build_location", raw))
+    if place:
+        parts = answer_for("build_location", place[1])
+        if parts.get("state") or "," in place[1]:
+            result.update(parts)
+    return result

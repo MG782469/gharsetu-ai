@@ -31,7 +31,7 @@ Ramesh (2 acres irrigated, ₹40,000 savings, kachcha house, Ranchi) messages Gh
 2. **Screens schemes with code, not the AI**: PMAY-G (PIB 3 Dec 2024 criteria) and Jharkhand Abua Awas Yojana. The result is *potential match / unverified / likely excluded*, never "eligible", and comes with its source link and *"Gram Sabha / official verification final hai."*
 3. **Reads documents** (Gemini vision): Aadhaar says "Ramesh Lal", the khatiyan says "Ramesh Kumar". That becomes a **blocker**. The agent creates a corrective task for the Panchayat, pauses only the work that depends on it, and keeps the rest moving. When the corrected record arrives, it re-plans by itself.
 4. **Costs the house and plans the money stage by stage**: two rooms ₹1,55,000 vs three floors ₹15,00,000 (indicative). The money **runs out at stage 2**, and the **largest gap is ₹35,000 at stage 3**. It offers three ways forward (own labour, an SHG loan sized to the gap with its EMI checked against the family's stated income, or pausing to save), each labelled as an assumption, and re-runs the plan with the family's choice: the blocker clears only when no projected gap is left (own labour alone still leaves ₹18,500, so it asks for a second step). Simulated submission also requires any selected loan to be sanctioned and the family to approve the current version. No scheme is assumed before the family picks one, and the readiness pack lists only repayment sources the family itself gave.
-5. **Asks before acting.** The application is submitted only on the family's **version-bound "Haan"**. If the case changes, the old approval is void. The receipt is marked SIMULATED.
+5. **Asks before acting.** With incomplete scheme checks the family can request a simulated review only. Choose **Answer checks** to complete the missing fields. After screening and funding, the simulated application requires the family's **version-bound "Haan"**. If the case changes, the old approval is void. The receipt is marked SIMULATED.
 6. **Follows up over time**: stage photos, instalment checks, office visits. "Kisht nahi aayi" re-plans the money; a stalled stage raises a blocker.
    **Checks every stage photo** before the stage counts: a photo already used in any case (perceptual hash), GPS far from the first stage's spot, a date more than 45 days old, or the wrong stage goes to a JanAI Café worker, never to an accusation. A photo without GPS or time (WhatsApp strips it) is accepted and marked "thin evidence"; the Awaas app's geo-tagged photo stays the official proof. (Why: CAG found PMAY-G stage photos geo-tagged 51–915 km from the house in Bihar.)
 7. **Shares a version-specific readiness summary** with a bank or SHG: *"Readiness summary — not a loan approval."*
@@ -79,7 +79,7 @@ Ramesh (2 acres irrigated, ₹40,000 savings, kachcha house, Ranchi) messages Gh
 
 | Check | Result (synthetic, in-sample) |
 |---|---|
-| Unit + integration tests | `py -m pytest -q` → **352 passed**, 1 skipped (Postgres test runs when `TEST_DATABASE_URL` is set) |
+| Unit + integration tests | `py -m pytest -q` → **366 passed**, 1 skipped (Postgres test runs when `TEST_DATABASE_URL` is set) |
 | Scheme rules benchmark | **48/48** scenarios (every PMAY-G exclusion, deprivation, boundaries, unknown fields, AAY, non-JH, state written as "Jharkhand" / "झारखंड" / missing) |
 | Name match | 34/40 exact; **0 real mismatches passed as a match** (near names go to a person) |
 | Fault injection | **30/30** (10 × 3 kinds at seeded random points); **0** actions executed without a current approval |

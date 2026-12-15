@@ -33,7 +33,7 @@ def test_no_application_while_loan_is_pending(tmp_path):
     assert not svc.repo.executed(cid)
     svc.sanction_loan(cid)
     d = c.get(f"/api/cases/{cid}").json()
-    assert d["can_apply"] and d["money"]["arranged"] and d["passport"]["readiness_pct"] == 100
+    assert not d["can_apply"] and d["money"]["arranged"] and d["passport"]["readiness_pct"] == 100
     assert "baaki" not in d["cash"]["assumptions"][-1]
     assert "Manzoor" in svc.pack(cid).cash["loan_state"]
 
@@ -155,3 +155,32 @@ def test_ineligible_selection_cannot_keep_old_inflows(tmp_path):
     assert svc.cash(svc.repo.get_case(cid)) is None
     with pytest.raises(ValueError):
         svc.choose_scheme(cid, "PMAY-G")
+
+
+@pytest.mark.parametrize("pin", [None, "", "-", "834", "000000", "badpin", "834006"])
+def test_no_false_location_markup(pin):
+    from app.domain.cost import site_factor, estimate
+    assert estimate("g_plus", floors=1, factor=site_factor(pin, 1)).total_inr == 155000
+
+
+def test_pending_gap_preserves_labour_and_excludes_unsanctioned_funds():
+    from app.domain.cashflow import plan_with, scheme_inflows
+    from app.domain.cost import estimate
+    costs = [s.cost_inr for s in estimate("g_plus", floors=1).stages]
+    args = (40000, costs, scheme_inflows("PMAY-G"), {"own_labour": 0, "shg_loan": 19000})
+    p = plan_with(*args)
+    assert (p.pending_gap_inr, p.max_shortfall_inr, p.loan_emi_inr) == (18500, 0, 3357)
+    assert plan_with(*args, sanctioned=True).pending_gap_inr is None
+
+
+def test_english_bank_card_and_server_gate(tmp_path):
+    svc, cid, client = pending(tmp_path)
+    card = next(k for k in client.get("/api/role/inbox?lang=en", headers=login(client, "bank")).json()["cards"]
+                if k["case_id"] == cid)
+    assert card["status"]["label"] == "Waiting for consent"
+    assert card["actions"][0]["label"] == "Request readiness summary"
+    assert len(card["rows"]) == 1
+    svc.sanction_loan(cid)
+    for fn in (lambda: svc.approve(cid, APPLY, "family"), lambda: svc.execute(cid, APPLY)):
+        with pytest.raises(NotReady):
+            fn()
