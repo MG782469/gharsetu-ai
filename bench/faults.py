@@ -32,6 +32,7 @@ def journey(svc, cid):
         lambda: svc.plan_cost(cid, "2_room_basic"),
         lambda: svc.plan_funding(cid),
         lambda: svc.choose_funding(cid, "shg_loan"),
+        lambda: svc.sanction_loan(cid),
     ]
 
 
@@ -79,7 +80,7 @@ def run(seed: int = 7) -> dict:
         i = 0
         for kind in KIND:
             for _ in range(10):
-                rows.append(one(tmp, i, kind, rng.randint(2, 7)))
+                rows.append(one(tmp, i, kind, rng.randint(2, 8)))
                 i += 1
     ok = [r for r in rows if r["blocker_created"] and r["dependents_paused"] and r["recovered"]
           and not r["executed_without_current_approval"] and r["stale_approval_refused"] is not False]

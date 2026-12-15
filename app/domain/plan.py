@@ -49,7 +49,7 @@ BLOCKER_TEMPLATES: dict[BlockerType, dict] = {
         "owner": "family", "title_hi": "Paise ka plan dobara banana"},
     BlockerType.FUNDING_GAP: {
         "reason_hi": "Kisi stage par paise kam pad rahe hain.",
-        "fix_hi": "Funding ka ek option chunein (kaam aage karna, SHG loan, apni mazdoori).",
+        "fix_hi": "Bachat, SHG loan ya apni mazdoori ka asar dekhein. Sirf kaam rokne se paise nahi badhte.",
         "owner": "family", "title_hi": "Funding option chunna"},
     BlockerType.STAGE_STALLED: {
         "reason_hi": "Is stage ki photo/update der se nahi aayi.",

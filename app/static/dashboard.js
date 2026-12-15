@@ -52,12 +52,18 @@
     const { cases: all } = await api('/api/cases');
     const cases = all.filter((c) => c.consent).concat(all.filter((c) => !c.consent));  // consented cases first
     $('count').textContent = cases.length;
+    if (selected && !cases.some(c => c.id === selected)) {
+      selected = null; assisted = false; lastSig = ''; lastVersion = null;
+      $('main').replaceChildren();
+    }
     if (!selected && cases.length) selected = cases[0].id;
+    const focused = document.activeElement?.dataset?.id;
     $('cases').innerHTML = cases.map((c) => `<div class="case ${c.id === selected ? 'sel' : ''}" data-id="${c.id}" tabindex="0" role="button" aria-pressed="${c.id === selected}" aria-label="${esc((c.name || 'Naam abhi nahi') + ' ka case kholein')}">
       <div class="n">${esc(c.name || 'Naam abhi nahi')}${c.blockers ? `<span class="badge b-bad">${c.blockers} rukawat</span>` : ''}${c.consent ? '' : '<span class="badge b-warn">consent baaki</span>'}</div>
       <div class="s">${[c.district, c.channel, 'v' + c.version].filter(Boolean).map(esc).join(' · ')}</div>
       <div class="bar"><i style="width:${c.readiness_pct}%"></i></div><div class="s">${c.readiness_pct}% · ${esc(c.next_step_hi)}</div></div>`).join('')
       || '<div class="empty">Abhi koi case nahi</div>';
+    if (focused) Array.from($('cases').children).find(item => item.dataset.id === focused)?.focus({preventScroll:true});
   }
 
   function taskRow(t) {
@@ -67,7 +73,7 @@
       <div><b>${esc(t.title_hi)}</b> <span class="badge ${STATUS_BADGE[t.status]}">${esc(t.status)}</span>
       ${t.blocker ? `<div class="why">⚠️ ${esc(t.blocker.reason_hi)}</div><div class="fixhi">👉 ${esc(t.blocker.fix_hi)}</div>` : ''}</div>
       <div class="own">${esc(OWNER_HI[t.owner] || t.owner)}${due}
-      ${fix && t.status !== 'done' && t.corrective_for && !NEEDS_NEW_DOC.includes(blockerOf(t)) ? `<br><button data-resolve="${esc(blockerOf(t))}">Ho gaya ✓</button>` : ''}
+      ${fix && t.status !== 'done' && t.corrective_for && blockerOf(t) !== 'FUNDING_GAP' && !NEEDS_NEW_DOC.includes(blockerOf(t)) ? `<br><button data-resolve="${esc(blockerOf(t))}">Ho gaya ✓</button>` : ''}
       ${fix && t.status !== 'done' && NEEDS_NEW_DOC.includes(blockerOf(t)) ? '<br><span class="fixhi">sahi kagaz ki photo chat mein aane par hatega</span>' : ''}</div></div>`;
   }
   const VERDICT = { ok: ['b-ok', '✓ GPS + samay mila'], thin_evidence: ['b-mut', 'GPS/samay nahi (WhatsApp)'],
@@ -91,8 +97,10 @@
 
   async function loadCase() {
     if (!selected) return;
+    const requested = selected;
     let d;
-    try { d = await api('/api/cases/' + selected); } catch (e) { selected = null; return; }
+    try { d = await api('/api/cases/' + selected); } catch (e) { if (requested === selected) { selected = null; assisted = false; lastSig = ''; } return; }
+    if (requested !== selected) return;
     const c = d.case, p = d.passport;
     const sig = [c.id, c.version, d.events.length, c.demo_clock_days, assisted].join('|');
     if (sig === lastSig) return;  // nothing changed: keep the page still (no image reloads)
@@ -134,7 +142,7 @@
         </div></div>
       ${assisted ? `<div class="card" style="margin-top:10px;border-color:#9fd3c7;background:#f2fbf8">🧑‍💼 <b>Assisted mode:</b> family ke saath baith kar unki taraf se kaam. Har kaam ke liye unki 'Haan' zaroori hai.
         <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
-        <button class="primary" data-assist-action="submit_scheme_application">Yojana aavedan (SIMULATED)</button>
+        <button class="primary" data-assist-action="submit_scheme_application" ${d.can_apply ? '' : 'disabled title="Pehle sabhi jaanch aur paise ka intezaam poora karein"'}>Yojana aavedan (SIMULATED)</button>
         <button class="primary" data-assist-action="share_readiness_pack">Bank / SHG ko pack bhejein (SIMULATED)</button>
         <button class="primary" data-assist-action="book_office_or_janai_cafe_slot">Panchayat / JanAI Café slot (SIMULATED)</button></div></div>` : ''}
       <div class="grid">
@@ -150,10 +158,10 @@
           <div class="card" style="margin-top:14px"><h3><svg class="hi" aria-hidden="true"><use href="/static/icons.svg#rupee"/></svg>Kharcha aur paisa</h3>
             ${d.cost ? `<div>Ghar: <b>${esc(d.cost.house_type)}</b> · kul <b>${inr(d.cost.total_inr)}</b> <span class="badge b-mut">${esc(d.cost.label)}</span></div>` : '<div class="fixhi">Abhi ghar ka size nahi chuna</div>'}
             ${cash ? `<table style="margin-top:6px"><tr><th></th><th>Kharcha</th><th>Aaya</th><th>Bacha</th></tr>${cash}</table>
-              ${d.cash.first_shortfall_stage ? `<div class="fixhi">⛔ Paise stage ${d.cash.first_shortfall_stage} par khatam · sabse badi kami ${inr(d.cash.max_shortfall_inr)} (stage ${d.cash.max_shortfall_stage})</div>` : '<div class="fixhi">✅ Kisi stage par kami nahi</div>'}
-              ${d.cash.loan_inr ? `<div class="fixhi">SHG loan ${inr(d.cash.loan_inr)} · ~${inr(d.cash.loan_emi_inr)}/mahina (SHG se pakka karna baaki)</div>` : ''}
+              ${d.cash.first_shortfall_stage ? `<div class="fixhi">⛔ Paise stage ${d.cash.first_shortfall_stage} par khatam · sabse badi kami ${inr(d.cash.max_shortfall_inr)} (stage ${d.cash.max_shortfall_stage})</div>` : `<div class="fixhi">${d.money.arranged ? '✅ Plan mein kisi stage par kami nahi' : '⏳ SHG manzoori mile tabhi kami poori hogi'}</div>`}
+              ${d.cash.loan_inr ? `<div class="fixhi">SHG loan ${inr(d.cash.loan_inr)} · ~${inr(d.cash.loan_emi_inr)}/mahina · ${d.money.loan_sanctioned ? 'manzoor (SIMULATED)' : 'manzoori baaki'}</div>` : ''}
               ${(d.funding_options || []).map((o) => `<div class="fixhi">• ${esc(o.title_hi)} → ${o.resolves ? 'kami poori' : 'bachegi ' + inr(o.remaining_gap_inr)}${o.emi_hard ? ' · ⚠️ EMI bhaari' : ''}</div>`).join('')}
-              <div class="foot">Kisht ka samay = assumption${c.funding_choice ? ' · chuna: ' + esc(c.funding_choice.replace(/:\d+/g, '').replace(/,/g, ', ')) : ''}</div>`
+              <div class="foot">Kisht ka samay = assumption${c.funding_choice ? ' · chuna: ' + esc(d.cash.choices.map(x => ({shg_loan:'SHG loan',own_labour:'Apni mazdoori',reschedule_stage:'Ruk kar bachat'})[x]).join(', ')) : ''}</div>`
               : (d.cost ? '<div class="fixhi">Paise ka plan yojana chunne ke baad banega (koi yojana pehle se maani nahi jaati)</div>' : '')}</div>
           <div class="card" style="margin-top:14px"><h3><svg class="hi" aria-hidden="true"><use href="/static/icons.svg#file"/></svg>Documents</h3><div class="docs">${docs}</div></div>
           <div class="card" style="margin-top:14px"><h3><svg class="hi" aria-hidden="true"><use href="/static/icons.svg#hand"/></svg>Approvals (version-bound)</h3>${approvals ? `<table><tr><th>Kaam</th><th>Version</th><th>Kisne</th><th></th></tr>${approvals}</table>` : '<div class="fixhi">Abhi koi approval nahi</div>'}
@@ -190,19 +198,23 @@
     const t = e.target.closest('[data-id],[data-fault],[data-skip],[data-reset],[data-resolve],[data-assist-action],[data-accept-photo],[data-verify],[data-sign]');
     if (!t) return;
     try {
-      if (t.dataset.id) { selected = t.dataset.id; localStorage.setItem('gs_sel', selected); lastVersion = -1; lastSig = ''; }
+      if (t.dataset.id) { $('main').replaceChildren(); assisted = false; selected = t.dataset.id; localStorage.setItem('gs_sel', selected); lastVersion = -1; lastSig = ''; }
       else if (t.dataset.fault) { const r = await api(`/api/faults/${selected}/${t.dataset.fault}`, { method: 'POST' }); toast(r.diff_hi || 'Yeh rukawat pehle se lagi hai — kuch nahi badla.'); lastTop = null; }
       else if (t.dataset.skip) { const r = await api(`/api/time/${selected}/skip?days=${t.dataset.skip}`, { method: 'POST' }); toast(r.fired.length ? r.fired.map((x) => x.text).join('\n') : '30 din aage — koi follow-up baaki nahi'); }
       else if (t.dataset.reset) { if (confirm('Is case ko shuru se karein?')) await api(`/api/demo/reset/${selected}`, { method: 'POST' }); }
       else if (t.dataset.sign) {
-        const r = await api(`/api/cases/${selected}/credential`);
-        qrHtml[selected] = { v: lastVersion, html: `<div class="qr">${r.qr_svg}</div>
+        const signing = selected;
+        const r = await api(`/api/cases/${signing}/credential`);
+        if (selected !== signing || lastVersion !== r.case_version) return;
+        qrHtml[selected] = { v: r.case_version, html: `<div class="qr">${r.qr_svg}</div>
           <div class="fixhi">Bank / SHG scan karke jaanch sakte hain ki passport badla nahi gaya (Ed25519 signed Verifiable Credential).</div>
           <a target="_blank" href="${esc(r.short_url)}">${esc(r.short_url)} ↗</a>` };
         const box = document.getElementById('qr-out'); if (box) box.innerHTML = qrHtml[selected].html;
       }
       else if (t.dataset.verify) {
-        const r = await api(`/api/cases/${selected}/audit/verify`);
+        const target = selected, version = lastVersion;
+        const r = await api(`/api/cases/${target}/audit/verify`);
+        if (selected !== target || lastVersion !== version) return;
         const out = document.getElementById('verify-out');
         out.innerHTML = r.ok
           ? `<span class="badge b-ok">✓ Chain sahi — ${r.sealed} events sealed${r.legacy ? ', ' + r.legacy + ' purane (seal se pehle)' : ''}</span> <span class="fixhi">head ${esc(r.head.slice(0, 16))}…</span>`
@@ -211,10 +223,11 @@
       else if (t.dataset.acceptPhoto) { await api(`/api/cases/${selected}/photo/${t.dataset.acceptPhoto}/accept`, { method: 'POST' }); toast('Stage maan liya gaya'); }
       else if (t.dataset.resolve) { const r = await api(`/api/cases/${selected}/resolve/${t.dataset.resolve}`, { method: 'POST' }); toast(r.diff_hi || 'Ho gaya'); }
       else if (t.dataset.assistAction) {
-        const action = t.dataset.assistAction;
-        if (!confirm('Kya family ne saamne baith kar is kaam ke liye "Haan" kaha hai?')) return;
-        await api(`/api/cases/${selected}/approve`, { method: 'POST', body: JSON.stringify({ action, assisted_consent: true }) });
-        const r = await api(`/api/cases/${selected}/execute`, { method: 'POST', body: JSON.stringify({ action }) });
+        const action = t.dataset.assistAction, target = selected, version = lastVersion;
+        const notice = action === 'share_readiness_pack' ? 'Bank ko naam, case number, taiyaari, checks, yojana, rukawatein, paise ki kami aur SHG ki rakam aur sthiti dikhegi. ' : '';
+        if (!confirm(notice + 'Kya family ne saamne baith kar is kaam ke liye "Haan" kaha hai?')) return;
+        await api(`/api/cases/${target}/approve`, { method: 'POST', body: JSON.stringify({ action, version, assisted_consent: true }) });
+        const r = await api(`/api/cases/${target}/execute`, { method: 'POST', body: JSON.stringify({ action }) });
         toast('🧾 ' + r.receipt.reference + '\n' + r.receipt.label);
       }
     } catch (err) { toast('Nahi hua: ' + err.message); }
@@ -224,7 +237,8 @@
     if (e.target.id !== 'assist') return;
     if (e.target.checked) {
       if (!confirm('Family ki consent li? (Woh saamne hain aur assisted mode ke liye haan kaha hai)')) { e.target.checked = false; return; }
-      try { await api(`/api/cases/${selected}/assisted`, { method: 'POST', body: JSON.stringify({ consent: true }) }); assisted = true; toast('Assisted mode on — consent audit mein darj'); }
+      const target = selected;
+      try { await api(`/api/cases/${target}/assisted`, { method: 'POST', body: JSON.stringify({ consent: true }) }); if (target !== selected) return; assisted = true; toast('Assisted mode on — consent audit mein darj'); }
       catch (err) { e.target.checked = false; toast('Nahi hua: ' + err.message); }
     } else assisted = false;
     lastSig = ''; refresh();

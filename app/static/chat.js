@@ -79,7 +79,7 @@
       const p = d.passport;
       const lines = p.checks.map(([label, ok], i) => `<li>${ok ? '✅' : '⏳'} ${esc(lang === 'hi' ? label : CHECK_EN[i] || label)}</li>`).join('')
         + p.open_blockers.map((b) => `<li>⚠️ ${esc(b.reason_hi)}</li>`).join('')
-        + p.scheme_status.map((s) => `<li>📋 ${esc(s.scheme)}: ${esc(s.status_hi)}</li>`).join('');
+        + p.scheme_status.map((s) => `<li>📋 ${esc(s.scheme)}: ${esc(lang === 'hi' ? s.status_hi : ({POTENTIAL_MATCH:'Possible match',UNVERIFIED:'Checks pending',LIKELY_EXCLUDED:'Likely excluded'})[s.status] || s.status)}</li>`).join('');
       return `<div class="card-title">🏠 Housing Readiness Passport</div>
         <div>${ui('readiness')}: <b>${p.readiness_pct}%</b></div><div class="progress"><i style="width:${p.readiness_pct}%"></i></div>
         <ul class="checks">${lines}</ul>
@@ -155,6 +155,9 @@
       if (r.type === 'audio') { m.audio = r.url; m.kind = 'audio'; }
       if (i === replies.length - 1 && trace) m.trace = trace;
       add(m);
+      if (r.data && r.data.action === 'submit_scheme_application' && ['approval_request','receipt'].includes(r.kind)) {
+        window.dispatchEvent(new CustomEvent('gs-reply', {detail: r.kind === 'receipt' ? 'application_sent' : 'application_ready'}));
+      }
       window.dispatchEvent(new CustomEvent('gs-reply', { detail: r.kind }));  // the demo guide ticks its steps
     });
   }
@@ -182,7 +185,7 @@
     flushing = true;
     try {
       while (queue.length && navigator.onLine) {
-        const q = queue[0];
+        const q = queue[0], sendingSid = sid;
         update(q.qid, { status: 'sent' });
         typing(true);
         let res;
@@ -191,27 +194,30 @@
             const fd = new FormData();
             fd.append('msg_id', q.msg_id); fd.append('kind', q.kind);
             fd.append('file', await dataUrlToBlob(q.file), q.kind === 'audio' ? 'voice.wav' : 'photo.jpg');
-            res = await fetch('/api/channel/inbound', { method: 'POST', headers: { 'X-Session-Id': sid }, body: fd });
+            res = await fetch('/api/channel/inbound', { method: 'POST', headers: { 'X-Session-Id': sendingSid }, body: fd });
           } else {
             res = await fetch('/api/channel/inbound', { method: 'POST', headers: { 'X-Session-Id': sid, 'Content-Type': 'application/json' },
               body: JSON.stringify({ msg_id: q.msg_id, text: q.text, button_id: q.button_id }) });
           }
         } catch (e) {  // network dropped (even if the phone says "online"): keep it queued and try again by itself
+          if (sid !== sendingSid) { typing(false); continue; }
           update(q.qid, { status: 'pending' }); typing(false); retryLater(); break;
         }
         typing(false);
-        const j = await res.json().catch(() => ({ replies: [] }));
-        if (res.status === 429 || res.status >= 500) {  // not handled yet: stays in the queue, sent again shortly
+        const j = await res.json().catch(() => null);
+        if (sid !== sendingSid || queue[0] !== q) continue;
+        if (res.status === 429 || res.status >= 500 || (res.ok && !Array.isArray(j?.replies))) {  // not handled yet: stays in the queue, sent again shortly
           update(q.qid, { status: 'pending' });
           toast(res.status === 429 ? ui('busy429') : ui('busy5xx'));
           retryLater(res.status === 429 ? 30000 : 0); break;
         }
         queue.shift(); save(); retryMs = 4000; setStatus();
         update(q.qid, { status: res.ok ? 'read' : 'failed' });
-        if (!res.ok && !(j.replies || []).length) {
+        if (!res.ok && !(j?.replies || []).length) {
           toast(res.status === 413 ? ui('tooBig') : ui('notSent'));
         }
-        showReplies(j.replies || [], j.trace);
+        if (j?.replies?.some(r => r.kind === 'erased')) newCase();
+        showReplies(j?.replies || [], j?.trace);
       }
     } finally { flushing = false; typing(false); }
   }
@@ -343,7 +349,8 @@
     showTrace = !showTrace; localStorage.setItem(LS.trace, showTrace ? '1' : '0');
     toast(showTrace ? ui('traceOn') : ui('traceOff')); redraw();
   });
-  function newCase() { sid = uid(); localStorage.setItem(LS.sid, sid); hist = []; queue = []; save(); redraw(); }
+  function newCase() { localStorage.removeItem('gs_story'); localStorage.removeItem('gs_seen_' + sid);
+    window.dispatchEvent(new Event('gs-new-case')); sid = uid(); localStorage.setItem(LS.sid, sid); hist = []; queue = []; save(); redraw(); }
   $('btnNew').addEventListener('click', () => {
     closeMenu();
     if (confirm(ui('newCase'))) newCase();
@@ -364,21 +371,26 @@
   }
   window.addEventListener('online', () => { setStatus(); queue.forEach((q) => update(q.qid, { status: 'sent' })); flush(); });
   window.addEventListener('offline', setStatus);
+  let polling = false;
   async function poll() {
-    if (!navigator.onLine || document.hidden) return;
+    if (polling || !navigator.onLine || document.hidden) return;
+    polling = true;
+    const originalSid = sid;
     try {
       const seenKey = 'gs_seen_' + sid, seen = Number(localStorage.getItem(seenKey) || 0);
       const r = await fetch('/api/channel/poll?after=' + seen, { headers: { 'X-Session-Id': sid } });
       const j = await r.json();
+      if (sid !== originalSid || localStorage.getItem(LS.sid) !== originalSid) return;
       const fresh = (j.replies || []).filter((x) => !x.oid || x.oid > seen);
       if (fresh.length) {
         showReplies(fresh);  // shown first, then "seen": the server keeps them until the next poll says so
         const top = Math.max(seen, ...fresh.map((x) => x.oid || 0));
         localStorage.setItem(seenKey, String(top));
       }
-    } catch (e) { /* next round */ }
+    } catch (e) { /* next round */ } finally { polling = false; }
   }
   setInterval(poll, 10000);
+  window.addEventListener('storage', e => { if (e.key === LS.sid && e.newValue !== sid) location.reload(); });
 
   function redraw() {
     log.innerHTML = ''; lastDay = null;
@@ -390,7 +402,8 @@
   }
   /* hooks for the role phones (roles.js) */
   async function sendImageUrl(url) {
-    const blob = await (await fetch(url)).blob();
+    const response = await fetch(url); if (!response.ok) throw new Error('sample unavailable');
+    const blob = await response.blob();
     const data = await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(blob); });
     enqueue({ kind: 'image', file: data }, { img: data });
   }

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+from contextvars import ContextVar
 import json
 import uuid
 from copy import deepcopy
@@ -12,7 +13,7 @@ from typing import Callable
 from app.domain import approval as appr
 from app.domain import audit
 from app.domain.amounts import format_inr
-from app.domain.cashflow import (FUNDING_KEYS, CashPlan, format_choices, funding_options, loan_needed, loan_sanctioned, parse_choices,
+from app.domain.cashflow import (FUNDING_KEYS, CashPlan, format_choices, funding_options, loan_needed, loan_sanctioned, money_arranged, parse_choices,
                                    plan_with, scheme_inflows, simulate)
 from app.domain.cost import CostEstimate, estimate, site_factor
 from app.domain.followups import Followup, due, schedule_for, stalled_stage
@@ -47,6 +48,10 @@ PURPOSES = ["housing_case", "scheme_screening", "document_check", "follow_up"]
 class CaseService:
     def __init__(self, repo, files, clock: Callable[[], datetime] = datetime.now, salt: str = ""):
         self.repo, self.files, self.clock, self._salt = repo, files, clock, salt
+        self.space = ContextVar("demo_space", default="")
+
+    def visible_cases(self):
+        return self.repo.list_cases(space=self.space.get())
 
     def case_key(self, channel: str, sender: str) -> str:
         """Stable, non-reversible key for a sender; the raw phone number is never stored."""
@@ -105,6 +110,8 @@ class CaseService:
 
     def _commit(self, case: Case, before_version: int, changed: bool = True) -> Case:
         self._settle(case)
+        if changed and self._status(case, "funding_plan") == TaskStatus.DONE and self._status(case, "apply") != TaskStatus.DONE:
+            self._sync_funding_gap(case)
         if changed:
             case.version = before_version + 1
             approvals = self.repo.approvals(case.id)
@@ -129,8 +136,10 @@ class CaseService:
     def _apply_ready(self, case: Case) -> bool:
         idx = {t.key: t for t in case.tasks}
         t = idx.get("apply")
-        return bool(t) and t.status not in (TaskStatus.BLOCKED, TaskStatus.PAUSED) and all(
-            idx[d].status == TaskStatus.DONE for d in t.depends_on if d in idx)
+        return (self.funding_state(case)["arranged"] and self._status(case, "verify_names") == TaskStatus.DONE
+                and self._status(case, "scheme_screening") == TaskStatus.DONE
+                and bool(t) and t.status == TaskStatus.TODO and all(
+            idx[d].status == TaskStatus.DONE for d in t.depends_on if d in idx))
 
     def done_versions(self, case_id: str, action: str) -> set[int]:
         """Case versions at which an action was carried out (from the audit log, so repeats are seen too)."""
@@ -142,7 +151,7 @@ class CaseService:
         if action in REPEATABLE:  # sharing is consent for what the case says now: a changed case asks again
             if case.version in self.done_versions(case.id, action):
                 raise appr.AlreadyExecuted(action, case.version)
-        elif any(a == action for a, _ in self.repo.executed(case.id)):
+        elif self.done_versions(case.id, action):
             raise appr.AlreadyExecuted(action, case.version)
         if action == APPLY and not self._apply_ready(case):
             raise NotReady(action)
@@ -170,6 +179,7 @@ class CaseService:
         if c:
             return c
         c = new_case("case-" + uuid.uuid4().hex[:10], channel, key)
+        c.demo_space = self.space.get()
         c.tasks = initial_plan()
         self.repo.save_case(c, 0)
         self._event(c.id, "CASE_OPENED", {"channel": channel})
@@ -225,6 +235,25 @@ class CaseService:
             for t in c.tasks:
                 if t.key == "scheme_screening":
                     t.status = TaskStatus.TODO
+        if c.scheme_choice and not any(r.scheme == c.scheme_choice and r.status != "LIKELY_EXCLUDED"
+                                       for r in screen_all(c.facts)):
+            c.scheme_choice = None
+            c.funding_choice = None
+            for task in c.tasks:
+                if task.key == "choose_scheme":
+                    task.status = TaskStatus.TODO
+        if "savings_inr" in changed_fields and facts.investable_inr is None and old.investable_inr is not None:
+            # The previous contribution can include outside funds. Ask again instead of assuming it still holds.
+            c.facts.investable_inr = None
+            c.facts_pending["_reconfirm_contribution"] = True
+        if facts.investable_inr is not None:
+            c.facts_pending.pop("_reconfirm_contribution", None)
+        if {"savings_inr", "investable_inr", "pincode"} & set(changed_fields):
+            # A changed budget needs a new quote. Never silently resize an approved loan.
+            if not loan_sanctioned(c.funding_choice):
+                choices = parse_choices(c.funding_choice)
+                choices.pop("shg_loan", None)
+                c.funding_choice = format_choices(choices) or None
         self._event(c.id, "FACTS_UPDATED", {"fields": changed_fields, "source": source})
         self._commit(c, v)
         return PlanChange(c.tasks)
@@ -235,7 +264,7 @@ class CaseService:
         done = {t.key for t in c.tasks if t.status == TaskStatus.DONE}
         expected = next((i for i in range(1, 6) if f"stage_{i}" not in done), None)
         prior = []
-        for other in self.repo.list_cases():
+        for other in self.visible_cases():
             for d in other.documents:
                 if d.doc_type == "stage_photo" and d.check and d.check.get("phash"):
                     prior.append({"case_id": other.id, "stage": d.stage, "phash": d.check["phash"]})
@@ -304,7 +333,7 @@ class CaseService:
                 out.append({"doc": d.doc_type, "kind": "owner", "aadhaar": aad.name, "other": d.name})
                 continue
             m = name_match(aad.name, d.name)
-            if m.result == "MISMATCH" or (m.result == "UNSURE" and aad.name and d.name):
+            if m.result != "MATCH":
                 out.append({"doc": d.doc_type, "kind": "name", "aadhaar": m.a, "other": m.b, "reason": m.reason})
         return out
 
@@ -356,7 +385,7 @@ class CaseService:
     def choose_scheme(self, case_id: str, scheme: str) -> PlanChange:
         c = self._load(case_id)
         v = c.version
-        if scheme not in {r.scheme for r in screen_all(c.facts)}:
+        if scheme not in {r.scheme for r in screen_all(c.facts) if r.status != "LIKELY_EXCLUDED"}:
             raise ValueError(f"scheme {scheme} not available for this case")
         if c.scheme_choice != scheme:
             c.funding_choice = None  # other instalments: the money choices are made again
@@ -390,7 +419,8 @@ class CaseService:
         """Savings, stage costs and scheme instalments, or None. No scheme is assumed before the family picks one."""
         est = self.cost(case)
         own = case.facts.investable_inr if case.facts.investable_inr is not None else case.facts.savings_inr
-        if not est or own is None or not case.scheme_choice:
+        if case.facts_pending.get("_reconfirm_contribution") or not est or own is None or not case.scheme_choice or not any(
+                r.scheme == case.scheme_choice and r.status != "LIKELY_EXCLUDED" for r in screen_all(case.facts)):
             return None
         return (own, [s.cost_inr for s in est.stages],
                 scheme_inflows(case.scheme_choice, delay_stage=case.delay_stage))
@@ -403,7 +433,8 @@ class CaseService:
     def cash(self, case: Case) -> CashPlan | None:
         """The plan with the family's funding choices applied: this is the gap that is really left."""
         inp = self._cash_inputs(case)
-        return plan_with(*inp, parse_choices(case.funding_choice)) if inp else None
+        return plan_with(*inp, parse_choices(case.funding_choice),
+                         sanctioned=loan_sanctioned(case.funding_choice)) if inp else None
 
     def _sync_funding_gap(self, c: Case) -> PlanChange:
         """The FUNDING_GAP blocker sits on the stage where the money first runs out, and only while it does."""
@@ -417,6 +448,8 @@ class CaseService:
             self._apply_change(c, ch)
             return ch
         target = f"stage_{plan.first_shortfall_stage}"
+        if self._status(c, target) in (TaskStatus.DONE, TaskStatus.BLOCKED) and not (current and current.key == target):
+            return PlanChange(c.tasks)  # preserve independent delays and completed construction
         evidence = {"stage": plan.first_shortfall_stage, "shortfall_inr": plan.max_shortfall_inr,
                     "max_gap_stage": plan.max_shortfall_stage}
         if current is not None and current.key == target:
@@ -455,7 +488,8 @@ class CaseService:
     @staticmethod
     def repay_income(c: Case) -> int | None:
         """What a loan is repaid from: the whole family's monthly income, else the top earner's."""
-        return c.facts.household_income_month_inr or c.facts.max_member_income_month_inr
+        income = c.facts.household_income_month_inr
+        return income if income is not None else c.facts.max_member_income_month_inr
 
     def funding_state(self, c: Case) -> dict:
         """Where the money stands: gap left in the plan, and whether a chosen SHG loan is only planned or sanctioned."""
@@ -464,14 +498,19 @@ class CaseService:
         loan = choices.get("shg_loan", 0)
         return {"gap_inr": plan.max_shortfall_inr if plan else None, "loan_inr": loan,
                 "loan_sanctioned": bool(loan) and loan_sanctioned(c.funding_choice),
-                "arranged": bool(plan) and plan.max_shortfall_inr == 0 and (not loan or loan_sanctioned(c.funding_choice))}
+                "arranged": money_arranged(plan, c.funding_choice)}
 
-    def sanction_loan(self, case_id: str, by: str = "shg") -> PlanChange:
+    def sanction_loan(self, case_id: str, by: str = "shg", *, expected_version: int | None = None) -> PlanChange:
         """The SHG / bank confirms the loan the family chose (simulated). Only then is the money arranged."""
         c = self._load(case_id)
         v = c.version
         choices = parse_choices(c.funding_choice)
-        if "shg_loan" not in choices or loan_sanctioned(c.funding_choice):
+        plan = self.cash(c)
+        if expected_version is not None and (v != expected_version or v not in self.done_versions(c.id, SHARE)):
+            raise ValueError("The case changed. Request fresh consent.")
+        if not plan or plan.max_shortfall_inr:
+            raise ValueError("review the revised funding plan before sanction")
+        if not choices.get("shg_loan") or loan_sanctioned(c.funding_choice):
             raise ValueError("no SHG loan waiting for sanction")
         c.funding_choice = format_choices(choices, sanctioned=True)
         self._event(c.id, "LOAN_SANCTIONED", {"loan_inr": choices["shg_loan"], "by": by, "simulated": True}, actor=by)
@@ -489,11 +528,13 @@ class CaseService:
             raise ValueError("cost plan, savings and scheme needed first")
         choices = parse_choices(c.funding_choice)
         before = plan_with(*inp, choices)
+        if not before.max_shortfall_inr or option_key in choices:
+            raise ValueError("funding option is no longer available")
         if option_key == "shg_loan":
             choices["shg_loan"] = loan_needed(*inp, choices)
         else:
             choices.setdefault(option_key, 0)
-        c.funding_choice = format_choices(choices)
+        c.funding_choice = format_choices(choices, sanctioned=loan_sanctioned(c.funding_choice))
         after = plan_with(*inp, choices)
         ch = self._sync_funding_gap(c)
         if after.max_shortfall_inr == 0 and "shg_loan" in choices:
@@ -628,6 +669,7 @@ class CaseService:
         old = self.repo.get_case(case_id)
         self.repo.delete_case(case_id)
         c = new_case(case_id, old.channel if old else "web", old.phone_hash if old else None)
+        c.demo_space = self.space.get()
         c.tasks = initial_plan()
         self.repo.save_case(c, 0)
         self._event(c.id, "CASE_OPENED", {"reset": True}, actor="demo")
@@ -643,7 +685,7 @@ class CaseService:
         return build_pack(c, screen_all(c.facts), self.cost(c), self.cash(c))
 
     def impact(self) -> dict:
-        cases = self.repo.list_cases()
+        cases = self.visible_cases()
         blockers = actions = followups = approvals = 0
         blocked_days = []
         for c in cases:

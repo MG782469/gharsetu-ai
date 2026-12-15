@@ -174,7 +174,7 @@ def _r(kind: str, text: str, buttons: list[dict] | None = None, polish: bool = F
     return d
 
 
-def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable | None = None):
+def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable | None = None, *, demo_samples=False):
     svc = service
 
     # ---------- helpers ----------
@@ -191,6 +191,9 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
     def approval_request(c, note: str = "", action: str = APPLY) -> dict:
         L = J.lang_of(c)
         svc.set_pending(c.id, _await={"action": action, "version": c.version})
+        if action == "share_readiness_pack":
+            from app.roles import BANK_SEES_EN, BANK_SEES_HI
+            note += ("\nBank will see " + BANK_SEES_EN if L == J.EN else "\nBank ko dikhega " + BANK_SEES_HI)
         text = (f"{note}\n" if note else "") + J.t(L, "appr_ask", what=J.ACTION_ASK[L].get(action, action), v=c.version)
         yes = J.ACTION_YES[L].get(action, "Yes")
         return _r("approval_request", text, [{"id": f"approve:{action}:{c.version}", "title": yes},
@@ -311,10 +314,33 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
         except ValueError:
             plan = None
         if plan and plan.first_shortfall_stage:
-            lines.append(J.t(L, "cost_timing", v=format_inr(plan.max_shortfall_inr), st=plan.first_shortfall_stage))
+            first = plan.first_shortfall_stage
+            amounts = (format_inr(plan.rows[first - 1].shortfall_inr), format_inr(plan.max_shortfall_inr))
+            lines.append((f"First shortfall at stage {first} · {amounts[0]}. Largest gap at stage {plan.max_shortfall_stage} · {amounts[1]}."
+                          if L == J.EN else f"Pehli kami stage {first} par {amounts[0]}. Sabse badi kami stage {plan.max_shortfall_stage} par {amounts[1]}."))
+        if sel:
+            lines.append("Scheme amounts and payment dates are assumptions. Official approval is pending."
+                         if L == J.EN else "Yojana ki rakam aur kisht ka samay andaaza hai. Sarkari manzoori baaki hai.")
         return [_r("cost", "\n".join(lines), total_inr=est.total_inr, floors=floors, pincode=f.pincode,
                    region_factor=factor, gap_inr=max(0, gap)),
-                _r("any_query", J.t(L, "any_query"))]
+                *money_prompts(svc.repo.get_case(c.id)), _r("any_query", J.t(L, "any_query"))]
+
+    def money_prompts(c):
+        if svc.done_versions(c.id, APPLY):
+            return []
+        money = svc.funding_state(c)
+        if money["gap_inr"]:
+            options = funding_options_reply(c)
+            return [options] if options else [_r("funding_wait", "Update savings to review this gap." if J.lang_of(c) == J.EN
+                                                else "Bachat badalne par paise ka plan dobara dekhein.")]
+        if money["loan_inr"] and not money["loan_sanctioned"]:
+            from app.roles import bank_reference
+            ref = bank_reference(c)
+            return [_r("loan_pending", f"Request {ref} · Loan pending. Open Bank / SHG to request the summary. Approve sharing on the family phone, then simulate sanction at the bank. Check My status afterwards."
+                       if J.lang_of(c) == J.EN else f"Request {ref} · Loan ki manzoori baaki hai. Bank / SHG se summary maangein, family phone par Haan dein. Bank mein simulated manzoori ke baad Mera status dekhein.")]
+        if svc._apply_ready(c) and not (c.facts_pending.get("_await") or {}).get("action") == "share_readiness_pack":
+            return [approval_request(c)]
+        return []
 
     def next_prompts(c, emitted: set[str]) -> list[dict]:
         """The next step of the guided journey; every reply ends with exactly one thing to do."""
@@ -326,6 +352,13 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
                 continue
             if getattr(c.facts, f) is None:
                 return [ask(c, f)]
+        # Even a family with no matching scheme can ask for a standalone estimate.
+        if not c.scheme_choice and pend.get("_stage") == "cost_asked" and not any(
+                r.status != "LIKELY_EXCLUDED" for r in svc.screening(c.id)):
+            for field in J.COST_FIELDS:
+                if getattr(c.facts, field) is None:
+                    return [ask(c, field)]
+            return cost_reply(c)
         # 2. scheme suggestions, then the family's choice
         if not c.scheme_choice:
             if pend.get("_ask") == "scheme" and "scheme_shown" in emitted:
@@ -357,7 +390,7 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
         if stage != "cost_done":
             return [_r("offer_cost", J.t(L, "offer_cost"),
                        [{"id": "cost:start", "title": J.t(L, "btn_cost")}, {"id": "qa:ask", "title": J.t(L, "btn_question")}])]
-        return [_r("any_query", J.t(L, "any_query"))]
+        return money_prompts(c) or [_r("any_query", J.t(L, "any_query"))]
 
     def gap_note(plan) -> str:
         """Where construction stops is the first stage without money, not the stage with the biggest gap."""
@@ -372,6 +405,19 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
         opts = svc.funding_options(c.id)
         if not opts:
             return None
+        if J.lang_of(c) == J.EN:
+            titles = {"own_labour": "Family labour", "shg_loan": "Request SHG loan", "reschedule_stage": "Pause and save"}
+            lines = ["Estimated options. No loan has been sanctioned by choosing an option."]
+            for o in opts:
+                detail = ""
+                if o["key"] == "shg_loan":
+                    detail = f" {format_inr(o['loan_inr'])}, about {format_inr(o['emi_inr'])}/month for 6 months at 12% per year (flat)"
+                    if o.get("emi_hard"):
+                        detail += " ⚠ over 40% of monthly income"
+                    elif "emi_hard" not in o:
+                        detail += " · income unknown"
+                lines.append(f"• {titles[o['key']]}{detail} → remaining gap {format_inr(o['remaining_gap_inr'])}")
+            return _r("funding_options", "\n".join(lines), [{"id": "fund:" + o["key"], "title": titles[o["key"]]} for o in opts])
         lines = ["Paise kam padne par ye raaste hain (sab andaaza / assumption). Har raaste ke baad kitni kami bachegi:"]
         for o in opts:
             after = ("kami poori ho jaayegi" if o["resolves"] else
@@ -596,6 +642,11 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
         if ib.kind != "image" or not ib.media:
             return {"results": next_prompts(c, set()) or [_r("ask_document", J.t(L, "retake"))]}
         fields = llm.read_document(ib.media, ib.mime or "image/jpeg")
+        sample = None
+        if demo_samples and ib.channel == "web" and fields.doc_type == "unavailable":
+            from app.demo_samples import sample_fields
+            sample = sample_fields(ib.media)
+            fields = sample or fields
         if fields.doc_type == "unavailable":
             return {"results": [_r("doc_busy", J.t(L, "doc_busy"))]}
         if fields.doc_type == "other" or fields.confidence < LOW_CONFIDENCE:
@@ -616,6 +667,11 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
         c2 = case(state)
         out = [_r("document", J.t(L, "doc_got", doc=J.DOC_SHORT[L].get(fields.doc_type, J.doc_name(L, fields.doc_type)))
                   + (J.t(L, "doc_name", name=fields.name) if fields.name else "") + ".", doc_type=fields.doc_type)]
+        if sample:
+            text = ("Synthetic sample matched exactly. Live OCR unavailable." if L == J.EN else
+                    "Demo ka sample mila. Live OCR abhi uplabdh nahi hai.")
+            out.insert(0, _r("sample_match", text))
+            svc.log(c.id, "SAMPLE_MATCH", {"doc_type": sample.doc_type})
         if fields.doc_type == "stage_photo":
             return {"results": out}
         return {"results": out + next_prompts(c2, set())}
@@ -715,11 +771,16 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
             try:
                 ch = svc.choose_funding(c.id, key)
             except ValueError:
-                return {"results": [_r("need_cost", "Pehle ghar aur yojana chunein, tab paise ka plan banega.")]
+                return {"results": [_r("need_cost", "This option is no longer available. Check the current plan." if J.lang_of(c) == J.EN
+                                         else "Yeh raasta ab uplabdh nahi hai. Naya plan dekhein.")]
                         + next_prompts(c, set())}
             c2 = case(state)
             note = f"✅ Chuna: {FUND_BUTTON_TITLE.get(key, key)} (assumption)." + (f" {ch.diff_hi}" if ch.diff_hi else "")
             plan = svc.cash(c2)
+            if plan and J.lang_of(c2) == J.EN:
+                note = f"Revised plan · estimated gap {format_inr(plan.max_shortfall_inr)}."
+                if plan.loan_inr:
+                    note += f" SHG request {format_inr(plan.loan_inr)} · about {format_inr(plan.loan_emi_inr)}/month."
             if plan and plan.max_shortfall_inr:
                 more = funding_options_reply(c2)
                 return {"results": [_r("funding_chosen", note)] + ([more] if more else next_prompts(c2, set()))}
@@ -773,6 +834,12 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
             return {"results": [_r("rejected", J.t(J.lang_of(c), "rejected"))]}
         if action not in ACTION_TITLES_HI:
             return {"results": next_prompts(c, set())}
+        if action == APPLY and not svc._apply_ready(c):
+            svc.set_pending(c.id, _await=None)
+            lang = J.lang_of(c)
+            changed = ("Your case has changed. " if lang == J.EN else "Case badla hai. ") if version != c.version else ""
+            return {"results": [_r("not_ready", changed + J.t(lang, "not_ready") + " " + svc.passport(c.id).next_step_hi)]
+                    + next_prompts(c, set())}
         if version != c.version:
             return {"results": [approval_request(c, J.t(J.lang_of(c), "appr_changed"), action)]}
         try:

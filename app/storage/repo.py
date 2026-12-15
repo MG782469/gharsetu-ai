@@ -53,7 +53,8 @@ def case_from_row(id_: str, channel: str, phone_hash: str | None, version: int, 
                 demo_clock_days=d.get("demo_clock_days", 0), tasks=[_task(t) for t in d.get("tasks", [])],
                 documents=[DocFields(**x) for x in d.get("documents", [])], facts_pending=d.get("facts_pending", {}),
                 house_type=d.get("house_type"), floors=d.get("floors", 1),
-                delay_stage=d.get("delay_stage"), funding_choice=d.get("funding_choice"))
+                delay_stage=d.get("delay_stage"), funding_choice=d.get("funding_choice"),
+                demo_space=d.get("demo_space", ""))
 
 
 def approval_from(d: dict) -> Approval:
@@ -69,7 +70,31 @@ def event_from(case_id: str, ts, actor: str, type_: str, payload) -> Event:
     return Event(case_id, ts.replace(tzinfo=None), actor, type_, json.loads(payload) if isinstance(payload, str) else payload)
 
 
+# The browser previously used epoch milliseconds. Keep new database IDs above those cursors.
+CURSOR_BASE = 2_000_000_000_000
+
+
+class ReplyStore:
+    """Persist only pending web replies. Acknowledge a prefix, never remove newer arrivals."""
+    placeholder = "?"
+
+    def enqueue_reply(self, case_id, reply):
+        p = self.placeholder
+        self._q(f"insert into web_replies(case_id, payload) values({p},{p})", (case_id, dumps(reply)))
+
+    def read_replies(self, case_id, after):
+        p = self.placeholder
+        if after is not None and after >= CURSOR_BASE:
+            self._q(f"delete from web_replies where case_id={p} and id<={p}", (case_id, after - CURSOR_BASE))
+        rows = self._q(f"select id,payload from web_replies where case_id={p} order by id", (case_id,))
+        if after is None and rows:  # legacy page with no cursor
+            self._q(f"delete from web_replies where case_id={p} and id<={p}", (case_id, rows[-1][0]))
+        return [dict(json.loads(payload), oid=CURSOR_BASE + row_id) for row_id, payload in rows]
+
+
 class Repository(Protocol):
+    def enqueue_reply(self, case_id: str, reply: dict) -> None: ...
+    def read_replies(self, case_id: str, after: int | None) -> list[dict]: ...
     def get_case(self, case_id: str) -> Case | None: ...
     def get_case_by_phone(self, phone_hash: str) -> Case | None: ...
     def save_case(self, case: Case, expected_version: int) -> None: ...
@@ -82,7 +107,7 @@ class Repository(Protocol):
     def followups(self, case_id: str) -> list[Followup]: ...
     def save_followups(self, case_id: str, followups: list[Followup]) -> None: ...
     def all_due_followups(self, now: datetime) -> list[Followup]: ...
-    def list_cases(self) -> list[Case]: ...
+    def list_cases(self, space: str | None = None) -> list[Case]: ...
     def events_in_order(self, case_id: str, last_only: bool = False) -> list[Event]: ...
     def save_credential(self, code: str, case_id: str, jws: str) -> None: ...
     def add_consent_entry(self, case_id: str, ts, action: str, data: dict) -> None: ...

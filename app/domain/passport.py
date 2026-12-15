@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from app.domain.amounts import format_inr
-from app.domain.cashflow import CashPlan, loan_sanctioned, parse_choices
+from app.domain.cashflow import CashPlan, loan_sanctioned, money_arranged
 from app.domain.models import Case, Event, TaskStatus
 from app.domain.plan import next_task, open_blockers
 from app.domain.rules.engine import ScreeningResult
@@ -53,11 +53,7 @@ def build_passport(case: Case, screening: list[ScreeningResult], cash: CashPlan 
         (CHECK_LABELS[1], {"aadhaar", "land_record"} <= doc_types),
         (CHECK_LABELS[2], _done(case, "verify_names")),
         (CHECK_LABELS[3], _done(case, "scheme_screening")),
-        # a plan that still runs out of money is not ready: the gap must be closed (by an option the family chose)
-        # money arranged: no gap left in the plan, and a chosen SHG loan has been sanctioned (not only chosen)
-        (CHECK_LABELS[4], _done(case, "funding_plan") and not any(
-            t.blocker and t.blocker.type.value == "FUNDING_GAP" for t in open_blockers(case.tasks))
-         and (not parse_choices(case.funding_choice).get("shg_loan") or loan_sanctioned(case.funding_choice))),
+        (CHECK_LABELS[4], _done(case, "funding_plan") and money_arranged(cash, case.funding_choice)),
     ]
     pct = round(100 * sum(ok for _, ok in checks) / len(checks))
     nt = next_task(case.tasks)
@@ -69,6 +65,9 @@ def build_passport(case: Case, screening: list[ScreeningResult], cash: CashPlan 
         next_step = f"{nt.title_hi}: {fix}".strip()
     else:
         next_step = nt.title_hi
+    if nt and nt.key == "apply" and not checks[-1][1]:
+        next_step = ("Bank / SHG ki manzoori baaki hai" if cash and cash.loan_inr and not loan_sanctioned(case.funding_choice)
+                     else "Paise ka plan dobara jaanchein")
     blockers = [{"type": t.blocker.type.value, "reason_hi": t.blocker.reason_hi, "owner": t.blocker.owner}
                 for t in open_blockers(case.tasks) if t.blocker]
     schemes = [{"scheme": r.scheme, "status": r.status, "status_hi": STATUS_HI[r.status],

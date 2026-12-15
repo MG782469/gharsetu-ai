@@ -144,6 +144,7 @@ class Case:
     floors: int = 1
     delay_stage: int | None = None
     funding_choice: str | None = None
+    demo_space: str = ""
 
 
 def new_case(case_id: str, channel: str, phone_hash: str | None) -> Case:
