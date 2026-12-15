@@ -17,6 +17,7 @@ from langgraph.graph import END, StateGraph
 from app.ai import fallbacks, rag
 from app.agents import journey as J
 from app.agents.roster import agent_name
+from app.domain.scan_review import ScanReviews, quality_issue
 from app.domain.photo_check import check_stage_photo
 from app.ai import script as scriptmod
 from app.ai.llm import Intent, Understanding
@@ -87,7 +88,7 @@ def valid_button(bid: str | None) -> bool:
         funds = "|".join(map(re.escape, FUND_BUTTON_TITLE))
         _BUTTON_PATTERNS = re.compile(
             rf"(consent|confirm|erase):(yes|no)|fact:({facts}):(yes|no)|scheme:(PMAY-G|AAY)"
-            rf"|house:({houses})(:[1-9])?|funding:plan|fund:({funds}|shg_loan_12|terms)(:v[0-9]{{1,12}})?|(approve|reject):({actions}):\d{{1,6}}"
+            rf"|scan:(yes|no):[a-f0-9]{{16}}|house:({houses})(:[1-9])?|funding:plan|fund:({funds}|shg_loan_12|terms)(:v[0-9]{{1,12}})?|(approve|reject):({actions}):\d{{1,6}}"
             rf"|progress:instalment:[1-5]:(yes|no)|status(:\w+)?|script:(deva|latn)|lang:(en|hi)|cost:(start|skip)|qa:ask")
     return bool(bid) and bool(_BUTTON_PATTERNS.fullmatch(bid))
 
@@ -114,6 +115,7 @@ VOICE_HI = {
 
 
 VOICE_EN = {
+    "filter": "Noise reduction is unavailable. Turn it off and retry.",
     "silent": "I could not hear any voice. Hold the phone near your mouth and speak again, or type.",
     "too_long": "Please send a voice note shorter than 30 seconds — one thing at a time.",
     "too_short": "The voice note was too short. Pause a moment and say the whole thing, or type.",
@@ -152,6 +154,8 @@ def _apply_script(llm, replies: list[dict]) -> list[dict]:
     """Turn every reply text and button title into Devanagari in one call; ids and audio never change."""
     slots = []
     for r in replies:
+        if r.get("kind") == "scan_review":
+            continue  # Never rewrite names or parcel numbers during transliteration.
         if r.get("text"):
             slots.append((r, None))
         for b in r.get("buttons", []) or []:
@@ -174,8 +178,9 @@ def _r(kind: str, text: str, buttons: list[dict] | None = None, polish: bool = F
     return d
 
 
-def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable | None = None, *, demo_samples=False, mixed_asr=None):
+def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable | None = None, *, demo_samples=False, review_scans=False, voice_reader=None):
     svc = service
+    reviews = ScanReviews()
 
     # ---------- helpers ----------
     def case(state):
@@ -560,8 +565,11 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
             if transcribe is None or ib.media is None:
                 return {"route": "voice_off", "understanding": None, "events": events + ["voice: off"]}
             try:
-                listen = mixed_asr if ib.preview_voice and J.lang_of(c) == J.EN and mixed_asr else transcribe
-                text = listen(ib.media, ib.mime or "audio/ogg")
+                if ib.preview_voice and ib.channel == "web" and voice_reader:
+                    text = voice_reader(ib.media, ib.mime or "audio/ogg", ib.voice_profile,
+                                        ib.denoise, J.lang_of(c) == J.EN)
+                else:
+                    text = transcribe(ib.media, ib.mime or "audio/ogg")
             except Exception as exc:
                 reason = getattr(exc, "reason", "service")
                 return {"route": "voice_failed", "understanding": None, "voice_reason": reason,
@@ -613,7 +621,7 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
             r = "help"
         elif ib.kind == "button":
             prefix = (ib.button_id or "").split(":")[0]
-            r = {"consent": "consent", "confirm": "confirm", "fact": "facts", "scheme": "scheme",
+            r = {"scan": "document", "consent": "consent", "confirm": "confirm", "fact": "facts", "scheme": "scheme",
                  "house": "cost", "funding": "funding", "fund": "funding", "approve": "approval",
                  "reject": "approval", "status": "status", "progress": "progress", "script": "script",
                  "cost": "cost", "qa": "qa", "lang": "lang"}.get(prefix, "help")
@@ -680,6 +688,7 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
         ib, c = state["inbound"], case(state)
         L = J.lang_of(c)
         if ib.button_id == "erase:yes":
+            reviews.discard(c.id)
             r = svc.erase_case(c.id, by="family")
             return {"erased": True, "replies": [{"type": "text", "text": J.t(L, "erased", ref=r["reference"]),
                                                   "kind": "erased"}],
@@ -764,19 +773,65 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
     def document(state: TurnState):
         ib, c = state["inbound"], case(state)
         L = J.lang_of(c)
-        if ib.kind != "image" or not ib.media:
-            return {"results": next_prompts(c, set()) or [_r("ask_document", J.t(L, "retake"))]}
+        review = review_scans and ib.channel == "web"
         sample = None
-        if demo_samples and ib.channel == "web":
-            from app.demo_samples import sample_fields
-            sample = sample_fields(ib.media)
-        fields = sample or llm.read_document(ib.media, ib.mime or "image/jpeg")
+        accepted = False
+        if ib.kind == "button" and (ib.button_id or "").startswith("scan:"):
+            _, decision, token = ib.button_id.split(":")
+            pending = reviews.take(c, token)
+            if not pending:
+                return {"results": [_r("retake", "This photo check expired. Please resend the photo."
+                                        if L == J.EN else "Yeh jaanch purani hai. Photo dobara bhejein.")]}
+            if decision == "no":
+                return {"results": [_r("retake", J.t(L, "retake"))]}
+            fields, ib.media, ib.mime = pending.fields, pending.image, pending.mime
+            accepted = True
+        else:
+            if ib.kind != "image" or not ib.media:
+                return {"results": next_prompts(c, set()) or [_r("ask_document", J.t(L, "retake"))]}
+            if demo_samples and ib.channel == "web":
+                from app.demo_samples import sample_fields
+                sample = sample_fields(ib.media)
+            if review:
+                reviews.discard(c.id)
+                problem = None if sample else quality_issue(ib.media)
+                if problem:
+                    tips = {"format": ("Use a JPEG, PNG or WebP photo.", "JPEG, PNG ya WebP photo bhejein."),
+                            "size": ("Send a full-page photo, up to 16 megapixels.", "Poore panne ki photo bhejein, 16 MP tak."),
+                            "contrast": ("Use even light without glare.", "Barabar roshni mein bina chamak ke photo lein."),
+                            "blur": ("Tap to focus on the name and hold the phone steady.", "Naam par focus karein aur phone sthir rakhein.")}
+                    return {"results": [_r("retake", tips[problem][0 if L == J.EN else 1], reason=problem)]}
+            fields = sample or llm.read_document(ib.media, ib.mime or "image/jpeg")
         if fields.doc_type == "unavailable":
             return {"results": [_r("doc_busy", J.t(L, "doc_busy"))]}
         if fields.doc_type in {"aadhaar", "pan_card", "land_record", "caste_certificate"} and not (fields.name or "").strip():
             return {"results": [_r("retake", J.t(L, "retake"))]}
         if fields.doc_type == "other" or not LOW_CONFIDENCE <= fields.confidence <= 1:
             return {"results": [_r("retake", J.t(L, "retake"))]}
+        if review and not accepted and not sample and fields.doc_type in {"aadhaar", "pan_card", "land_record", "caste_certificate"}:
+            if fields.confidence < 0.80 or not any(ch.isalpha() for ch in fields.name):
+                return {"results": [_r("retake", J.t(L, "retake"))]}
+            if fields.doc_type == "land_record":
+                fields = llm.complete_land(fields, ib.media, ib.mime or "image/jpeg")
+                if fields.doc_type != "land_record" or not (fields.khata_no or fields.plot_no):
+                    return {"results": [_r("retake", "Please show the owner name and Khata or Khasra / plot number clearly in one photo."
+                                           if L == J.EN else "Naam aur Khata ya Khasra / plot number ek photo mein saaf dikhayein.")]}
+            token = reviews.offer(c, fields, ib.media, ib.mime or "image/jpeg")
+            doc = J.DOC_SHORT[L].get(fields.doc_type, J.doc_name(L, fields.doc_type))
+            question = (f"I read {doc} • {fields.name}. Do the document type and full name match the photo? Check before saving."
+                        if L == J.EN else f"Maine padha {doc} • {fields.name}. Kagaz aur poora naam photo se milte hain?")
+            if fields.doc_type == "land_record":
+                labels = [("Parent / spouse", "Pita / jeevansathi", fields.father_or_husband_name),
+                          ("Village", "Gaon", fields.village), ("Khata", "Khata", fields.khata_no),
+                          ("Khasra / plot", "Khasra / plot", fields.plot_no), ("Area", "Rakba", fields.area),
+                          ("Land type", "Zameen ka prakar", fields.land_type)]
+                missing = "not read" if L == J.EN else "padh nahi paaya"
+                question += "".join(f"\n• {en if L == J.EN else hi} — {v or missing}" for en, hi, v in labels)
+                question += ("\nCheck every value. This is a transcription only." if L == J.EN else
+                             "\nSabhi jaankari jaanchein. Yeh sirf kagaz ki padhai hai.")
+            return {"results": [_r("scan_review", question, [
+                {"id": f"scan:yes:{token}", "title": "Yes, save" if L == J.EN else "Haan, rakhein"},
+                {"id": f"scan:no:{token}", "title": "Retake" if L == J.EN else "Dobara photo"}], doc_type=fields.doc_type)]}
         check = None
         if fields.doc_type == "stage_photo":
             ctx = svc.photo_context(c.id)
@@ -786,7 +841,7 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
                                       prior=ctx["prior"], site=ctx["site"], now=svc.clock())
         name = f"{fields.doc_type}-{ib.msg_id}.jpg"
         path = svc.files.put(c.id, name, ib.media, ib.mime or "image/jpeg")
-        ch = svc.add_document(c.id, fields, path, check=check)
+        ch = svc.add_document(c.id, fields, path, check=check, expected_version=c.version if accepted else None)
         if check is not None and not check.accept:
             return {"results": [_r("photo_review", "📷 Photo mil gayi, dhanyavaad. Ek baat dekhni hogi:\n"
                                                     + "\n".join("• " + x for x in check.reasons_hi))]}

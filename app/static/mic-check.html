@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Microphone check · GharSetu AI</title>
+<link rel="stylesheet" href="/static/gs.css?v=3">
+<style>
+body{background:linear-gradient(160deg,#f8eee2,#fbf6ef 45%,#e6f4ef);min-height:100vh}
+main{width:min(720px,100%);margin:auto;padding:22px 16px 60px}
+header,.line,.buttons{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(25px,5vw,36px);line-height:1.15;margin:26px 0 8px;letter-spacing:-.035em}
+p{margin:4px 0 14px;color:var(--ink-2)}
+section{margin:16px 0}
+label{display:flex;align-items:center;gap:10px;font-size:15px;cursor:pointer}
+input{width:19px;height:19px;accent-color:var(--leaf-700);flex:none}
+select{max-width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;font:inherit;color:var(--ink);background:white}
+blockquote{margin:15px 0;border-radius:12px;padding:18px;background:var(--leaf-100);color:#064e40;font-size:clamp(19px,3.4vw,26px);font-weight:650;line-height:1.4}
+small{font-size:14px;color:var(--ink-3)}
+progress{width:100%;height:9px;accent-color:var(--leaf-700);margin:12px 0}
+audio{width:100%;margin-top:12px}
+.buttons{justify-content:flex-start;margin-top:12px}
+#record.on{background:var(--bad)}
+#feedback{font-weight:600;overflow-wrap:anywhere}
+#feedback:empty{display:none}
+ol{margin:0;padding:0;list-style:none}
+li{padding:15px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+li strong{display:block;margin-top:5px}
+.pass{color:var(--ok)}.warn{color:var(--warn)}
+h2{font-size:19px;margin:0 0 12px}
+hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+@media(max-width:460px){.card-pad{padding:16px}.line label{width:100%}.line select{width:100%}.buttons button{flex:auto}}
+</style>
+</head>
+<body>
+<main>
+<header><a href="/" class="brand"><svg aria-hidden="true"><use href="/static/icons.svg#logo"/></svg>GharSetu AI</a><a class="btn btn-ghost btn-sm" href="/chat">Back to chat</a></header>
+<h1>Check your microphone</h1>
+<p>Try a short phrase in your normal voice. This test stays separate from your family case.</p>
+<section class="card card-pad">
+<div class="line"><b>1 · Read aloud</b><select id="language" aria-label="Practice language">
+<option value="en">English</option><option value="hi">हिन्दी</option><option value="mix">Hinglish</option></select></div>
+<blockquote id="phrase"></blockquote>
+<div class="line"><button class="btn btn-primary" id="record"><svg class="i"><use href="/static/icons.svg#mic"/></svg><span id="recordLabel">Record</span></button>
+<small id="duration">Up to 15 seconds</small></div>
+<progress id="level" aria-label="Microphone level" max="1" value="0"></progress>
+<div id="signal" role="status">Your recording stays on this device until you choose Check transcript.</div>
+<audio id="play" controls hidden></audio>
+</section>
+<section class="card card-pad">
+<div class="line"><b>2 · Compare what it heard</b><select id="engine" aria-label="Speech recognition">
+<option value="codemix">Gnani · English + Hindi</option><option value="hindi">Gnani · Hindi</option><option value="gemini">Gemini · multilingual</option></select></div>
+<hr>
+<label><input id="filter" type="checkbox">Extra background noise reduction</label>
+<p><small>Try the same clip with this on and off. Filtering can also remove soft words.</small></p>
+<label><input id="allow" type="checkbox">I agree to send this test clip to GharSetu and the selected speech provider. Use only the practice phrase.</label>
+<div class="buttons"><button id="check" class="btn btn-primary" disabled>Check transcript</button><button id="save" class="btn btn-ghost">Use settings in chat</button></div>
+<div role="status" id="feedback"></div>
+</section>
+<section class="card card-pad" id="history" hidden>
+<div class="line"><h2>Results on this device</h2><button id="clear" class="btn btn-quiet btn-sm">Clear results</button></div>
+<p><small>Comparison ignores case, punctuation and extra spaces. Different scripts or spellings can still mean the same thing.</small></p>
+<ol id="results"></ol>
+</section>
+<small>GharSetu does not save these test clips as case documents. Leaving the page clears the recordings and results. Only settings you choose to save carry over to chat.</small>
+</main>
+<script src="/static/voice.js?v=4"></script>
+<script src="/static/mic-check.js?v=1"></script>
+</body></html>

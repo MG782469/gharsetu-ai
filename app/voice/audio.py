@@ -95,11 +95,13 @@ def voice_mode(settings) -> str:
     return "mock"
 
 
-def transcribe_audio(data: bytes, mime: str, settings, transport=None, llm=None, *, profile=None) -> str:
-    gnani = settings.GNANI_MODE == "live" and settings.GNANI_API_KEY
+def transcribe_audio(data: bytes, mime: str, settings, transport=None, llm=None, *, profile=None, denoise=False) -> str:
+    gnani = settings.GNANI_MODE == "live" and settings.GNANI_API_KEY and profile != "gemini"
     if not gnani and (llm is None or not hasattr(llm, "transcribe")):
         raise AudioError("mock")
     wav, _ = to_wav16k(data, mime)  # length checks run before any service hears it
+    if denoise:
+        wav = reduce_background(wav)
     if not gnani:
         got = llm.transcribe(wav, "audio/wav")
         if got is None:
@@ -135,3 +137,20 @@ def to_mp3(wav: bytes) -> bytes | None:
     except (OSError, subprocess.TimeoutExpired):
         return None
     return proc.stdout if proc.returncode == 0 and proc.stdout else None
+
+
+def reduce_background(wav: bytes) -> bytes:
+    """Optional noise suppression for a validated mono voice clip. Avoid changing clean audio."""
+    exe = _ffmpeg()
+    if not exe:
+        raise AudioError("filter")
+    try:
+        p = subprocess.run([exe, "-loglevel", "error", "-f", "wav", "-i", "pipe:0", "-af",
+                            "highpass=f=95,afftdn=nr=10:nf=-32:tn=1,adelay=250,apad=pad_dur=0.45",
+                            "-t", str(MAX_SECONDS), "-ar", "16000", "-ac", "1", "-f", "wav", "pipe:1"],
+                           input=wav, capture_output=True, timeout=8)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise AudioError("filter") from exc
+    if p.returncode or not p.stdout:
+        raise AudioError("filter")
+    return _fix_header(p.stdout)

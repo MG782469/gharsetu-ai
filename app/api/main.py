@@ -37,7 +37,7 @@ from app import roles as roles_mod
 from app.service import FAULTS, CaseService
 from app.storage.files import LocalFileStore, make_file_store
 from app.storage.repo import dumps, make_repo
-from app.voice.audio import speak, to_mp3, transcribe_audio, voice_mode
+from app.voice.audio import AudioError, speak, to_mp3, transcribe_audio, voice_mode
 
 log = logging.getLogger("gharsetu.api")
 ROOT = Path(__file__).resolve().parents[2]
@@ -59,6 +59,8 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
     llm_mod.METRICS_SINK = metrics
     svc = CaseService(repo, files, clock, salt=s.PHONE_SALT)
     meta = MetaClient(s.WHATSAPP_TOKEN, s.WHATSAPP_PHONE_NUMBER_ID, http=http) if s.WHATSAPP_MODE == "live" else None
+    created_at = time.monotonic()
+    mic_limit = RateLimiter(12)
     limiter = RateLimiter(s.RATE_LIMIT_PER_MIN)
     answered: dict[str, dict] = {}           # "sid:msg_id" -> response, so a resend after a dropped reply gets it again
     def push(case_id: str, reply: dict) -> None:
@@ -81,10 +83,15 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
     def transcribe(data: bytes, mime: str) -> str:
         return transcribe_audio(data, mime, s, llm=llm)
 
-    def transcribe_mixed(data: bytes, mime: str) -> str:
-        return transcribe_audio(data, mime, s, llm=llm, profile="codemix")
+    def voice_reader(data, mime, profile, denoise, english):
+        if profile == "auto":
+            profile = "codemix" if english else None
+        if profile in ("codemix", "hindi") and voice_mode(s) != "gnani" and not s.gemini_keys:
+            raise AudioError("mock")
+        return transcribe_audio(data, mime, s, llm=llm, profile=profile, denoise=denoise)
 
-    graph = build_graph(svc, llm, transcribe, tts, demo_samples=s.DEMO_PUBLIC, mixed_asr=transcribe_mixed)
+    graph = build_graph(svc, llm, transcribe, tts, demo_samples=s.DEMO_PUBLIC,
+                        review_scans=isinstance(llm, GeminiPool), voice_reader=voice_reader)
 
     def deliver_followups(pairs) -> list[dict]:
         out = []
@@ -98,11 +105,23 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
 
     @asynccontextmanager
     async def lifespan(app):
-        task = None
+        task = index_task = None
         if start_scheduler:
             try:
-                from app.demo_seed import bootstrap
-                log.info("bootstrap %s", await asyncio.to_thread(bootstrap, svc, llm))
+                if s.DEMO_PUBLIC:
+                    # Per-browser demo cases are created on first inbox/dashboard access.
+                    from app.ai.rag import prepare_public
+                    finish = await asyncio.to_thread(prepare_public, repo, llm)
+
+                    async def refresh_vectors():
+                        try:
+                            log.info("Updated %s rule vectors", await asyncio.to_thread(finish))
+                        except Exception:
+                            log.exception("Embedding refresh failed; keyword search available")
+                    index_task = asyncio.create_task(refresh_vectors())
+                else:
+                    from app.demo_seed import bootstrap
+                    log.info("bootstrap %s", await asyncio.to_thread(bootstrap, svc, llm))
             except Exception:
                 log.exception("bootstrap failed; continuing without demo seed")
             async def loop():
@@ -114,8 +133,9 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
                         log.exception("follow-up loop failed")
             task = asyncio.create_task(loop())
         yield
-        if task:
-            task.cancel()
+        for job in (task, index_task):
+            if job:
+                job.cancel()
 
     app = FastAPI(title="GharSetu AI", lifespan=lifespan)
     app.state.service = svc
@@ -170,9 +190,49 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
 
     # ---------- family channel: web chat ----------
     @app.get("/api/health")
-    def health():
+    def health(response: Response):
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["X-App-Uptime-Seconds"] = str(int(time.monotonic() - created_at))
         return {"ok": True, "storage": s.storage_backend, "llm_keys": len(s.gemini_keys), "model": s.GEMINI_MODEL,
                 "voice": voice_mode(s), "whatsapp": s.WHATSAPP_MODE}
+
+    def mic_options(form):
+        profile = str(form.get("voice_profile", "auto"))
+        if profile not in ("auto", "hindi", "codemix", "gemini"):
+            raise HTTPException(400, "Unknown speech option")
+        if profile in ("hindi", "codemix") and voice_mode(s) != "gnani":
+            raise HTTPException(422, "Gnani is unavailable")
+        if profile == "gemini" and not s.gemini_keys:
+            raise HTTPException(422, "Gemini is unavailable")
+        return profile, form.get("denoise") == "1"
+
+    @app.post("/api/voice/check")
+    async def check_voice(request: Request):
+        # This short test does not create a case, store a recording or run the agent.
+        if not mic_limit.allow(request.client.host if request.client else "shared"):
+            raise HTTPException(429, "Please wait a minute before another check")
+        size = request.headers.get("content-length", "")
+        if not size.isdigit() or int(size) > 650000:
+            raise HTTPException(413, "Record a shorter test clip")
+        form = await request.form(max_files=1, max_fields=4)
+        if form.get("consent") != "1":
+            raise HTTPException(400, "Please consent to transcription first")
+        profile, denoise = mic_options(form)
+        clip = form.get("file")
+        if not hasattr(clip, "read") or profile == "auto":
+            raise HTTPException(400, "Choose a provider and record a test clip")
+        wav = await clip.read()
+        from app.voice.audio import _wav_info
+        fmt = _wav_info(wav)
+        if not fmt or fmt[:3] != (1, 2, 16000) or len(fmt[3]) > 16 * 32000:
+            raise HTTPException(400, "Expected a short mono 16 kHz recording")
+        try:
+            heard = await asyncio.to_thread(voice_reader, wav, "audio/wav", profile, denoise, False)
+        except AudioError as e:
+            raise HTTPException(422, {"silent": "No speech detected. Move closer and try again.",
+                                      "filter": "Turn off noise reduction and retry.",
+                                      "too_short": "Speak for a little longer."}.get(e.reason, "Speech service unavailable. Try again.")) from e
+        return JSONResponse({"heard": heard, "profile": profile}, headers={"Cache-Control": "no-store"})
 
     @app.post("/api/channel/inbound")
     async def inbound(request: Request):
@@ -200,6 +260,8 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
             ib = Inbound(str(form.get("msg_id") or uuid.uuid4().hex), sid, clock(), kind, None, data,
                          up.content_type if up is not None else None, None, channel="web")
             ib.preview_voice = kind == "audio" and form.get("preview") == "1"
+            if ib.preview_voice:
+                ib.voice_profile, ib.denoise = mic_options(form)
         else:
             body = await json_object(request)
             button, text = body.get("button_id"), body.get("text") or ""
@@ -575,6 +637,10 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
     @app.get("/")
     def index():
         return page("index.html")
+
+    @app.get("/mic-check")
+    def mic_check():
+        return page("mic-check.html")
 
     @app.get("/chat")
     def chat():

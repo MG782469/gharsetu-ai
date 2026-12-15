@@ -305,8 +305,10 @@ class CaseService:
         self._commit(c, v)
         return ch
 
-    def add_document(self, case_id: str, fields: DocFields, path: str, check=None) -> PlanChange:
+    def add_document(self, case_id: str, fields: DocFields, path: str, check=None, *, expected_version=None) -> PlanChange:
         c = self._load(case_id)
+        if expected_version is not None and c.version != expected_version:
+            raise ValueError("Photo review expired")
         v = c.version
         fields.path = path
         if check is not None:

@@ -79,7 +79,7 @@ Ramesh (2 acres irrigated, ₹40,000 savings, kachcha house, Ranchi) messages Gh
 
 | Check | Result (synthetic, in-sample) |
 |---|---|
-| Unit + integration tests | `py -m pytest -q` → **375 passed**, 1 skipped (Postgres test runs when `TEST_DATABASE_URL` is set) |
+| Unit + integration tests | `py -m pytest -q` → **382 passed**, 1 skipped (Postgres test runs when `TEST_DATABASE_URL` is set) |
 | Scheme rules benchmark | **48/48** scenarios (every PMAY-G exclusion, deprivation, boundaries, unknown fields, AAY, non-JH, state written as "Jharkhand" / "झारखंड" / missing) |
 | Name match | 34/40 exact; **0 real mismatches passed as a match** (near names go to a person) |
 | Fault injection | **30/30** (10 × 3 kinds at seeded random points); **0** actions executed without a current approval |
@@ -139,3 +139,11 @@ For device testing open /chat on HTTPS, grant consent, hold the microphone, say 
 On repeat visits the service worker can show a cached chat shell after 1.5 seconds while a network request continues. The first visit still needs the host. API responses are never served from this cache. Before a presentation, open /chat and check /api/health once. A healthy response does not test media providers.
 
 Funding choices carry the case version. Older messages remain readable, but obsolete buttons are disabled. If the server rejects an older quote, use My status to request the current options. A shared bank card lists pending loan approval separately from unrelated blockers.
+
+### Validate a release on a phone
+
+Open `/mic-check` over HTTPS. Record a practice phrase in Hindi, English or Hinglish, play it back and consent before sending. Compare Hindi and mixed recognition on the same clip with the filter off and on. Save the clearest setting for chat. Repeat with different speakers in quiet and noisy rooms. Check names, numbers and negations manually. A phrase match measures one clip only.
+
+For a web scan use a fictional document outside the sample set. Confirm the extracted fields before saving. Check an obscured name and a defocused image separately. A pending review expires after five minutes and can be lost on a restart or memory eviction. Retake incomplete or incorrect records. OCR does not authenticate ownership.
+
+Close demo tabs and leave the service idle, then run `py scripts/measure_startup.py` once. Compare the first request with both repeats and check the process uptime against Render events. A slow response alone cannot prove an idle wake-up. Cached pages can open before the server is ready. The first visit still needs a working connection.
