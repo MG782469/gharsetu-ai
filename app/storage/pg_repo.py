@@ -139,6 +139,10 @@ class PgRepository(ReplyStore):
         rows = self._q("insert into seen_messages(id) values(%s) on conflict do nothing returning id", (msg_id,))
         return not rows
 
+    def indexed_rules(self):
+        return {r[0]: (r[1], r[2]) for r in self._q(
+            "select id, data, embedding is not null from rule_chunks")}
+
     def upsert_rule_chunks(self, chunks):
         with self._lock, self._conn.transaction(), self._conn.cursor() as cur:
             for c in chunks:

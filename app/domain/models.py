@@ -123,6 +123,7 @@ class DocFields:
     category: str | None = None      # caste certificate: SC / ST / OBC
     path: str | None = None
     check: dict | None = None  # stage photos: photo_check result (verdict, reasons, phash, gps, taken_at)
+    land_type: str | None = None
 
 
 @dataclass

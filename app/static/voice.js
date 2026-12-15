@@ -20,7 +20,13 @@
     const off = new OfflineAudioContext(1, Math.max(1, Math.ceil(decoded.duration * 16000)), 16000);
     const src = off.createBufferSource(); src.buffer = decoded; src.connect(off.destination); src.start();
     const out = await off.startRendering();
-    return { wav: encodeWav(out.getChannelData(0), 16000), seconds: decoded.duration };
+    const pcm = out.getChannelData(0);
+    let energy=0, clipped=0;
+    for (const x of pcm) { energy+=x*x; if (Math.abs(x)>.985) clipped++; }
+    const rms=Math.sqrt(energy/pcm.length);
+    const warning=clipped/pcm.length>.01 ? 'Audio is clipping. Move away from the microphone.' :
+      rms<.005 ? 'Very low volume. Move closer to the microphone.' : '';
+    return { wav: encodeWav(pcm, 16000), seconds: decoded.duration, warning };
   }
 
   /* start({maxSeconds, onTick(sec), onLevel(0..1)}) -> controller {stop(), cancel()}
@@ -30,7 +36,7 @@
     if (!navigator.mediaDevices || !global.MediaRecorder) throw new Error('This browser cannot record audio');
     let stream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
     } catch (e) { throw new Error('Microphone permission denied or unavailable'); }
     let mr;
     try { mr = new MediaRecorder(stream); }

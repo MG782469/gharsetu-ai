@@ -131,6 +131,13 @@ class SqliteRepository(ReplyStore):
             self._db.commit()
             return cur.rowcount == 0
 
+    def indexed_rules(self):
+        result = {}
+        for row in self._q("select data from rule_chunks"):
+            item = json.loads(row[0])
+            result[item["id"]] = (item, bool(item.pop("embedding", None)))
+        return result
+
     def upsert_rule_chunks(self, chunks):
         with self._lock:
             self._db.executemany(

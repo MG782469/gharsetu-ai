@@ -52,12 +52,40 @@ def load_corpus(directory: Path = CORPUS_DIR) -> list[dict]:
     return chunks
 
 
+def prepare_public(repo, llm):
+    """Install changed keyword sources first. Never wait for remote vectors to serve the chat."""
+    existing = repo.indexed_rules()
+    changed, pending = [], []
+    model = getattr(llm, "embed_model", None)
+    for chunk in load_corpus():
+        previous, has_vector = existing.get(chunk["id"], ({}, False))
+        if any(previous.get(k) != v for k, v in chunk.items()):
+            changed.append(chunk)
+        elif has_vector and previous.get("_embed_model") == model:
+            continue
+        pending.append(chunk)
+    if changed:
+        repo.upsert_rule_chunks(changed)
+
+    def finish():
+        if not pending:
+            return 0
+        vectors = llm.embed([x["title"] + "\n" + x["text"] for x in pending])
+        if not vectors or len(vectors) != len(pending):
+            return 0
+        repo.upsert_rule_chunks([dict(chunk, embedding=vector, _embed_model=model)
+                                 for chunk, vector in zip(pending, vectors)])
+        return len(pending)
+    return finish
+
+
 def ingest(repo, llm) -> int:
     chunks = load_corpus()
     vectors = llm.embed([c["title"] + "\n" + c["text"] for c in chunks]) if chunks else None
     if vectors and len(vectors) == len(chunks):
         for c, v in zip(chunks, vectors):
             c["embedding"] = v
+            c["_embed_model"] = getattr(llm, "embed_model", None)
     repo.upsert_rule_chunks(chunks)
     return len(chunks)
 

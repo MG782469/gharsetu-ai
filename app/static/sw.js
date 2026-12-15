@@ -1,12 +1,12 @@
 /* GharSetu offline shell: the chat opens even with no network, so a family can write and queue messages (🕓).
    Network first: when online the page and files always come fresh (a redeploy shows at once);
    the saved copy is used only when the network fails. API calls are never cached. */
-const CACHE = 'gharsetu-shell-v7';
-const SHELL = ['/chat', '/static/gs.css?v=3', '/static/chat.css?v=8', '/static/voice.js?v=3', '/static/chat.js?v=12',
+const CACHE = 'gharsetu-shell-v8';
+const SHELL = ['/', '/chat', '/mic-check', '/static/mic-check.js?v=1', '/static/gs.css?v=3', '/static/chat.css?v=8', '/static/voice.js?v=4', '/static/chat.js?v=13',
   '/static/roles.js?v=5', '/static/icons.svg'];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).catch(() => {}).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (e) => {
@@ -17,7 +17,7 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
-  if (!(url.pathname === '/chat' || url.pathname.startsWith('/static/'))) return;  // API, media, dashboard: network only
+  if (!['/', '/chat', '/mic-check'].includes(url.pathname) && !url.pathname.startsWith('/static/')) return;  // API, media, dashboard: network only
   // Keep trying the network, but do not block a returning visitor on a sleeping instance.
   const shell = caches.open(CACHE);
   const network = fetch(e.request);
@@ -27,7 +27,8 @@ self.addEventListener('fetch', (e) => {
   e.respondWith((async () => {
     const saved = await (await shell).match(e.request, {ignoreSearch: url.pathname === '/chat'});
     if (!saved) return network;
-    const fallback = new Promise(resolve => setTimeout(() => resolve(saved), 1500));
+    if (url.pathname.startsWith('/static/')) return saved;
+    const fallback = new Promise(resolve => setTimeout(() => resolve(saved), 900));
     return Promise.race([network.then(r => r.status >= 500 ? saved : r).catch(() => saved), fallback]);
   })());
 });
