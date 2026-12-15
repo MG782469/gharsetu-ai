@@ -66,6 +66,8 @@ def to_wav16k(data: bytes, mime: str) -> tuple[bytes, float]:
         raise AudioError("too_long")
     if seconds < MIN_SECONDS:
         raise AudioError("too_short")
+    if not any(info[3]):
+        raise AudioError("silent")
     return out, seconds
 
 

@@ -49,10 +49,10 @@ BLOCKER_HI = {
 SHARE = "share_readiness_pack"
 # What the bank card shows after the family's "Haan" — the consent text names exactly these.
 BANK_SEES_HI = ("naam, case number, taiyaari %, 5 jaanch (zameen, kagaz, naam milaan, yojana, paise ka plan), "
-                "khuli rukawaton ki ginti, sabse badi paise ki kami, SHG loan ki rakam aur manzoori ki sthiti, aur signed QR mein yojana ki jaanch")
+                "khuli rukawaton ki ginti, sabse badi paise ki kami, SHG loan ki rakam, avadhi aur manzoori ki sthiti, aur signed QR mein yojana ki jaanch")
 BANK_HIDDEN_HI = "Aadhaar number, phone, aay, gaon, zameen ka khata"
 BANK_SEES_EN = ("name, case number, readiness %, the 5 checks (land, documents, name match, scheme, money plan), "
-                "the number of open problems, largest money gap, SHG amount and sanction status, and scheme screening results on the signed QR")
+                "the number of open problems, largest money gap, SHG amount and sanction status, repayment term, and scheme screening results on the signed QR")
 BANK_HIDDEN_EN = "Aadhaar number, phone, income, village, land khata"
 
 
@@ -257,7 +257,7 @@ def view_bank(svc, c, lang=None):
                       ("Gap without pending loan" if pending else "Largest gap",
                        format_inr(p.max_gap_inr) if p.max_gap_inr is not None else "Unknown"),
                       ("Open problems", str(len(p.open_blockers))),
-                      ("SHG loan", (format_inr(loan) + (" · pending" if pending else " · sanctioned")) if loan else None)],
+                      ("SHG loan", (format_inr(loan) + f" · {c.loan_months} months" + (" · pending" if pending else " · sanctioned")) if loan else None)],
                      status=("Shared by family", "ok"), actions=actions,
                      hidden=["Aadhaar number", "Phone", "Income", "Village", "Land account"],
                      note="This summary does not grant a loan.")
@@ -269,7 +269,7 @@ def view_bank(svc, c, lang=None):
                   ("Checks", " · ".join(("✓ " if ok else "○ ") + lbl for lbl, ok in p.checks)),
                   ("Sabse badi kami", format_inr(p.max_gap_inr) if p.max_gap_inr else "—"),
                   ("Rukawat", str(len(p.open_blockers))),
-                  ("SHG loan", (f"{format_inr(money['loan_inr'])} · " + ("manzoor" if money["loan_sanctioned"] else "maanga gaya, manzoori baaki"))
+                  ("SHG loan", (f"{format_inr(money['loan_inr'])} · {c.loan_months} mahine · " + ("manzoor" if money["loan_sanctioned"] else "maanga gaya, manzoori baaki"))
                    if money["loan_inr"] else None)],
                  status=("Family ne share kiya", "ok"),
                  actions=[_act("passport", "🔏 Signed passport QR kholein")] + loan_actions,
@@ -351,9 +351,9 @@ def act(svc, role: str, case_id: str, action: str, notify, credential) -> dict:
     if action == "sanction_loan":
         svc.sanction_loan(c.id, by=role, expected_version=c.version)
         amt = format_inr(svc.funding_state(svc.repo.get_case(c.id))["loan_inr"])
-        notify(c, _text(f"✅ The SHG has sanctioned your loan of {amt}. The projected gap is zero. Check My status to review your next step.\n_{SIMULATED_LABEL}_"
+        notify(c, _text(f"✅ The SHG has sanctioned your loan of {amt} for {c.loan_months} months. The projected gap is zero. Check My status to review your next step.\n_{SIMULATED_LABEL}_"
                         if _en(c) else
-                        f"✅ SHG ne aapka {amt} ka loan manzoor kiya. Plan mein kami ab ₹0 hai. Agle kadam ke liye Mera status dekhein.\n_{SIMULATED_LABEL}_"))
+                        f"✅ SHG ne aapka {amt} ka loan {c.loan_months} mahine ke liye manzoor kiya. Plan mein kami ab ₹0 hai. Agle kadam ke liye Mera status dekhein.\n_{SIMULATED_LABEL}_"))
         return {"ok": True, "message": "Loan sanctioned (simulated). Family informed."}
     if action == "retake":
         notify(c, _text("📷 The Block office asked for the stage photo again. Send a clear photo of the work in daylight."

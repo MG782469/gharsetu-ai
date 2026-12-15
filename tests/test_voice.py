@@ -151,3 +151,8 @@ def test_health_reports_which_ear_is_listening(tmp_path):
     s = Settings(CASE_DB_PATH=str(tmp_path / "h.sqlite3"), GEMINI_API_KEY="k")
     app = create_app(s, llm=FakeLLM({}), clock=lambda: NOW, upload_root=str(tmp_path / "u"), start_scheduler=False)
     assert TestClient(app).get("/api/health").json()["voice"] == "gemini"
+
+
+def test_silence_before_recognition():
+    with pytest.raises(AudioError, match="silent"):
+        to_wav16k(make_wav(2, rate=16000, tone=False), "audio/wav")

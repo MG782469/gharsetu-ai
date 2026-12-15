@@ -54,6 +54,7 @@ def case_from_row(id_: str, channel: str, phone_hash: str | None, version: int, 
                 documents=[DocFields(**x) for x in d.get("documents", [])], facts_pending=d.get("facts_pending", {}),
                 house_type=d.get("house_type"), floors=d.get("floors", 1),
                 delay_stage=d.get("delay_stage"), funding_choice=d.get("funding_choice"),
+                loan_months=12 if d.get("loan_months") == 12 else 6,
                 demo_space=d.get("demo_space", ""))
 
 

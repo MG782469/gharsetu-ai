@@ -65,6 +65,7 @@ def build_pack(case: Case, screening: list[ScreeningResult], cost: CostEstimate 
     cost_d = {"total_inr": cost.total_inr, "stages": [s.cost_inr for s in cost.stages], "label": cost.label} if cost else {}
     cash_d = ({"max_shortfall_inr": cash.max_shortfall_inr, "gap_without_pending_loan": cash.pending_gap_inr, "stage": cash.max_shortfall_stage,
                "first_shortfall_stage": cash.first_shortfall_stage, "loan_inr": cash.loan_inr,
+               "loan_months": cash.loan_months if cash.loan_inr else None, "loan_emi_inr": cash.loan_emi_inr,
                "loan_state": ("Manzoor (SIMULATED)" if loan_sanctioned(case.funding_choice) else "Manzoori baaki") if cash.loan_inr else "Nahi",
                "money_ready": "Haan" if money_arranged(cash, case.funding_choice) else "Nahi",
                "final_balance_inr": cash.final_balance_inr, "label": "assumption"} if cash else {})

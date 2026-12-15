@@ -400,3 +400,26 @@ def test_rejected_combined_readback_discards_location_and_money(env):
     say(g, button="confirm:no")
     f = case(svc).facts
     assert f.build_location is None and f.savings_inr is None and f.household_income_month_inr is None
+
+
+def test_status_avoids_remote_understanding(env, monkeypatch):
+    svc, g = env
+    say(g, button="consent:yes")
+    monkeypatch.setattr(FakeLLM, "understand", lambda *args: pytest.fail("remote call"))
+    assert say(g, "my status").replies[0]["kind"] == "passport"
+
+
+def test_early_upload_mismatch_and_retake(env, monkeypatch):
+    svc, g = env
+    say(g, button="consent:yes")
+    docs = iter([DocFields("aadhaar", name="Anita Roy", confidence=.95),
+                 DocFields("land_record", name="Meera Das", confidence=.94),
+                 DocFields("land_record", name="  ", confidence=.99),
+                 DocFields("land_record", name="Anita Roy", confidence=.96)])
+    monkeypatch.setattr(FakeLLM, "read_document", lambda *args: next(docs))
+    say(g, image=b"identity")
+    assert "blocker" in [r["kind"] for r in say(g, image=b"wrong").replies]
+    assert say(g, image=b"unclear").replies[0]["kind"] == "retake"
+    assert svc.name_problems(case(svc))
+    say(g, image=b"correct")
+    assert not svc.name_problems(case(svc))

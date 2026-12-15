@@ -87,7 +87,7 @@ def valid_button(bid: str | None) -> bool:
         funds = "|".join(map(re.escape, FUND_BUTTON_TITLE))
         _BUTTON_PATTERNS = re.compile(
             rf"(consent|confirm|erase):(yes|no)|fact:({facts}):(yes|no)|scheme:(PMAY-G|AAY)"
-            rf"|house:({houses})(:[1-9])?|funding:plan|fund:({funds})|(approve|reject):({actions}):\d{{1,6}}"
+            rf"|house:({houses})(:[1-9])?|funding:plan|fund:({funds}|shg_loan_12|terms)|(approve|reject):({actions}):\d{{1,6}}"
             rf"|progress:instalment:[1-5]:(yes|no)|status(:\w+)?|script:(deva|latn)|lang:(en|hi)|cost:(start|skip)|qa:ask")
     return bool(bid) and bool(_BUTTON_PATTERNS.fullmatch(bid))
 
@@ -367,7 +367,7 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
             from app.roles import bank_reference
             ref = bank_reference(c)
             plan = svc.cash(c)
-            budget = [_r("budget", budget_note(c, plan.loan_inr, plan.loan_emi_inr))] if plan else []
+            budget = [_r("budget", budget_note(c, plan.loan_inr))] if plan else []
             return budget + [_r("loan_pending", f"Request {ref} · Loan pending. Open Bank / SHG to request the summary. Approve sharing on the family phone, then simulate sanction at the bank. Check My status afterwards."
                        if J.lang_of(c) == J.EN else f"Request {ref} · Loan ki manzoori baaki hai. Bank / SHG se summary maangein, family phone par Haan dein. Bank mein simulated manzoori ke baad Mera status dekhein.")]
         if svc.review_ready(c) and not (c.facts_pending.get("_await") or {}).get("action") == "share_readiness_pack":
@@ -454,14 +454,15 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
             return f"Stage {first - 1} tak paise kaafi hain."
         return ""
 
-    def budget_note(c, loan, emi):
+    def budget_note(c, loan):
         from app.domain.cashflow import SHG_RATE_PER_YEAR
         en = J.lang_of(c) == J.EN
         income = c.facts.household_income_month_inr
         expenses = c.facts.monthly_expenses_inr
-        alt = round(loan * (1 + SHG_RATE_PER_YEAR) / 12)
-        note = (f"12-month comparison only: ~{format_inr(alt)}/month, total interest {format_inr(round(loan * SHG_RATE_PER_YEAR))}. "
-                if en else f"Sirf tulna: 12 mahine ki EMI ~{format_inr(alt)}, kul byaaj {format_inr(round(loan * SHG_RATE_PER_YEAR))}. ")
+        emi = round((loan + round(loan * SHG_RATE_PER_YEAR / 2)) / 6)
+        alt = round((loan + round(loan * SHG_RATE_PER_YEAR)) / 12)
+        note = (f"12-month demo option: ~{format_inr(alt)}/month, total interest {format_inr(round(loan * SHG_RATE_PER_YEAR))}. "
+                if en else f"Demo: 12 mahine ki EMI ~{format_inr(alt)}, kul byaaj {format_inr(round(loan * SHG_RATE_PER_YEAR))}. ")
         if income is None:
             return note + ("Household income unknown." if en else "Kul kamai pata nahi.")
         if expenses is None:
@@ -470,12 +471,12 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
         left = income - expenses
         return note + (("After expenses and EMI" if en else "Kharche aur EMI ke baad") +
                        f" (6 / 12 months): {format_inr(left-emi)} / {format_inr(left-alt)}." +
-                       ((" ⚠ Monthly deficit. Review costs before borrowing." if en else " ⚠ Mahine ka budget kam hai.") if left < emi else ""))
+                       ((" ⚠ Monthly deficit for both terms." if en else " ⚠ Mahine ka budget kam hai.") if left < alt else (" ⚠ Monthly deficit for 6 months." if en else " ⚠ 6 mahine mein budget kam hai.") if left < emi else ""))
 
     def pending_money(plan, lang):
         gap, projected, loan, emi = map(format_inr, (plan.pending_gap_inr, plan.max_shortfall_inr, plan.loan_inr, plan.loan_emi_inr))
-        return (f"Gap without this loan: {gap}. SHG request {loan} pending. Only if sanctioned: projected gap {projected}, EMI about {emi}/month."
-                if lang == J.EN else f"Loan ke bina kami {gap}. SHG {loan} ki manzoori baaki. Manzoori mile tab kami {projected}, EMI lagbhag {emi}/mahina.")
+        return (f"Gap without this loan: {gap}. SHG request {loan} for {plan.loan_months} months pending. Only if sanctioned: projected gap {projected}, EMI about {emi}/month."
+                if lang == J.EN else f"Loan ke bina kami {gap}. SHG {loan} ({plan.loan_months} mahine) ki manzoori baaki. Manzoori mile tab kami {projected}, EMI lagbhag {emi}/mahina.")
 
     def funding_options_reply(c) -> dict | None:
         opts = svc.funding_options(c.id)
@@ -495,8 +496,8 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
                 lines.append(f"• {titles[o['key']]}{detail} → remaining gap {format_inr(o['remaining_gap_inr'])}")
             for o in opts:
                 if o["key"] == "shg_loan":
-                    lines.append(budget_note(c, o["loan_inr"], o["emi_inr"]))
-            return _r("funding_options", "\n".join(lines), [{"id": "fund:" + o["key"], "title": titles[o["key"]]} for o in opts])
+                    lines.append(budget_note(c, o["loan_inr"]))
+            return _r("funding_options", "\n".join(lines), [{"id": "fund:terms" if o["key"] == "shg_loan" else "fund:" + o["key"], "title": titles[o["key"]]} for o in opts])
         lines = ["Paise kam padne par ye raaste hain (sab andaaza / assumption). Har raaste ke baad kitni kami bachegi:"]
         for o in opts:
             after = ("kami poori ho jaayegi" if o["resolves"] else
@@ -504,11 +505,11 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
             warn = " ⚠️ EMI aamdani ke hisaab se bhaari" if o.get("emi_hard") else ""
             lines.append(f"• {o['title_hi']} — {after}{warn}")
             if o["key"] == "shg_loan":
-                lines.append(budget_note(c, o["loan_inr"], o["emi_inr"]))
+                lines.append(budget_note(c, o["loan_inr"]))
         if c.funding_choice:
             lines.append("Pehle chune raaste ke saath jod kar hisaab hoga.")
         return _r("funding_options", "\n".join(lines),
-                  [{"id": f"fund:{o['key']}", "title": FUND_BUTTON_TITLE[o["key"]]} for o in opts])
+                  [{"id": "fund:terms" if o["key"] == "shg_loan" else f"fund:{o['key']}", "title": FUND_BUTTON_TITLE[o["key"]]} for o in opts])
 
     def store_facts(c, facts: dict, source: str) -> list[dict]:
         L = J.lang_of(c)
@@ -537,7 +538,7 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
                     unit = "acre" if acres == 1 else "acres"
                     parts.append(f"{acres:g} {label} {unit}" if L == J.EN else f"{acres:g} acre {hindi} zameen")
             if pending.get("rooms") is not None:
-                parts.append(f"{pending['rooms']} rooms today" if L == J.EN else f"abhi {pending['rooms']} kamra")
+                parts.append(str(pending["rooms"]) + (" room today" if pending["rooms"] == 1 else " rooms today") if L == J.EN else f"abhi {pending['rooms']} kamra")
             return [_r("readback", J.t(L, "readback", parts=", ".join(parts)),
                        [{"id": "confirm:yes", "title": J.t(L, "yes_right")}, {"id": "confirm:no", "title": J.t(L, "no_wrong")}])]
         return next_prompts(svc.repo.get_case(c.id), set())
@@ -570,6 +571,17 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
             # Before consent nothing leaves the server: only the local parser looks at the text.
             u = fallbacks.understand(text or "") if ib.kind == "text" or ib.kind == "audio" else None
             return {"understanding": u, "events": events + ["understand: local"]}
+        # Skip remote interpretation only for commands or unambiguous guided answers.
+        raw = (text or "").strip()
+        asked = c.facts_pending.get("_ask")
+        number = raw.replace(",", "").isascii() and raw.replace(",", "").isdigit()
+        if (raw.lower() in {"my status", "mera status", "status"} or
+                (number and len(raw) <= 12 and asked in (*J.MONEY_FIELDS, "pincode", "desired_floors", "rooms",
+                                                         "land_acres_irrigated", "land_acres_unirrigated")) or
+                (asked in {"build_location", "site_address"} and raw.count(",") in (1, 2)
+                 and len(raw) < 95 and not any(x.isdigit() for x in raw) and "?" not in raw
+                 and fallbacks.answer_for(asked, raw))):
+            return {"understanding": fallbacks.understand(raw), "events": events + ["understand: guided"]}
         known = {k: v for k, v in c.facts.to_dict().items() if v is not None}
         summary = f"known={known}; asked={c.facts_pending.get('_ask')}"
         u = llm.understand(text or "", summary)
@@ -750,15 +762,16 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
         L = J.lang_of(c)
         if ib.kind != "image" or not ib.media:
             return {"results": next_prompts(c, set()) or [_r("ask_document", J.t(L, "retake"))]}
-        fields = llm.read_document(ib.media, ib.mime or "image/jpeg")
         sample = None
-        if demo_samples and ib.channel == "web" and fields.doc_type == "unavailable":
+        if demo_samples and ib.channel == "web":
             from app.demo_samples import sample_fields
             sample = sample_fields(ib.media)
-            fields = sample or fields
+        fields = sample or llm.read_document(ib.media, ib.mime or "image/jpeg")
         if fields.doc_type == "unavailable":
             return {"results": [_r("doc_busy", J.t(L, "doc_busy"))]}
-        if fields.doc_type == "other" or fields.confidence < LOW_CONFIDENCE:
+        if fields.doc_type in {"aadhaar", "pan_card", "land_record", "caste_certificate"} and not (fields.name or "").strip():
+            return {"results": [_r("retake", J.t(L, "retake"))]}
+        if fields.doc_type == "other" or not LOW_CONFIDENCE <= fields.confidence <= 1:
             return {"results": [_r("retake", J.t(L, "retake"))]}
         check = None
         if fields.doc_type == "stage_photo":
@@ -777,13 +790,13 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
         out = [_r("document", J.t(L, "doc_got", doc=J.DOC_SHORT[L].get(fields.doc_type, J.doc_name(L, fields.doc_type)))
                   + (J.t(L, "doc_name", name=fields.name) if fields.name else "") + ".", doc_type=fields.doc_type)]
         if sample:
-            text = ("Synthetic sample matched exactly. Live OCR unavailable." if L == J.EN else
-                    "Demo ka sample mila. Live OCR abhi uplabdh nahi hai.")
+            text = ("Synthetic sample matched exactly. Live OCR was not used." if L == J.EN else
+                    "Demo ka sample mila. Live OCR istemaal nahi hua.")
             out.insert(0, _r("sample_match", text))
             svc.log(c.id, "SAMPLE_MATCH", {"doc_type": sample.doc_type})
         if fields.doc_type == "stage_photo":
             return {"results": out}
-        return {"results": out + next_prompts(c2, set())}
+        return {"results": out + (correction_needed(c2) or next_prompts(c2, set()))}
 
     def scheme(state: TurnState):
         ib, c, u = state["inbound"], case(state), state.get("understanding")
@@ -878,7 +891,28 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
         if (ib.button_id or "").startswith("fund:"):
             key = ib.button_id.split(":", 1)[1]
             try:
-                ch = svc.choose_funding(c.id, key)
+                if key == "terms":
+                    offer = next((o for o in svc.funding_options(c.id) if o["key"] == "shg_loan"), None)
+                    if not offer:
+                        raise ValueError("Offer expired")
+                    en = J.lang_of(c) == J.EN
+                    loan = offer["loan_inr"]
+                    from app.domain.cashflow import SHG_RATE_PER_YEAR
+                    labels = []
+                    rows = [("Choose a term for " if en else "Avadhi chunein ") + format_inr(loan) +
+                            (" (demo, 12% flat annual rate)" if en else " (demo, 12% saalana flat byaaj)")]
+                    for months in (6, 12):
+                        interest = round(loan * SHG_RATE_PER_YEAR * months / 12)
+                        emi = round((loan + interest) / months)
+                        title = f"{months} " + ("months" if en else "mahine")
+                        rows.append(f"{title} · EMI ~{format_inr(emi)} · " + ("total repayment " if en else "kul vaapsi ") + format_inr(loan + interest))
+                        labels.append({"id": "fund:shg_loan" if months == 6 else "fund:shg_loan_12", "title": title})
+                    rows.append(budget_note(c, loan))
+                    return {"results": [_r("loan_terms", "\n".join(rows), labels)]}
+                months = 12 if key == "shg_loan_12" else 6
+                if months == 12:
+                    key = "shg_loan"
+                ch = svc.choose_funding(c.id, key, months=months)
             except ValueError:
                 return {"results": [_r("need_cost", "This option is no longer available. Check the current plan." if J.lang_of(c) == J.EN
                                          else "Yeh raasta ab uplabdh nahi hai. Naya plan dekhein.")]
@@ -932,7 +966,7 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
             ai_yes = u is not None and u.intent in (Intent.APPROVE_YES, Intent.CONSENT_YES)
             # A typed yes submits only if the fixed word list agrees with the AI; otherwise ask for the button.
             word_yes = fallbacks.understand(ib.text or "").intent == Intent.APPROVE_YES
-            if ai_yes and not word_yes:
+            if ai_yes and (not word_yes or ib.kind == "audio"):
                 L = J.lang_of(c)
                 return {"results": [approval_request(c, J.t(L, "appr_typed", yes=J.ACTION_YES[L].get(action, "Yes")),
                                                      action)]}
@@ -1063,6 +1097,9 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
             replies.append(reply)
         if deva:
             replies = _apply_script(llm, replies)
+        inbound = state["inbound"]
+        if replies and inbound.kind == "audio" and c.consent_at and inbound.text and inbound.channel == "web":
+            replies[0].setdefault("data", {})["heard"] = inbound.text[:500]
         if tts and state["inbound"].kind == "audio" and replies:
             try:
                 url = tts(c.id, " ".join(r["text"] for r in replies)[:900])

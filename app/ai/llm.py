@@ -211,7 +211,21 @@ class GeminiPool:
         if not isinstance(data, dict) or "doc_type" not in data:
             return DocFields("other", confidence=0.0)
         allowed = {k: data.get(k) for k in DocFields.__dataclass_fields__ if k in data and k not in ("path", "check")}
-        allowed["confidence"] = float(allowed.get("confidence") or 0.0)
+        try:
+            raw_score = allowed.get("confidence")
+            score = 0.0 if isinstance(raw_score, bool) else float(raw_score or 0.0)
+        except (TypeError, ValueError, OverflowError):
+            score = 0.0
+        if not 0 <= score <= 1 or allowed["doc_type"] not in (
+                "aadhaar", "pan_card", "land_record", "bank_passbook", "stage_photo", "caste_certificate"):
+            return DocFields("other")
+        for key, value in allowed.items():
+            if key not in ("confidence", "stage") and value is not None and not isinstance(value, str):
+                return DocFields("other")
+        if "stage" in allowed and allowed["stage"] is not None and (
+                type(allowed["stage"]) is not int or not 1 <= allowed["stage"] <= 5):
+            return DocFields("other")
+        allowed["confidence"] = score
         if allowed.get("account_no_last4"):
             allowed["account_no_last4"] = re.sub(r"\D", "", str(allowed["account_no_last4"]))[-4:]
         return DocFields(**allowed)
