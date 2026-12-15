@@ -226,7 +226,14 @@ def view_block(svc, c):
                  hidden=["Aadhaar number", "Phone", "Bank account"], note=SIMULATED_LABEL if actions else "")
 
 
-def view_bank(svc, c):
+def view_bank(svc, c, lang=None):
+    en = lang == "en"  # callers without a UI language keep the original Hindi response
+    if en and not _shared(svc, c):
+        return _card(c, f"Request · {bank_reference(c)}", "bank", [("Request no.", bank_reference(c))],
+                     status=("New consent needed" if _shared_before(svc, c) else "Waiting for consent", "neutral"),
+                     actions=[_act("request_pack", "Request readiness summary")],
+                     hidden=["Name", "Village", "Readiness", "Cost", "Aadhaar", "Phone", "Income"],
+                     note="Only the request number is visible until the family agrees.")
     if not _shared(svc, c):
         again = _shared_before(svc, c)
         return _card(c, f"Request · {bank_reference(c)}", "bank", [("Request no.", bank_reference(c))],
@@ -237,6 +244,23 @@ def view_bank(svc, c):
                            if again else "Haan se pehle sirf yeh request number dikhta hai: naam, gaon, paisa kuch nahi."))
     p = svc.passport(c.id)
     money = svc.funding_state(c)
+    if en:
+        from app.domain.passport import CHECK_EN
+        actions = [_act("passport", "Open signed passport QR")]
+        loan = money["loan_inr"]
+        pending = loan and not money["loan_sanctioned"]
+        if pending and money["gap_inr"] == 0:
+            actions.append(_act("sanction_loan", f"Approve SHG loan {format_inr(loan)} (simulated)"))
+        return _card(c, f"{_name(c)} · {c.id}", "bank",
+                     [("Readiness", f"{p.readiness_pct}%"),
+                      ("Checks", " · ".join(("✓ " if ok else "○ ") + CHECK_EN[label] for label, ok in p.checks)),
+                      ("Gap without pending loan" if pending else "Largest gap",
+                       format_inr(p.max_gap_inr) if p.max_gap_inr is not None else "Unknown"),
+                      ("Open problems", str(len(p.open_blockers))),
+                      ("SHG loan", (format_inr(loan) + (" · pending" if pending else " · sanctioned")) if loan else None)],
+                     status=("Shared by family", "ok"), actions=actions,
+                     hidden=["Aadhaar number", "Phone", "Income", "Village", "Land account"],
+                     note="This summary does not grant a loan.")
     loan_actions = []
     if money["loan_inr"] and money["gap_inr"] == 0 and not money["loan_sanctioned"]:
         loan_actions = [_act("sanction_loan", f"✓ SHG loan {format_inr(money['loan_inr'])} manzoor (simulated)")]
@@ -281,9 +305,11 @@ VIEWS = {"operator": view_operator, "panchayat": view_panchayat, "block": view_b
          "mason": view_mason}
 
 
-def inbox(svc, role: str) -> dict:
+def inbox(svc, role: str, lang=None) -> dict:
     cases = [c for c in svc.visible_cases() if c.consent_at]
-    if role == "district":
+    if role == "bank":
+        cards = [view_bank(svc, c, lang) for c in cases]
+    elif role == "district":
         cards = [view_district(svc, cases)]
     else:
         cards = [k for k in (VIEWS[role](svc, c) for c in cases) if k]

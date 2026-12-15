@@ -81,7 +81,7 @@ def build_passport(case: Case, screening: list[ScreeningResult], cash: CashPlan 
         if len(recent) == 5:
             break
     return Passport(pct, checks, next_step, blockers, schemes,
-                    cash.max_shortfall_inr if cash else None, recent)
+                    (cash.pending_gap_inr if cash.pending_gap_inr is not None else cash.max_shortfall_inr) if cash else None, recent)
 
 
 def render_whatsapp(p: Passport) -> str:
