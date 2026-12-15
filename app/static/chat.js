@@ -114,6 +114,11 @@
         return `<button data-mid="${m.id}" data-bid="${esc(b.id)}" data-title="${esc(b.title)}" ${(m.chosen || m.expired) ? 'disabled' : ''} class="${chosen ? 'chosen' : ''}">${chosen ? '✔ ' : ''}${esc(b.title)}</button>`;
       }).join('') + '</div>';
     }
+    if (m.voiceSource && !m.retried) {
+      const label = m.retryProfile === 'hindi' ? 'Gnani · Hindi' : 'Gnani · Hindi + English';
+      btns += '<div class="btns"><button data-retry-voice="'+esc(m.id)+'">'+
+        (lang==='hi'?'Dobara sunein · ':'Retry clip · ')+label+'</button></div>';
+    }
     const card = ['passport', 'funding'].includes(m.kind) && m.data ? ' card' : '';
     row.innerHTML = `<div class="msg${card}">${body(m)}${btns}<div class="meta">${m.time || ''} ${tick(m)}</div></div>`;
     if (fresh) log.appendChild(row);
@@ -157,18 +162,29 @@
       if ($('m-' + m.id)) render(m);
     }
   }
-  function showReplies(replies, trace) {
+  function showReplies(replies, trace, request) {
+    if (replies.some(r => ['scan_review','document','retake','doc_busy'].includes(r.kind))) {
+      for (const old of hist) if (old.kind === 'scan_review' && !old.chosen && !old.expired) {
+        old.expired = true; render(old);
+      }
+    }
     if (replies.some(r => ['funding_options','loan_terms','funding_chosen','loan_pending','receipt','need_cost','cost'].includes(r.kind))) {
       expireOffers(hist);
     }
     replies.forEach((r, i) => {
       const m = { dir: 'in', kind: r.kind, text: r.text, buttons: r.buttons, data: r.data };
+      if (request?.kind === 'audio' && !request.retryId && ['voice_preview','voice_failed'].includes(r.kind)) {
+        m.voiceSource=request.qid;
+        m.retryProfile = request.profile === 'hindi' || (request.profile === 'auto' && lang==='hi') ? 'codemix' : 'hindi';
+      }
       if (r.type === 'audio') { m.audio = r.url; m.kind = 'audio'; }
       if (i === replies.length - 1 && trace) m.trace = trace;
       if (r.data?.heard) add({dir:'in', kind:'transcript', text:(lang === 'hi' ? 'Maine suna: ' : 'I heard: ') + r.data.heard});
       if (r.kind === 'voice_preview' && r.data?.heard) {
-        if (!text.value.trim()) {
+        const previous = request?.retryId && hist.find(x => x.id===request.retryId);
+        if (!text.value.trim() || (previous && text.dataset.voiceDraft && text.value === previous.data?.heard)) {
           text.value = r.data.heard; text.dataset.voiceDraft = "1";
+          text.style.height='auto'; text.style.height=Math.min(110,text.scrollHeight)+'px';
           setAction();
           text.focus();
         } else {
@@ -177,6 +193,9 @@
         }
       }
       add(m);
+      if (m.kind==='scan_review') setTimeout(() => {
+        if (hist.includes(m) && !m.chosen) update(m.id,{expired:true});
+      },300000);
       if (r.data && r.data.action === 'submit_scheme_application' && ['approval_request','receipt'].includes(r.kind)) {
         window.dispatchEvent(new CustomEvent('gs-reply', {detail: r.kind === 'receipt' ? 'application_sent' : 'application_ready'}));
       }
@@ -223,7 +242,11 @@
         try {
           if (q.file) {
             const fd = new FormData();
-            if (q.kind === 'audio') fd.append('preview', '1');
+            if (q.kind === 'audio') {
+              fd.append('preview', '1');
+              fd.append('voice_profile', q.profile || 'auto');
+              fd.append('denoise', q.denoise || '0');
+            }
             fd.append('msg_id', q.msg_id); fd.append('kind', q.kind);
             fd.append('file', await dataUrlToBlob(q.file), q.kind === 'audio' ? 'voice.wav' : 'photo.jpg');
             res = await fetch('/api/channel/inbound', { method: 'POST', headers: { 'X-Session-Id': sendingSid }, body: fd });
@@ -249,10 +272,10 @@
         queue.shift(); save(); retryMs = 4000; setStatus();
         update(q.qid, { status: res.ok ? 'read' : 'failed' });
         if (!res.ok && !(j?.replies || []).length) {
-          toast(res.status === 413 ? ui('tooBig') : ui('notSent'));
+          toast(res.status === 422 && q.kind === 'audio' ? 'Check microphone settings and provider.' : res.status === 413 ? ui('tooBig') : ui('notSent'));
         }
         if (j?.replies?.some(r => r.kind === 'erased')) newCase();
-        showReplies(j?.replies || [], j?.trace);
+        showReplies(j?.replies || [], j?.trace, q);
       }
     } finally { flushing = false; typing(false); }
   }
@@ -279,6 +302,8 @@
     $('chips').querySelector('[data-send]').dataset.send = ui('sendStatus');
     $('chips').querySelectorAll('[data-send]')[1].dataset.send = ui('sendCost');
     $('text').placeholder = t[4];
+    const mic = document.querySelector('a[role="menuitem"][href="/mic-check"]');
+    mic.lastChild.textContent = lang==='hi'?'माइक जाँचें':'Microphone check';
     $('btnScript').textContent = ui('langBtn');
     $('btnScript').title = ui('langTitle'); $('btnScript').setAttribute('aria-label', ui('langTitle'));
     setStatus();
@@ -316,7 +341,7 @@
     const recordingSid = sid;
     startX = e.clientX || 0; holding = true;
     try {
-      rec = await window.VaaniVoice.start({ maxSeconds: 30, onTick: (s) => { $('recsec').textContent = s; },
+      rec = await window.VaaniVoice.start({ maxSeconds: 29, onTick: (s) => { $('recsec').textContent = s; },
         onLevel: (l) => { $('lvl').style.width = Math.round(l * 100) + '%'; } });
     } catch (err) { toast(ui('noMic')); rec = null; holding = false; return; }
     if (!holding || recordingSid !== sid) {
@@ -327,7 +352,11 @@
     action.classList.add('rec'); $('bar').classList.add('hidden'); $('recbar').classList.add('on'); $('recsec').textContent = '0';
     rec.result.then(async (r) => {
       const url = await blobToDataUrl(r.wav);
-      if (sid === recordingSid) enqueue({ kind: 'audio', file: url }, { audio: url });
+      if (sid === recordingSid) {
+        if (r.warning) toast(r.warning);
+        enqueue({kind:'audio', file:url, profile:localStorage.getItem('gs_voice_profile') || 'auto',
+                 denoise:localStorage.getItem('gs_noise') || '0'}, {audio:url});
+      }
     }).catch((err) => { if (err.message !== 'cancelled') toast(ui('short')); })
       .finally(() => { if (rec === active) recEnd(false); });
   }
@@ -375,9 +404,21 @@
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.say !== undefined) { say(b.dataset.say || b.closest('.msg').innerText); return; }
+    if (b.dataset.retryVoice) {
+      const m=hist.find(x => x.id===b.dataset.retryVoice);
+      const original=hist.find(x => x.id===m?.voiceSource);
+      if (!original?.audio || m.retried) {toast(lang==='hi'?'Dobara record karein':'Record the phrase again');return;}
+      update(m.id,{retried:true});
+      enqueue({kind:'audio', file:original.audio, profile:m.retryProfile, denoise:localStorage.getItem('gs_noise') || '0', retryId:m.id},
+        {text:b.textContent});
+      return;
+    }
     if (b.dataset.bid) {
       const m = hist.find((x) => x.id === b.dataset.mid);
       if (!m || m.chosen || m.expired) return;
+      if (m.kind==='scan_review' && Date.now()-m.ts>=300000) {
+        update(m.id,{expired:true}); toast(lang==='hi'?'Photo dobara bhejein':'Photo check expired. Please resend.'); return;
+      }
       if (m) update(m.id, { chosen: b.dataset.bid });
       if (b.dataset.bid === '__start') { if (lang === 'hi') sendButton('lang:hi', 'हिंदी / Hindi'); else sendText('hello'); } else sendButton(b.dataset.bid, b.dataset.title);
     }
@@ -463,6 +504,8 @@
       add({ dir: 'in', kind: 'intro', text: ui('intro'), buttons: [{ id: '__start', title: ui('start') }] });
       return;
     }
+    const latestScan = [...hist].reverse().find(m => ['scan_review','document','retake','doc_busy'].includes(m.kind));
+    for (const m of hist) if (m.kind==='scan_review' && (m!==latestScan || Date.now()-m.ts>=300000)) m.expired=true;
     const latest = [...hist].reverse().find(m => ['funding_options','loan_terms','funding_chosen','loan_pending','receipt','need_cost','cost'].includes(m.kind));
     expireOffers(hist, latest);
     hist.forEach((m) => {

@@ -252,5 +252,8 @@ section.s{padding:64px 0}
   });
 })();
 </script>
+<script>
+if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('/sw.js').catch(()=>{});
+</script>
 </body>
 </html>

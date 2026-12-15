@@ -118,11 +118,11 @@ def _gen_plain_on_400(call: Callable[[str, bool], object], model: str):
 
 def _genai_transport(timeout_s: float):
     timeout_s = max(timeout_s, 10)  # API rejects deadlines under 10 s
-    from google import genai
-    from google.genai import types
     clients: dict[tuple[str, float], object] = {}
 
     def call(key: str, model: str, contents, config: dict) -> str:
+        from google import genai
+        from google.genai import types
         t = max(float(config.get("timeout_s") or timeout_s), 10)
         if (key, t) not in clients:
             clients[(key, t)] = genai.Client(api_key=key, http_options=types.HttpOptions(timeout=int(t * 1000)))
@@ -255,6 +255,30 @@ class GeminiPool:
             return None
         return [str(t) for t in out]
 
+    def complete_land(self, fields: DocFields, image: bytes, mime: str) -> DocFields:
+        """One targeted read for missing key fields. Conflicting numbers require a retake."""
+        from app.ai.prompts import LAND_KEYS, LAND_PROMPT, LAND_SCHEMA
+        from dataclasses import replace
+        if fields.doc_type != "land_record" or all(getattr(fields, k) for k in ("khata_no", "plot_no", "village", "area")):
+            return fields
+        data = self._call((LAND_PROMPT, image, mime), LAND_SCHEMA, temperature=0.0, op="document")
+        if not isinstance(data, dict):
+            return fields
+        extra = {}
+        for key in LAND_KEYS:
+            value = data.get(key)
+            if not isinstance(value, str) or not value.strip() or len(value) > 100:
+                continue
+            value = value.strip()
+            if value.casefold() in {"unknown", "unclear", "n/a", "null", "not visible", "none", "-"}:
+                continue
+            old = getattr(fields, key)
+            if not old:
+                extra[key] = value
+            elif key in ("name", "khata_no", "plot_no") and old.strip().casefold() != value.casefold():
+                return DocFields("other")
+        return replace(fields, **extra)
+
     def transcribe(self, audio: bytes, mime: str) -> tuple[str, str] | None:
         """Voice note -> ("ok", text) or ("silent", ""); None when Gemini could not be reached."""
         if not self.keys:
@@ -271,7 +295,7 @@ class GeminiPool:
         try:
             from google import genai
             from google.genai import types
-            client = genai.Client(api_key=self.keys[0])
+            client = genai.Client(api_key=self.keys[0], http_options=types.HttpOptions(timeout=12000))
             resp = client.models.embed_content(model=self.embed_model, contents=texts,
                                                config=types.EmbedContentConfig(output_dimensionality=768))
             return [e.values for e in resp.embeddings]

@@ -23,6 +23,7 @@
       <div class="menuwrap">
         <button class="hbtn" id="btnMenu" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="More options"><svg class="i"><use href="/static/icons.svg#more"/></svg></button>
         <div class="menu" id="menu" role="menu" hidden>
+          <a role="menuitem" href="/mic-check"><svg class="i"><use href="/static/icons.svg#mic"/></svg>Microphone check</a>
           <button role="menuitem" id="btnTrace" type="button"><svg class="i"><use href="/static/icons.svg#search"/></svg>Show agent trace</button>
           <button role="menuitem" id="btnNew" type="button"><svg class="i"><use href="/static/icons.svg#chat"/></svg>New family case</button>
           <a role="menuitem" href="/dashboard" target="_blank" rel="noopener"><svg class="i"><use href="/static/icons.svg#dash"/></svg>JanAI Café dashboard</a>
@@ -50,7 +51,7 @@
         <textarea id="text" rows="1" placeholder="Type a message" aria-label="Message"></textarea>
         <label class="ib" title="Camera" aria-label="Camera"><svg class="i"><use href="/static/icons.svg#camera"/></svg><input id="cam" type="file" accept="image/*" capture="environment" class="hidden"></label>
       </div>
-      <div class="recbar" id="recbar"><span class="recdot"></span><span><span id="recsec">0</span>s</span><span class="lvl"><i id="lvl"></i></span><span class="rechint">release = send · ← cancel</span></div>
+      <div class="recbar" id="recbar"><span class="recdot"></span><span><span id="recsec">0</span>s</span><span class="lvl"><i id="lvl"></i></span><span class="rechint">release = review · ← cancel</span></div>
       <button class="round" id="action" type="button" aria-label="Voice note (press and hold)"><svg class="i i-lg"><use href="/static/icons.svg#mic"/></svg></button>
     </footer>
     <div class="rolefoot" id="roleFoot" hidden><svg class="i i-sm" aria-hidden="true"><use href="/static/icons.svg#shield"/></svg><span>The server sends this phone only its part. Reply with the buttons below.</span></div>
@@ -62,6 +63,7 @@
     <p class="lead">Family, JanAI Café, Panchayat, Block office, Bank, Mason and District all talk to the same GharSetu number. Change phones with <b>Switch phone</b> at the top. The server decides who sees what, not the browser.</p>
 
     <div class="side-actions">
+      <a class="btn btn-ghost btn-sm" href="/mic-check">Test microphone</a>
       <a class="btn btn-ghost btn-sm" href="/dashboard" target="_blank" rel="noopener"><svg class="i i-sm"><use href="/static/icons.svg#dash"/></svg>Dashboard</a>
       <a class="btn btn-ghost btn-sm" href="/verify" target="_blank" rel="noopener"><svg class="i i-sm"><use href="/static/icons.svg#qr"/></svg>Passport verify</a>
       <button class="btn btn-danger btn-sm" type="button" data-reset="1"><svg class="i i-sm"><use href="/static/icons.svg#refresh"/></svg>Demo reset</button>
@@ -74,8 +76,8 @@
     </section>
   </aside>
 </div>
-<script src="/static/voice.js?v=3"></script>
-<script src="/static/chat.js?v=12"></script>
+<script src="/static/voice.js?v=4"></script>
+<script src="/static/chat.js?v=13"></script>
 <script src="/static/roles.js?v=5"></script>
 </body>
 </html>

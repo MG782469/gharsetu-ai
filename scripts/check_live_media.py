@@ -62,7 +62,7 @@ def main():
             rows = send(title, files={"file": ("page.png", page(text), "image/png")})
             kinds = {r["kind"] for r in rows}
             if text:
-                ok = any(r["kind"] == "document" and r["data"].get("doc_type") == title
+                ok = any(r["kind"] == "scan_review" and r["data"].get("doc_type") == title
                          and "anita roy" in r["text"].lower() for r in rows)
             else:
                 ok = "retake" in kinds and "document" not in kinds
