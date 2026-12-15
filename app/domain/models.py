@@ -29,6 +29,11 @@ class Facts:
     prior_housing_benefit: bool | None = None
     desired_house_type: str | None = None
     desired_floors: int | None = None
+    build_location: str | None = None              # where the family wants to build, as they said it
+    household_income_month_inr: int | None = None  # the whole family's monthly income
+    investable_inr: int | None = None              # what the family says it can put into the house
+    site_address: str | None = None                # exact place for the cost estimate (village / town, district)
+    pincode: str | None = None
 
     def merge(self, other: "Facts") -> "Facts":
         updates = {f.name: getattr(other, f.name) for f in fields(other) if getattr(other, f.name) is not None}
@@ -114,6 +119,7 @@ class DocFields:
     stage: int | None = None
     confidence: float = 0.0
     owner_status: str | None = None  # "self" | "deceased_relative" | "other"
+    category: str | None = None      # caste certificate: SC / ST / OBC
     path: str | None = None
     check: dict | None = None  # stage photos: photo_check result (verdict, reasons, phash, gps, taken_at)
 

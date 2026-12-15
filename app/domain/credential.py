@@ -91,8 +91,18 @@ def issue(issuer: Issuer, case_id: str, case_version: int, passport: dict, now: 
     return signing_input + "." + _b64u(issuer.key.sign(signing_input.encode()))
 
 
+REASON_HI = {
+    "not a GharSetu passport code": "Yeh GharSetu passport ka code nahi hai. QR scan karein, ya poora link / code chipkaayein.",
+    "signed by a different issuer": "Yeh passport kisi aur ne sign kiya hai — GharSetu ka nahi.",
+    "signature does not match — the passport was changed": "Signature mel nahi khaata — passport mein kuch badla gaya hai.",
+    "no expiry": "Passport mein samay-seema nahi hai.",
+    "expired": "Passport ki samay-seema khatam ho gayi. Family se naya passport maangein.",
+}
+
+
 def verify(issuer: Issuer, jws: str, now: datetime) -> dict:
-    bad = lambda why: {"valid": False, "reason": why}  # noqa: E731
+    def bad(why: str) -> dict:
+        return {"valid": False, "reason": why, "reason_hi": REASON_HI.get(why.split(" on ")[0], why)}
     parts = (jws or "").strip().split(".")
     if len(parts) != 3 or len(jws) > 4000:
         return bad("not a GharSetu passport code")
@@ -111,7 +121,9 @@ def verify(issuer: Issuer, jws: str, now: datetime) -> dict:
     except (KeyError, ValueError):
         return bad("no expiry")
     if now > until:
-        return bad(f"expired on {until:%d-%m-%Y}")
+        r = bad(f"expired on {until:%d-%m-%Y}")
+        r["reason_hi"] = f"Passport {until:%d-%m-%Y} ko khatam ho gaya. Family se naya passport maangein."
+        return r
     subj = vc.get("credentialSubject", {})
     return {"valid": True, "reason": "signature valid", "credential": vc,
             "case_id": subj.get("id", "").rsplit(":", 1)[-1], "case_version": subj.get("caseVersion")}

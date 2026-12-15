@@ -122,13 +122,17 @@ def test_mason_sends_a_stage_photo_that_is_checked(tmp_path):
                   headers=login(c, "bank")).status_code == 403
 
 
-def test_demo_reset_wipes_everything_and_brings_back_the_two_demo_families(tmp_path):
+def test_demo_reset_restores_the_demo_families_and_my_chat_but_not_other_visitors(tmp_path):
     c, _, app = make(tmp_path)
-    web_case_with_mismatch(c, app)
-    seed(app.state.service)
-    r = c.post("/api/demo/reset-all")
-    assert r.status_code == 200 and r.json()["erased"] == 3
-    names = sorted(x.facts.applicant_name for x in app.state.service.repo.list_cases())
+    svc = app.state.service
+    mine = web_case_with_mismatch(c, app, sid="me")
+    other = web_case_with_mismatch(c, app, sid="another-judge")
+    seed(svc)
+    r = c.post("/api/demo/reset-all", headers={"X-Session-Id": "me"})
+    assert r.status_code == 200 and r.json()["erased"] == 3  # Ramesh, Sunita and my own chat
+    left = {x.id for x in svc.repo.list_cases()}
+    assert mine not in left and other in left
+    names = sorted(x.facts.applicant_name for x in svc.repo.list_cases() if x.channel == "demo")
     assert names == ["Ramesh Lal", "Sunita Devi"]
     assert c.post("/api/demo/reset-all").status_code == 429  # once a minute
 

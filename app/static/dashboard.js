@@ -8,7 +8,10 @@
     BLOCKER_RAISED: 'Rukawat mili', REPLANNED: 'Plan dobara bana', SCREENED: 'Yojana jaanch', SCHEME_CHOSEN: 'Yojana chuni',
     COST_PLANNED: 'Kharcha nikala', FUNDING_PLANNED: 'Paise ka plan', FUNDING_CHOSEN: 'Funding option chuna', APPROVED: 'Haan mili',
     APPROVALS_VOIDED: 'Purani Haan radd (case badla)', PHOTO_FLAGGED: 'Photo par sawaal (dekhna hoga)', PHOTO_ACCEPTED: 'Photo worker ne maani', ACTION_SIMULATED: 'Kaam hua (SIMULATED)', FAULT_INJECTED: 'Demo: rukawat daali',
-    FOLLOWUP_SENT: 'Yaad dilaaya', TIME_SKIP: 'Demo: samay aage', LLM_FALLBACK: 'AI fallback (rules se jawab)', ASSISTED_MODE: 'Assisted mode (worker)' };
+    FOLLOWUP_SENT: 'Yaad dilaaya', TIME_SKIP: 'Demo: samay aage', LLM_FALLBACK: 'AI fallback (rules se jawab)', ASSISTED_MODE: 'Assisted mode (worker)',
+    INSTALMENT_REPORTED: 'Kisht ki khabar (family)', ROLE_ACTION: 'Role phone ka kaam', PASSPORT_SIGNED: 'Passport sign hua', LOAN_SANCTIONED: 'SHG loan manzoor (simulated)' };
+  const SCHEME_HI = { POTENTIAL_MATCH: 'Sambhavit match', UNVERIFIED: 'Jaankari adhoori', LIKELY_EXCLUDED: 'Shayad bahar' };
+  const DOC_HI = { aadhaar: 'Aadhaar', land_record: 'Zameen ka kagaz', bank_passbook: 'Bank passbook', stage_photo: 'Stage photo' };
   const OWNER_HI = { family: 'Parivaar', panchayat: 'Panchayat', circle_office: 'Circle office', janai_cafe: 'JanAI Café', mason: 'Mistri', agent: 'GharSetu' };
   const STATUS_BADGE = { done: 'b-ok', blocked: 'b-bad', paused: 'b-mut', todo: 'b-todo', in_progress: 'b-todo' };
   let asking = false, locked = false;
@@ -16,7 +19,7 @@
     $('main').innerHTML = '<div class="card empty">🔒 Ye dashboard JanAI Café worker ke liye hai. <button id="unlock">Token daalein</button></div>';
   }
   const NEEDS_NEW_DOC = ['DOCUMENT_MISMATCH', 'OWNER_NOT_APPLICANT'];
-  let lastSig = '', selected = new URLSearchParams(location.search).get('case') || localStorage.getItem('gs_sel'), token = localStorage.getItem('gs_wtoken') || '', assisted = false, lastVersion = null;
+  let lastSig = '', selected = new URLSearchParams(location.search).get('case') || localStorage.getItem('gs_sel'), token = localStorage.getItem('gs_wtoken') || '', assisted = false, lastVersion = null, lastTop = null;
 
   async function api(path, opts) {
     opts = opts || {};
@@ -50,9 +53,9 @@
     const cases = all.filter((c) => c.consent).concat(all.filter((c) => !c.consent));  // consented cases first
     $('count').textContent = cases.length;
     if (!selected && cases.length) selected = cases[0].id;
-    $('cases').innerHTML = cases.map((c) => `<div class="case ${c.id === selected ? 'sel' : ''}" data-id="${c.id}">
+    $('cases').innerHTML = cases.map((c) => `<div class="case ${c.id === selected ? 'sel' : ''}" data-id="${c.id}" tabindex="0" role="button" aria-pressed="${c.id === selected}" aria-label="${esc((c.name || 'Naam abhi nahi') + ' ka case kholein')}">
       <div class="n">${esc(c.name || 'Naam abhi nahi')}${c.blockers ? `<span class="badge b-bad">${c.blockers} rukawat</span>` : ''}${c.consent ? '' : '<span class="badge b-warn">consent baaki</span>'}</div>
-      <div class="s">${esc(c.district || '')} · ${esc(c.channel)} · v${c.version}</div>
+      <div class="s">${[c.district, c.channel, 'v' + c.version].filter(Boolean).map(esc).join(' · ')}</div>
       <div class="bar"><i style="width:${c.readiness_pct}%"></i></div><div class="s">${c.readiness_pct}% · ${esc(c.next_step_hi)}</div></div>`).join('')
       || '<div class="empty">Abhi koi case nahi</div>';
   }
@@ -96,18 +99,20 @@
     lastSig = sig;
     currentTasks = c.tasks;
     if (lastVersion !== null && lastVersion !== c.version && lastVersion !== -1) {
-      const ev = d.events.find((e) => e.type === 'REPLANNED' || e.type === 'BLOCKER_RAISED');
+      // only what happened since the last look: an older re-plan is not news
+      const fresh = lastTop ? d.events.slice(0, Math.max(0, d.events.findIndex((e) => e.ts === lastTop.ts && e.type === lastTop.type))) : [];
+      const ev = fresh.find((e) => e.type === 'REPLANNED' || e.type === 'BLOCKER_RAISED');
       if (ev && ev.payload && ev.payload.diff_hi) toast('Case v' + c.version + ': ' + ev.payload.diff_hi);
     }
-    lastVersion = c.version;
+    lastVersion = c.version; lastTop = d.events[0] || null;
     const f = c.facts;
     const approvals = d.approvals.map((a) => `<tr><td>${esc(a.action)}</td><td>v${a.case_version}</td><td>${esc(a.by)}</td><td>${a.voided_at ? '<span class="badge b-warn">radd — case badla</span>' : '<span class="badge b-ok">valid</span>'}</td></tr>`).join('');
     const cash = d.cash ? d.cash.rows.map((r) => `<tr class="${r.shortfall_inr ? 'gap' : ''}"><td>Stage ${r.stage}</td><td>${inr(r.cost_inr)}</td><td>${inr(r.inflow_inr)}</td><td>${inr(r.balance_inr)}</td></tr>`).join('') : '';
-    const screening = d.screening.map((r) => `<li><b>${esc(r.scheme)}</b> <span class="badge ${r.status === 'POTENTIAL_MATCH' ? 'b-ok' : r.status === 'UNVERIFIED' ? 'b-warn' : 'b-bad'}">${esc(r.status)}</span>
+    const screening = d.screening.map((r) => `<li><b>${esc(r.scheme)}</b> <span class="badge ${r.status === 'POTENTIAL_MATCH' ? 'b-ok' : r.status === 'UNVERIFIED' ? 'b-warn' : 'b-bad'}" title="${esc(r.status)}">${esc(SCHEME_HI[r.status] || r.status)}</span>
       ${r.assistance_inr ? inr(r.assistance_inr) : ''} ${r.unknown_fields.length ? `<span class="fixhi" title="${esc(r.unknown_fields.join(', '))}">· ${r.unknown_fields.length} jaankari baaki</span>` : ''}
       ${r.hits.map((h) => `<div class="fixhi">• ${esc(h.text_hi)}</div>`).join('')}<div class="fixhi">${esc(r.citation.split(' — ')[0])} <a class="cite" target="_blank" rel="noopener" href="${esc((r.citation.match(/https?:\/\/[^\s,]+/) || ['#'])[0])}">source ↗</a></div></li>`).join('');
-    const docs = c.documents.map((x) => `<div class="doc">${x.url ? `<a href="${esc(x.url)}" target="_blank"><img src="${esc(x.url)}" alt="${esc(x.doc_type)}"></a>` : ''}
-      <div><b>${esc(x.doc_type)}</b>${x.stage ? ' · stage ' + x.stage : ''}</div><div>${esc(x.name || '')}</div><div class="fixhi">confidence ${Math.round((x.confidence || 0) * 100)}%</div>${photoCheck(x)}</div>`).join('') || '<div class="fixhi">Abhi koi document nahi</div>';
+    const docs = c.documents.map((x) => `<div class="doc">${x.url ? `<a href="${esc(x.url)}" target="_blank"><img src="${esc(x.url)}" alt="${esc(DOC_HI[x.doc_type] || x.doc_type)}"></a>` : ''}
+      <div><b>${esc(DOC_HI[x.doc_type] || x.doc_type)}</b>${x.stage ? ' · stage ' + x.stage : ''}</div><div>${esc(x.name || '')}</div><div class="fixhi">confidence ${Math.round((x.confidence || 0) * 100)}%</div>${photoCheck(x)}</div>`).join('') || '<div class="fixhi">Abhi koi document nahi</div>';
     const events = d.events.map((e) => {
       const pl = e.payload || {};
       const extra = pl.diff_hi || (pl.reference ? pl.reference + ' · ' + (pl.label || '') : '') || (pl.kind || pl.action || pl.scheme || pl.doc_type || (pl.fields ? pl.fields.join(', ') : '') || '');
@@ -117,7 +122,7 @@
     }).join('');
     $('main').innerHTML = `
       <div class="top"><div><h2>${esc(f.applicant_name || 'Naam abhi nahi')}</h2>
-        <div class="meta">${esc(c.id)} · v${c.version} · ${esc(c.channel)} · ${esc(f.district || '')} ${esc(f.state || '')} · ${c.consent_at ? 'consent ✓' : 'consent baaki'} · demo clock +${c.demo_clock_days} din</div></div>
+        <div class="meta">${[c.id, 'v' + c.version, c.channel, [f.district, f.state].filter(Boolean).join(' '), c.consent_at ? 'consent ✓' : 'consent baaki', 'demo clock +' + c.demo_clock_days + ' din'].filter(Boolean).map(esc).join(' · ')}</div></div>
         <div class="actions">
           <label class="assist"><input type="checkbox" id="assist" ${assisted ? 'checked' : ''}> Assisted mode</label>
           <button class="fault" data-fault="name_mismatch">Naam mismatch dobara</button>
@@ -137,14 +142,19 @@
           <div class="card"><h3><svg class="hi" aria-hidden="true"><use href="/static/icons.svg#home"/></svg>Housing Readiness Passport</h3><div class="pp">${p.readiness_pct}%</div><div class="prog"><i style="width:${p.readiness_pct}%"></i></div>
             <ul class="plain">${p.checks.map(([l, ok]) => `<li>${ok ? '✅' : '⏳'} ${esc(l)}</li>`).join('')}</ul>
             <div style="margin-top:6px">👉 <b>Agla kadam:</b> ${esc(p.next_step_hi)}</div><div class="foot">${esc(p.footnote)}</div>
-            <div style="margin-top:8px"><button data-sign="1">🔏 Signed passport QR</button></div><div id="qr-out">${qrHtml[c.id] || ''}</div></div>
+            <div style="margin-top:8px"><button data-sign="1">🔏 Signed passport QR</button></div><div id="qr-out">${qrHtml[c.id] ? (qrHtml[c.id].v === c.version ? qrHtml[c.id].html : '<div class="fixhi">⚠️ Pichhla QR purane case (v' + qrHtml[c.id].v + ') ka tha. Case badla hai — naya QR banayein.</div>') : ''}</div></div>
           <div class="card" style="margin-top:14px"><h3><svg class="hi" aria-hidden="true"><use href="/static/icons.svg#clipboard"/></svg>Kaam ki yojana (task plan)</h3>${orderTasks(c.tasks).map(taskRow).join('')}</div>
         </div>
         <div>
           <div class="card"><h3><svg class="hi" aria-hidden="true"><use href="/static/icons.svg#shield"/></svg>Yojana jaanch (rules, AI nahi)</h3><ul class="plain">${screening}</ul><div class="foot">Gram Sabha / official verification final hai.</div></div>
           <div class="card" style="margin-top:14px"><h3><svg class="hi" aria-hidden="true"><use href="/static/icons.svg#rupee"/></svg>Kharcha aur paisa</h3>
             ${d.cost ? `<div>Ghar: <b>${esc(d.cost.house_type)}</b> · kul <b>${inr(d.cost.total_inr)}</b> <span class="badge b-mut">${esc(d.cost.label)}</span></div>` : '<div class="fixhi">Abhi ghar ka size nahi chuna</div>'}
-            ${cash ? `<table style="margin-top:6px"><tr><th></th><th>Kharcha</th><th>Aaya</th><th>Bacha</th></tr>${cash}</table><div class="foot">Kisht ka samay = assumption${c.funding_choice ? ' · chuna: ' + esc(c.funding_choice) : ''}</div>` : ''}</div>
+            ${cash ? `<table style="margin-top:6px"><tr><th></th><th>Kharcha</th><th>Aaya</th><th>Bacha</th></tr>${cash}</table>
+              ${d.cash.first_shortfall_stage ? `<div class="fixhi">⛔ Paise stage ${d.cash.first_shortfall_stage} par khatam · sabse badi kami ${inr(d.cash.max_shortfall_inr)} (stage ${d.cash.max_shortfall_stage})</div>` : '<div class="fixhi">✅ Kisi stage par kami nahi</div>'}
+              ${d.cash.loan_inr ? `<div class="fixhi">SHG loan ${inr(d.cash.loan_inr)} · ~${inr(d.cash.loan_emi_inr)}/mahina (SHG se pakka karna baaki)</div>` : ''}
+              ${(d.funding_options || []).map((o) => `<div class="fixhi">• ${esc(o.title_hi)} → ${o.resolves ? 'kami poori' : 'bachegi ' + inr(o.remaining_gap_inr)}${o.emi_hard ? ' · ⚠️ EMI bhaari' : ''}</div>`).join('')}
+              <div class="foot">Kisht ka samay = assumption${c.funding_choice ? ' · chuna: ' + esc(c.funding_choice.replace(/:\d+/g, '').replace(/,/g, ', ')) : ''}</div>`
+              : (d.cost ? '<div class="fixhi">Paise ka plan yojana chunne ke baad banega (koi yojana pehle se maani nahi jaati)</div>' : '')}</div>
           <div class="card" style="margin-top:14px"><h3><svg class="hi" aria-hidden="true"><use href="/static/icons.svg#file"/></svg>Documents</h3><div class="docs">${docs}</div></div>
           <div class="card" style="margin-top:14px"><h3><svg class="hi" aria-hidden="true"><use href="/static/icons.svg#hand"/></svg>Approvals (version-bound)</h3>${approvals ? `<table><tr><th>Kaam</th><th>Version</th><th>Kisne</th><th></th></tr>${approvals}</table>` : '<div class="fixhi">Abhi koi approval nahi</div>'}
             <div class="foot"><span class="sim">SIMULATED — no government, bank or portal system contacted</span></div></div>
@@ -181,15 +191,15 @@
     if (!t) return;
     try {
       if (t.dataset.id) { selected = t.dataset.id; localStorage.setItem('gs_sel', selected); lastVersion = -1; lastSig = ''; }
-      else if (t.dataset.fault) { const r = await api(`/api/faults/${selected}/${t.dataset.fault}`, { method: 'POST' }); toast('Rukawat: ' + (r.created.join(', ') || 'pehle se hai') + (r.paused.length ? '\nRuke kaam: ' + r.paused.join(', ') : '')); }
+      else if (t.dataset.fault) { const r = await api(`/api/faults/${selected}/${t.dataset.fault}`, { method: 'POST' }); toast(r.diff_hi || 'Yeh rukawat pehle se lagi hai — kuch nahi badla.'); lastTop = null; }
       else if (t.dataset.skip) { const r = await api(`/api/time/${selected}/skip?days=${t.dataset.skip}`, { method: 'POST' }); toast(r.fired.length ? r.fired.map((x) => x.text).join('\n') : '30 din aage — koi follow-up baaki nahi'); }
       else if (t.dataset.reset) { if (confirm('Is case ko shuru se karein?')) await api(`/api/demo/reset/${selected}`, { method: 'POST' }); }
       else if (t.dataset.sign) {
         const r = await api(`/api/cases/${selected}/credential`);
-        qrHtml[selected] = `<div class="qr">${r.qr_svg}</div>
+        qrHtml[selected] = { v: lastVersion, html: `<div class="qr">${r.qr_svg}</div>
           <div class="fixhi">Bank / SHG scan karke jaanch sakte hain ki passport badla nahi gaya (Ed25519 signed Verifiable Credential).</div>
-          <a target="_blank" href="${esc(r.short_url)}">${esc(r.short_url)} ↗</a>`;
-        const box = document.getElementById('qr-out'); if (box) box.innerHTML = qrHtml[selected];
+          <a target="_blank" href="${esc(r.short_url)}">${esc(r.short_url)} ↗</a>` };
+        const box = document.getElementById('qr-out'); if (box) box.innerHTML = qrHtml[selected].html;
       }
       else if (t.dataset.verify) {
         const r = await api(`/api/cases/${selected}/audit/verify`);
@@ -219,5 +229,11 @@
     } else assisted = false;
     lastSig = ''; refresh();
   });
-  refresh(); setInterval(refresh, 4000);
+  $('cases').addEventListener('keydown', (e) => {  // a case card opens with Enter / Space too
+    const t = e.target.closest('[data-id]');
+    if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); t.click(); }
+  });
+  // Every 6 s while the tab is open; nothing while it is hidden (saves data on a phone), at once when it comes back.
+  refresh(); setInterval(() => { if (!document.hidden) refresh(); }, 6000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 })();

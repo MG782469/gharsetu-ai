@@ -40,7 +40,7 @@ def test_inbound_text_round_trip(tmp_path):
     assert r.status_code == 200
     assert r.json()["replies"][0]["buttons"][0]["id"] == "consent:yes"
     r = c.post("/api/channel/inbound", json={"msg_id": "b1", "button_id": "consent:yes"}, headers={"X-Session-Id": "sess-1"})
-    assert "Dhanyavaad" in r.json()["replies"][0]["text"]
+    assert "Thank you" in r.json()["replies"][0]["text"]  # English by default
 
 
 def test_inbound_requires_session(tmp_path):
@@ -53,7 +53,7 @@ def test_image_upload_multipart(tmp_path):
     c.post("/api/channel/inbound", json={"msg_id": "b1", "button_id": "consent:yes"}, headers={"X-Session-Id": "s"})
     r = c.post("/api/channel/inbound", data={"msg_id": "i1", "kind": "image"},
                files={"file": ("x.jpg", b"junk", "image/jpeg")}, headers={"X-Session-Id": "s"})
-    assert r.status_code == 200 and "dobara" in r.json()["replies"][0]["text"].lower()
+    assert r.status_code == 200 and "again" in r.json()["replies"][0]["text"].lower()
 
 
 def test_rate_limit(tmp_path):

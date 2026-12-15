@@ -62,12 +62,16 @@ def test_ramesh_journey_engine_only(svc):
     cash = svc.plan_funding(cid)
     assert cash.max_shortfall_inr == 35000 and cash.max_shortfall_stage == 3
     s = status(svc, cid)
-    assert s["funding_plan"] == TaskStatus.DONE and s["stage_3"] == TaskStatus.BLOCKED
+    assert cash.first_shortfall_stage == 2  # the money runs out at stage 2: construction stops there
+    assert s["funding_plan"] == TaskStatus.DONE and s["stage_2"] == TaskStatus.BLOCKED
     assert s["stage_1"] != TaskStatus.PAUSED and s["apply"] != TaskStatus.PAUSED
-    assert svc.passport(cid).readiness_pct == 100
+    assert svc.passport(cid).readiness_pct == 80  # the money still runs out at stage 2
 
     svc.choose_funding(cid, "shg_loan")
-    assert status(svc, cid)["stage_3"] == TaskStatus.TODO
+    assert status(svc, cid)["stage_2"] == TaskStatus.TODO
+    assert svc.passport(cid).readiness_pct == 80  # the loan is only chosen, not sanctioned
+    svc.sanction_loan(cid, by="bank")
+    assert svc.passport(cid).readiness_pct == 100
 
     v = svc.repo.get_case(cid).version
     svc.approve(cid, "submit_scheme_application", "family")
@@ -160,6 +164,7 @@ def test_office_fault_after_apply_blocks_next_stage_not_names(svc):
     svc.plan_cost(cid, "2_room_basic")
     svc.plan_funding(cid)
     svc.choose_funding(cid, "shg_loan")
+    svc.sanction_loan(cid, by="bank")
     svc.approve(cid, "submit_scheme_application", "family")
     svc.execute(cid, "submit_scheme_application")
     svc.inject_fault(cid, "office_unavailable")

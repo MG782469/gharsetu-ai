@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#7A1029">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Noto+Sans+Devanagari:wght@400;600&display=swap">
-<link rel="stylesheet" href="/static/gs.css?v=2">
+<link rel="stylesheet" href="/static/gs.css?v=3">
 <style>
 body{background:radial-gradient(900px 420px at 50% -120px,#F6D9BE 0,transparent 70%),var(--paper)}
 main{max-width:620px;margin:28px auto 0;padding:0 18px}
@@ -34,7 +34,7 @@ textarea:focus{border-color:var(--maroon-500);outline:0}
 <body>
 <header class="topbar"><div class="wrap">
   <a class="brand" href="/"><svg aria-hidden="true"><use href="/static/icons.svg#logo"/></svg><span>GharSetu AI<small>Passport verify</small></span></a>
-  <nav class="nav" aria-label="Pages"><a href="/chat"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#chat"/></svg>Chat</a><a href="/dashboard"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#dash"/></svg>Dashboard</a></nav>
+  <nav class="nav" aria-label="Pages"><a href="/chat" aria-label="Chat"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#chat"/></svg><span>Chat</span></a><a href="/dashboard" aria-label="Dashboard"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#dash"/></svg><span>Dashboard</span></a></nav>
 </div></header>
 <main class="stack">
   <section class="card pass" aria-live="polite">
@@ -47,7 +47,7 @@ textarea:focus{border-color:var(--maroon-500);outline:0}
     <p class="muted" style="margin:10px 0 0">Issuer: <code id="did">…</code></p>
   </section>
   <section class="card card-pad">
-    <label class="eyebrow" for="code">QR ke bina? Passport code chipkaayein</label>
+    <label class="eyebrow" for="code">QR ke bina? Passport ka link ya code chipkaayein</label>
     <textarea id="code"></textarea>
     <button class="btn btn-primary" id="go" type="button"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#shield"/></svg>Verify karein</button>
   </section>
@@ -64,7 +64,7 @@ textarea:focus{border-color:var(--maroon-500);outline:0}
     if (!jws) { out.innerHTML = '<p class="muted" style="margin:0">Passport ka QR scan karein ya code neeche chipkaayein.</p>'; return; }
     out.textContent = 'Jaanch ho rahi hai…';
     const r = await fetch('/api/credential/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jws }) }).then((x) => x.json());
-    if (!r.valid) { out.innerHTML = `<div class="verdict v-bad"><svg aria-hidden="true"><use href="/static/icons.svg#alert"/></svg> Passport sahi nahi</div><p>${esc(r.reason)}</p>`; return; }
+    if (!r.valid) { out.innerHTML = `<div class="verdict v-bad"><svg aria-hidden="true"><use href="/static/icons.svg#alert"/></svg> Passport sahi nahi</div><p>${esc(r.reason_hi || r.reason)}</p>`; return; }
     const v = r.credential, s = v.credentialSubject;
     out.innerHTML = `<div class="verdict ${r.current ? 'v-ok' : 'v-warn'}"><svg aria-hidden="true"><use href="/static/icons.svg#shield"/></svg>${r.current ? 'Asli passport, aaj tak ka' : 'Asli passport, lekin case iske baad badla hai. Naya passport maangein.'}</div>
       <div class="score"><div><div class="big">${esc(s.readinessPercent)}%</div><div class="muted">taiyaari (readiness)</div></div><div class="meter"><i style="width:${Number(s.readinessPercent) || 0}%"></i></div></div>
@@ -72,14 +72,32 @@ textarea:focus{border-color:var(--maroon-500);outline:0}
       <div class="kvs">${(s.schemes || []).map((x) => `<span>${esc(x.scheme)}</span><span>${esc(STATUS[x.status] || x.status)}</span>`).join('')}
         <span>Khuli rukawatein</span><span>${esc(s.openBlockers)}</span><span>Sabse bada stage gap</span><span>${inr(s.largestStageGapInr)}</span></div>
       <p class="note">${esc(s.note)}</p>
-      <div class="muted" style="font-size:13px">Case version ${esc(s.caseVersion)} · ${esc(v.validFrom)} se ${esc(v.validUntil)} tak</div>`;
+      <div class="muted" style="font-size:13px">Case version ${esc(s.caseVersion)} · ${esc(day(v.validFrom))} se ${esc(day(v.validUntil))} tak maanya</div>`;
   }
-  document.getElementById('go').onclick = () => check(document.getElementById('code').value.trim());
+  const day = (iso) => { const d = new Date(iso); return isNaN(d) ? iso : d.toLocaleDateString('hi-IN', { day: 'numeric', month: 'long', year: 'numeric' }); };
+  const NOT_FOUND = '<div class="verdict v-bad"><svg aria-hidden="true"><use href="/static/icons.svg#alert"/></svg> Yeh passport code nahi mila</div><p>Code dobara dekhein, ya family se naya QR maangein.</p>';
+  async function byShortCode(code) {
+    out.textContent = 'Jaanch ho rahi hai…';
+    const d = await fetch('/api/credential/' + encodeURIComponent(code)).then((r) => r.ok ? r.json() : { jws: '' }).catch(() => ({ jws: '' }));
+    if (d.jws) check(d.jws); else out.innerHTML = NOT_FOUND;
+  }
+  /* Whatever a person pastes: the short QR link (…/v/CODE), the short code alone, the long …/verify#… link,
+     or the signed code itself. All end in the same signature check. */
+  function checkPasted(raw) {
+    const t = raw.trim();
+    if (!t) return check('');
+    const short = t.match(/\/v\/([A-Za-z0-9_-]{4,40})\/?(?:[?#].*)?$/);
+    if (short) return byShortCode(short[1]);
+    const hash = t.indexOf('#');
+    const jws = hash >= 0 ? decodeURIComponent(t.slice(hash + 1)) : t;
+    if (jws.split('.').length === 3) return check(jws);
+    if (/^[A-Za-z0-9_-]{4,40}$/.test(jws)) return byShortCode(jws);
+    return check(jws);
+  }
+  document.getElementById('go').onclick = () => checkPasted(document.getElementById('code').value);
   const m = location.pathname.match(/^\/v\/([A-Za-z0-9_-]+)$/);
-  if (m) {  // short QR link: fetch the signed code from the issuer, then check its signature like any other
-    fetch('/api/credential/' + m[1]).then((r) => r.ok ? r.json() : { jws: '' })
-      .then((d) => d.jws ? check(d.jws) : (out.innerHTML = '<div class="verdict v-bad"><svg aria-hidden="true"><use href="/static/icons.svg#alert"/></svg> Yeh passport code nahi mila</div>'));
-  } else check(decodeURIComponent(location.hash.slice(1)));
+  if (m) byShortCode(m[1]);  // short QR link: fetch the signed code from the issuer, then check its signature
+  else check(decodeURIComponent(location.hash.slice(1)));
 })();
 </script>
 </body>
