@@ -17,6 +17,8 @@ class Inbound:
     button_id: str | None = None
     channel: str = "whatsapp"
     media_id: str | None = None
+    preview_voice: bool = False
+    reviewed_voice: bool = False
 
 
 def parse_inbound(payload: dict) -> list[Inbound]:

@@ -79,7 +79,7 @@ Ramesh (2 acres irrigated, ₹40,000 savings, kachcha house, Ranchi) messages Gh
 
 | Check | Result (synthetic, in-sample) |
 |---|---|
-| Unit + integration tests | `py -m pytest -q` → **371 passed**, 1 skipped (Postgres test runs when `TEST_DATABASE_URL` is set) |
+| Unit + integration tests | `py -m pytest -q` → **375 passed**, 1 skipped (Postgres test runs when `TEST_DATABASE_URL` is set) |
 | Scheme rules benchmark | **48/48** scenarios (every PMAY-G exclusion, deprivation, boundaries, unknown fields, AAY, non-JH, state written as "Jharkhand" / "झारखंड" / missing) |
 | Name match | 34/40 exact; **0 real mismatches passed as a match** (near names go to a person) |
 | Fault injection | **30/30** (10 × 3 kinds at seeded random points); **0** actions executed without a current approval |
@@ -131,4 +131,11 @@ For an optional provider test, install the project requirements and record your 
 py -3.12 scripts/check_live_media.py https://gharsetu-ai.onrender.com .\status.wav --send-test-data
 ```
 
-For device testing open /chat on HTTPS, grant consent, hold the microphone, say “my status” and release. Check the displayed transcript and play the reply. Repeat in Hindi with “mera status”. Check permission denial, a short tap and sliding left to cancel. A file upload alone cannot test hardware capture, permissions or speaker output.
+For device testing open /chat on HTTPS, grant consent, hold the microphone, say “my status” and release. Check the editable transcript, correct it if needed, press Send, then play the reply if available. English web previews use the Gnani mixed Hindi/English profile when Gnani is enabled. Hindi uses the configured profile. A draft alone does not answer a question or approve a request. Repeat in Hindi with “mera status”. Check permission denial, a short tap and sliding left to cancel. A file upload alone cannot test hardware capture, permissions or speaker output.
+
+
+### Demo startup and pending requests
+
+On repeat visits the service worker can show a cached chat shell after 1.5 seconds while a network request continues. The first visit still needs the host. API responses are never served from this cache. Before a presentation, open /chat and check /api/health once. A healthy response does not test media providers.
+
+Funding choices carry the case version. Older messages remain readable, but obsolete buttons are disabled. If the server rejects an older quote, use My status to request the current options. A shared bank card lists pending loan approval separately from unrelated blockers.

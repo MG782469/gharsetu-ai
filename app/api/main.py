@@ -81,7 +81,10 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
     def transcribe(data: bytes, mime: str) -> str:
         return transcribe_audio(data, mime, s, llm=llm)
 
-    graph = build_graph(svc, llm, transcribe, tts, demo_samples=s.DEMO_PUBLIC)
+    def transcribe_mixed(data: bytes, mime: str) -> str:
+        return transcribe_audio(data, mime, s, llm=llm, profile="codemix")
+
+    graph = build_graph(svc, llm, transcribe, tts, demo_samples=s.DEMO_PUBLIC, mixed_asr=transcribe_mixed)
 
     def deliver_followups(pairs) -> list[dict]:
         out = []
@@ -196,6 +199,7 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
             kind = str(form.get("kind") or ("audio" if (up and (up.content_type or "").startswith("audio")) else "image"))
             ib = Inbound(str(form.get("msg_id") or uuid.uuid4().hex), sid, clock(), kind, None, data,
                          up.content_type if up is not None else None, None, channel="web")
+            ib.preview_voice = kind == "audio" and form.get("preview") == "1"
         else:
             body = await json_object(request)
             button, text = body.get("button_id"), body.get("text") or ""
@@ -206,6 +210,7 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
                 raise HTTPException(400, "text or button_id required")
             ib = Inbound(str(body.get("msg_id") or uuid.uuid4().hex), sid, clock(), "button" if button else "text",
                          text or None, None, None, button, channel="web")
+            ib.reviewed_voice = not button and body.get("reviewed_voice") is True
         if svc.space.get():
             ib.from_id = scoped_sender(sid)
         key = f"{ib.from_id}:{ib.msg_id}"
@@ -566,6 +571,7 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
         return FileResponse(f, headers={"Cache-Control": "no-cache"}) if f.exists() else \
             HTMLResponse(f"<p>{name} not built yet</p>", 404)
 
+    @app.head("/")
     @app.get("/")
     def index():
         return page("index.html")

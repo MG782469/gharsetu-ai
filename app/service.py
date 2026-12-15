@@ -535,7 +535,7 @@ class CaseService:
         self._commit(c, v)
         return PlanChange(c.tasks)
 
-    def choose_funding(self, case_id: str, option_key: str, *, months: int = 6) -> PlanChange:
+    def choose_funding(self, case_id: str, option_key: str, *, months: int = 6, expected_version: int | None = None) -> PlanChange:
         """Add a money choice, re-run the plan with it, and keep the blocker unless no gap is left."""
         if months not in (6, 12) or (months == 12 and option_key != "shg_loan"):
             raise ValueError("Unsupported repayment term")
@@ -543,6 +543,8 @@ class CaseService:
             raise ValueError(f"unknown funding option {option_key!r}")
         c = self._load(case_id)
         v = c.version
+        if expected_version is not None and v != expected_version:
+            raise ValueError("Offer expired")
         inp = self._cash_inputs(c)
         if inp is None:
             raise ValueError("cost plan, savings and scheme needed first")

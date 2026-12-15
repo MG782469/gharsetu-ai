@@ -47,12 +47,16 @@ def main():
             print(label, round((time.monotonic() - start) * 1000), "ms", [r["kind"] for r in rows])
             return rows
 
+        start = time.monotonic()
+        client.get("/chat").raise_for_status()
+        print("Chat page", round((time.monotonic() - start) * 1000), "ms")
         send("start", json={"text": "hello"})
         send("consent", json={"button_id": "consent:yes"})
-        rows = send("voice", files={"file": ("voice.wav", audio, "audio/wav")})
+        rows = send("voice", data={"preview": "1"}, files={"file": ("voice.wav", audio, "audio/wav")})
         heard = next((r["data"]["heard"] for r in rows if (r.get("data") or {}).get("heard")), "")
         print("Transcript:", repr(heard))
-        good = clean(heard) == clean(a.expected)
+        good = clean(heard) == clean(a.expected) and any(r["kind"] == "voice_preview" for r in rows)
+        print("Voice preview and transcript:", "PASS" if good else "FAIL")
         for title, text in [("land_record", "LAND RECORD\nName: Anita Roy\nVillage: Sundarpur\nPlot: 37"),
                             ("blank", "")]:
             rows = send(title, files={"file": ("page.png", page(text), "image/png")})
@@ -62,7 +66,9 @@ def main():
                          and "anita roy" in r["text"].lower() for r in rows)
             else:
                 ok = "retake" in kinds and "document" not in kinds
-            good = good and ok and "sample_match" not in kinds
+            ok = ok and "sample_match" not in kinds
+            print(title, "PASS" if ok else "FAIL")
+            good = good and ok
         if not good:
             raise SystemExit("Review required: transcript, document extraction or blank-page handling failed.")
         print("Expected transcript, name, document type and blank-page rejection observed.")

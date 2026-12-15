@@ -156,3 +156,45 @@ def test_health_reports_which_ear_is_listening(tmp_path):
 def test_silence_before_recognition():
     with pytest.raises(AudioError, match="silent"):
         to_wav16k(make_wav(2, rate=16000, tone=False), "audio/wav")
+
+
+def test_web_voice_draft_does_not_act_on_a_misheard_yes(tmp_path):
+    from tests.test_api import make
+    from unittest.mock import patch
+    client, _, app = make(tmp_path)
+    headers = {"X-Session-Id": "preview-family"}
+    def send(**kwargs):
+        return client.post("/api/channel/inbound", headers=headers, **kwargs).json()
+    def record():
+        return send(files={"file": ("clip.wav", make_wav(1, 16000), "audio/wav")}, data={"preview": "1"})
+    with patch("app.api.main.transcribe_audio", return_value="हाँ") as speech:
+        record()
+        speech.assert_not_called()
+        send(json={"button_id": "consent:yes"})
+        cid = send(json={"text": "Ranchi, Jharkhand"})["case_id"]
+        repo = app.state.service.repo
+        before = repo.get_case(cid)
+        reply = record()["replies"][0]
+        assert reply["kind"] == "voice_preview" and reply["data"]["heard"] == "हाँ"
+        assert speech.call_args.kwargs["profile"] == "codemix"
+        assert before.version == repo.get_case(cid).version
+        assert before.facts_pending == repo.get_case(cid).facts_pending
+        with patch("app.api.main.speak", return_value=None) as tts:
+            send(json={"text": "my status", "reviewed_voice": True})
+            tts.assert_called_once()
+
+
+def test_mixed_recording_uses_both_languages():
+    class R:
+        def raise_for_status(self):
+            pass
+
+        def json(self):
+            return {"transcript": "my status"}
+
+    def transport(*args, **kwargs):
+        assert kwargs["data"]["language_code"] == "hi-IN,en-IN"
+        return R()
+
+    s = Settings(GNANI_MODE="live", GNANI_API_KEY="test")
+    assert transcribe_audio(make_wav(1, 16000), "audio/wav", s, transport, profile="codemix") == "my status"
