@@ -111,7 +111,7 @@
     if (m.buttons && m.buttons.length) {
       btns = '<div class="btns">' + m.buttons.map((b) => {
         const chosen = m.chosen === b.id;
-        return `<button data-mid="${m.id}" data-bid="${esc(b.id)}" data-title="${esc(b.title)}" ${m.chosen ? 'disabled' : ''} class="${chosen ? 'chosen' : ''}">${chosen ? '✔ ' : ''}${esc(b.title)}</button>`;
+        return `<button data-mid="${m.id}" data-bid="${esc(b.id)}" data-title="${esc(b.title)}" ${(m.chosen || m.expired) ? 'disabled' : ''} class="${chosen ? 'chosen' : ''}">${chosen ? '✔ ' : ''}${esc(b.title)}</button>`;
       }).join('') + '</div>';
     }
     const card = ['passport', 'funding'].includes(m.kind) && m.data ? ' card' : '';
@@ -149,12 +149,33 @@
     if (!on && t) t.remove();
   }
 
+  function expireOffers(items, latest) {
+    for (const m of items) {
+      if (m.chosen || m.expired || !m.buttons?.some(b => b.id.startsWith('fund:'))) continue;
+      if (m === latest && m.buttons.every(b => /:v[0-9]+$/.test(b.id))) continue;
+      m.expired = true;
+      if ($('m-' + m.id)) render(m);
+    }
+  }
   function showReplies(replies, trace) {
+    if (replies.some(r => ['funding_options','loan_terms','funding_chosen','loan_pending','receipt','need_cost','cost'].includes(r.kind))) {
+      expireOffers(hist);
+    }
     replies.forEach((r, i) => {
       const m = { dir: 'in', kind: r.kind, text: r.text, buttons: r.buttons, data: r.data };
       if (r.type === 'audio') { m.audio = r.url; m.kind = 'audio'; }
       if (i === replies.length - 1 && trace) m.trace = trace;
       if (r.data?.heard) add({dir:'in', kind:'transcript', text:(lang === 'hi' ? 'Maine suna: ' : 'I heard: ') + r.data.heard});
+      if (r.kind === 'voice_preview' && r.data?.heard) {
+        if (!text.value.trim()) {
+          text.value = r.data.heard; text.dataset.voiceDraft = "1";
+          setAction();
+          text.focus();
+        } else {
+          m.text = lang === 'hi' ? 'Aapka draft surakshit hai. Sune hue shabd copy karke bhejein.' :
+            'Your draft is unchanged. Copy the transcript above to use it.';
+        }
+      }
       add(m);
       if (r.data && r.data.action === 'submit_scheme_application' && ['approval_request','receipt'].includes(r.kind)) {
         window.dispatchEvent(new CustomEvent('gs-reply', {detail: r.kind === 'receipt' ? 'application_sent' : 'application_ready'}));
@@ -195,21 +216,26 @@
           $('status').textContent = lang === 'hi' ? 'Kaam jaari hai… dobara na bhejein' :
             (q.kind === 'image' ? 'Reading document…' : q.kind === 'audio' ? 'Listening to voice note…' : 'Still working… no need to resend');
         }, 2400);
+        const slow = setTimeout(() => {
+          if (sid === sendingSid && queue[0] === q && navigator.onLine)
+            $('status').textContent = lang === 'hi' ? 'Jawab ka intezar hai · dobara na bhejein' : 'Waiting for server · message queued';
+        }, 9000);
         try {
           if (q.file) {
             const fd = new FormData();
+            if (q.kind === 'audio') fd.append('preview', '1');
             fd.append('msg_id', q.msg_id); fd.append('kind', q.kind);
             fd.append('file', await dataUrlToBlob(q.file), q.kind === 'audio' ? 'voice.wav' : 'photo.jpg');
             res = await fetch('/api/channel/inbound', { method: 'POST', headers: { 'X-Session-Id': sendingSid }, body: fd });
           } else {
             res = await fetch('/api/channel/inbound', { method: 'POST', headers: { 'X-Session-Id': sid, 'Content-Type': 'application/json' },
-              body: JSON.stringify({ msg_id: q.msg_id, text: q.text, button_id: q.button_id }) });
+              body: JSON.stringify({ msg_id: q.msg_id, text: q.text, button_id: q.button_id, reviewed_voice: q.reviewed_voice }) });
           }
         } catch (e) {  // network dropped (even if the phone says "online"): keep it queued and try again by itself
           if (sid !== sendingSid) { typing(false); continue; }
           update(q.qid, { status: 'pending' }); typing(false); retryLater(); break;
         } finally {
-          clearTimeout(feedback);
+          clearTimeout(feedback); clearTimeout(slow);
           setStatus();
         }
         typing(false);
@@ -231,6 +257,12 @@
     } finally { flushing = false; typing(false); }
   }
 
+  function sendDraft() {
+    const value = text.value.trim();
+    if (value) enqueue({text: value, reviewed_voice: text.dataset.voiceDraft === '1'}, {text: value});
+    delete text.dataset.voiceDraft;
+    text.value = ''; setAction(); text.style.height = 'auto';
+  }
   function sendText(t) { t = t.trim(); if (!t) return; enqueue({ text: t }, { text: t }); }
   function sendButton(id, title) {
     if (id === 'lang:en' || id === 'lang:hi') setLang(id.slice(5));
@@ -306,7 +338,7 @@
   }
   action.addEventListener('pointerdown', (e) => { if (!text.value.trim()) recStart(e); });
   action.addEventListener('pointerup', (e) => {
-    if (text.value.trim()) { sendText(text.value); text.value = ''; setAction(); return; }
+    if (text.value.trim()) { sendDraft(); return; }
     recEnd(startX - (e.clientX || 0) > 80);
   });
   action.addEventListener('pointercancel', () => recEnd(true));
@@ -315,7 +347,7 @@
   // Keyboard (Enter / Space on the focused button) fires a click with no pointer: send the typed text.
   action.addEventListener('click', (e) => {
     if (e.detail !== 0) return;  // mouse / touch already handled by pointerup
-    if (text.value.trim()) { sendText(text.value); text.value = ''; setAction(); }
+    if (text.value.trim()) { sendDraft(); }
     else toast(ui('voiceKb'));
   });
   const ICON = (n) => `<svg class="i i-lg" aria-hidden="true"><use href="/static/icons.svg#${n}"/></svg>`;
@@ -325,8 +357,8 @@
     if (action.dataset.mode !== (typed ? 'send' : 'mic')) { action.dataset.mode = typed ? 'send' : 'mic'; action.innerHTML = ICON(typed ? 'send' : 'mic'); }
     action.setAttribute('aria-label', lang === 'hi' ? (typed ? 'Bhejein' : 'Voice note (dabaa kar rakhein)') : (typed ? 'Send' : 'Voice note (press and hold)'));
   }
-  text.addEventListener('input', () => { setAction(); text.style.height = 'auto'; text.style.height = Math.min(110, text.scrollHeight) + 'px'; });
-  text.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendText(text.value); text.value = ''; setAction(); } });
+  text.addEventListener('input', () => { if (!text.value.trim()) delete text.dataset.voiceDraft; setAction(); text.style.height = 'auto'; text.style.height = Math.min(110, text.scrollHeight) + 'px'; });
+  text.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendDraft(); } });
 
   /* ---------- read aloud (browser voice; Gnani Timbre audio comes as an audio reply when live) ---------- */
   function say(t) {
@@ -345,7 +377,7 @@
     if (b.dataset.say !== undefined) { say(b.dataset.say || b.closest('.msg').innerText); return; }
     if (b.dataset.bid) {
       const m = hist.find((x) => x.id === b.dataset.mid);
-      if (m && m.chosen) return;
+      if (!m || m.chosen || m.expired) return;
       if (m) update(m.id, { chosen: b.dataset.bid });
       if (b.dataset.bid === '__start') { if (lang === 'hi') sendButton('lang:hi', 'हिंदी / Hindi'); else sendText('hello'); } else sendButton(b.dataset.bid, b.dataset.title);
     }
@@ -376,6 +408,7 @@
     toast(showTrace ? ui('traceOn') : ui('traceOff')); redraw();
   });
   function newCase() { localStorage.removeItem('gs_story'); localStorage.removeItem('gs_seen_' + sid);
+    delete text.dataset.voiceDraft; text.value = ""; setAction();
     window.dispatchEvent(new Event('gs-new-case')); sid = uid(); localStorage.setItem(LS.sid, sid); hist = []; queue = []; save(); redraw(); }
   $('btnNew').addEventListener('click', () => {
     closeMenu();
@@ -430,6 +463,8 @@
       add({ dir: 'in', kind: 'intro', text: ui('intro'), buttons: [{ id: '__start', title: ui('start') }] });
       return;
     }
+    const latest = [...hist].reverse().find(m => ['funding_options','loan_terms','funding_chosen','loan_pending','receipt','need_cost','cost'].includes(m.kind));
+    expireOffers(hist, latest);
     hist.forEach((m) => {
       if (m.kind === 'intro') {
         m.text = ui('intro');

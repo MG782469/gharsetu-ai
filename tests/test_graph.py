@@ -113,7 +113,12 @@ def _ramesh_until_funding(svc, g, verified=True):
     out = say(g, "1")
     assert "1,55,000" in texts(out)
     assert svc.passport(case(svc).id).readiness_pct == 80  # a plan that runs out of money is not "ready"
-    say(g, button="fund:shg_loan")
+    terms = next(b["id"] for r in out.replies for b in r.get("buttons", []) if b["id"].startswith("fund:terms:v"))
+    assert say(g, button="fund:shg_loan").replies[0]["kind"] == "need_cost"
+    choices = say(g, button=terms).replies[0]["buttons"]
+    say(g, button=choices[0]["id"])
+    assert say(g, button=choices[1]["id"]).replies[0]["kind"] == "need_cost"
+    assert case(svc).loan_months == 6
     assert svc.passport(case(svc).id).readiness_pct == 80  # chosen is not sanctioned
     svc.sanction_loan(case(svc).id, by="bank")
     assert svc.passport(case(svc).id).readiness_pct == 100
