@@ -95,7 +95,7 @@ def voice_mode(settings) -> str:
     return "mock"
 
 
-def transcribe_audio(data: bytes, mime: str, settings, transport=None, llm=None) -> str:
+def transcribe_audio(data: bytes, mime: str, settings, transport=None, llm=None, *, profile=None) -> str:
     gnani = settings.GNANI_MODE == "live" and settings.GNANI_API_KEY
     if not gnani and (llm is None or not hasattr(llm, "transcribe")):
         raise AudioError("mock")
@@ -109,7 +109,7 @@ def transcribe_audio(data: bytes, mime: str, settings, transport=None, llm=None)
         return got[1].strip()
     try:
         return prisma.transcribe(wav, "voice.wav", "audio/wav", settings.GNANI_API_KEY, max_chars=500,
-                                 transport=transport)
+                                 transport=transport, profile=profile)
     except prisma.NothingHeard:
         raise AudioError("silent")
     except prisma.PrismaError:

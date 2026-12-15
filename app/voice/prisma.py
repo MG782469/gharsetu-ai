@@ -34,8 +34,8 @@ def profile_name():
     return name
 
 
-def transcribe(audio, filename, content_type, api_key, *, max_chars, transport=None, previous_text=None):
-    name = profile_name()
+def transcribe(audio, filename, content_type, api_key, *, max_chars, transport=None, previous_text=None, profile=None):
+    name = profile or profile_name()
     form = dict(PROFILES[name])
     if previous_text and name == 'codemix':
         # v3.0 context field: the question the worker is answering helps Prisma

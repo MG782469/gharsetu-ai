@@ -195,3 +195,22 @@ def test_term_survives_reload_and_sanction(tmp_path):
     after = svc.cash(svc.repo.get_case(cid))
     assert after.loan_months == 12 and after.pending_gap_inr is None
     assert after.loan_emi_inr == before.loan_emi_inr
+
+
+def test_bank_pending_explains_approval_in_both_languages(tmp_path):
+    svc, cid, client = pending(tmp_path, months=12)
+    bank = login(client, "bank")
+    family = {"X-Session-Id": "fam-1"}
+    assert client.post(f"/api/role/cases/{cid}/act", json={"action": "request_pack"}, headers=bank).is_success
+    asks = client.get("/api/channel/poll", headers=family).json()["replies"]
+    button = next(b["id"] for r in asks for b in r.get("buttons", []) if b["id"].startswith("approve:share_readiness_pack"))
+    client.post("/api/channel/inbound", json={"button_id": button}, headers=family).raise_for_status()
+    for lang, label, hidden in [("en", "Pending decision", "Open problems"), ("hi", "Faisla baaki", "Rukawat")]:
+        cards = client.get(f"/api/role/inbox?lang={lang}", headers=bank).json()["cards"]
+        fields = dict(next(c["rows"] for c in cards if c["case_id"] == cid))
+        assert "SHG" in fields[label] and hidden not in fields
+
+
+def test_home_head_probe(tmp_path):
+    client, _, _ = make(tmp_path)
+    assert client.head("/").status_code == 200

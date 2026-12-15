@@ -87,7 +87,7 @@ def valid_button(bid: str | None) -> bool:
         funds = "|".join(map(re.escape, FUND_BUTTON_TITLE))
         _BUTTON_PATTERNS = re.compile(
             rf"(consent|confirm|erase):(yes|no)|fact:({facts}):(yes|no)|scheme:(PMAY-G|AAY)"
-            rf"|house:({houses})(:[1-9])?|funding:plan|fund:({funds}|shg_loan_12|terms)|(approve|reject):({actions}):\d{{1,6}}"
+            rf"|house:({houses})(:[1-9])?|funding:plan|fund:({funds}|shg_loan_12|terms)(:v[0-9]{{1,12}})?|(approve|reject):({actions}):\d{{1,6}}"
             rf"|progress:instalment:[1-5]:(yes|no)|status(:\w+)?|script:(deva|latn)|lang:(en|hi)|cost:(start|skip)|qa:ask")
     return bool(bid) and bool(_BUTTON_PATTERNS.fullmatch(bid))
 
@@ -174,7 +174,7 @@ def _r(kind: str, text: str, buttons: list[dict] | None = None, polish: bool = F
     return d
 
 
-def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable | None = None, *, demo_samples=False):
+def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable | None = None, *, demo_samples=False, mixed_asr=None):
     svc = service
 
     # ---------- helpers ----------
@@ -560,12 +560,16 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
             if transcribe is None or ib.media is None:
                 return {"route": "voice_off", "understanding": None, "events": events + ["voice: off"]}
             try:
-                text = transcribe(ib.media, ib.mime or "audio/ogg")
+                listen = mixed_asr if ib.preview_voice and J.lang_of(c) == J.EN and mixed_asr else transcribe
+                text = listen(ib.media, ib.mime or "audio/ogg")
             except Exception as exc:
                 reason = getattr(exc, "reason", "service")
                 return {"route": "voice_failed", "understanding": None, "voice_reason": reason,
                         "events": events + [f"voice: {reason}"]}
             ib.text = text
+            if ib.preview_voice and ib.channel == "web":
+                return {"route": "voice_preview", "voice_reason": "preview", "understanding": None,
+                        "events": events + ["voice: awaiting text review"]}
             events.append(f"voice → text ({len(text or '')} chars)")
         if ib.kind in ("button", "image") or c.consent_at is None:
             # Before consent nothing leaves the server: only the local parser looks at the text.
@@ -592,7 +596,7 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
         return {"understanding": u, "events": events + [f"understand: {u.intent.value}{' (fallback)' if u.fallback else ''}"]}
 
     def route(state: TurnState):
-        if state.get("route") in ("voice_off", "voice_failed"):
+        if state.get("route") in ("voice_off", "voice_failed", "voice_preview"):
             return {}
         ib, c, u = state["inbound"], case(state), state.get("understanding")
         if ib.kind == "button" and ib.button_id in ("lang:en", "lang:hi"):
@@ -889,8 +893,10 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
     def funding(state: TurnState):
         ib, c = state["inbound"], case(state)
         if (ib.button_id or "").startswith("fund:"):
-            key = ib.button_id.split(":", 1)[1]
+            key, _, version = ib.button_id.split(":", 1)[1].partition(":v")
             try:
+                if (ib.channel == "web" or version) and version != str(c.version):
+                    raise ValueError("Offer expired")
                 if key == "terms":
                     offer = next((o for o in svc.funding_options(c.id) if o["key"] == "shg_loan"), None)
                     if not offer:
@@ -912,7 +918,7 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
                 months = 12 if key == "shg_loan_12" else 6
                 if months == 12:
                     key = "shg_loan"
-                ch = svc.choose_funding(c.id, key, months=months)
+                ch = svc.choose_funding(c.id, key, months=months, expected_version=c.version)
             except ValueError:
                 return {"results": [_r("need_cost", "This option is no longer available. Check the current plan." if J.lang_of(c) == J.EN
                                          else "Yeh raasta ab uplabdh nahi hai. Naya plan dekhein.")]
@@ -1063,6 +1069,9 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
         return {"results": [r] + next_prompts(case(state), set())}
 
     def voice_issue(state: TurnState):
+        if state.get("voice_reason") == "preview":
+            return {"results": [_r("voice_preview", "Check the words below. Edit and send to continue."
+                                   if J.lang_of(case(state)) == J.EN else "Neeche likhe shabd jaanch kar bhejein.")]}
         texts = VOICE_HI if J.lang_of(case(state)) == J.HI else VOICE_EN
         if state.get("route") == "voice_off":
             return {"results": [_r("voice_off", texts["mock"])]}
@@ -1090,7 +1099,9 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
             reply = {"type": "approval_request" if res["kind"] == "approval_request" else
                      "buttons" if res.get("buttons") else "text", "text": text, "kind": res["kind"]}
             if res.get("buttons"):
-                reply["buttons"] = res["buttons"]
+                reply["buttons"] = [
+                    dict(b, id=f"{b['id']}:v{c.version}") if b["id"].startswith("fund:") else b
+                    for b in res["buttons"]]
             data = {k: v for k, v in res.items() if k not in ("kind", "draft_hi", "polish", "buttons")}
             if data:
                 reply["data"] = data
@@ -1100,7 +1111,9 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
         inbound = state["inbound"]
         if replies and inbound.kind == "audio" and c.consent_at and inbound.text and inbound.channel == "web":
             replies[0].setdefault("data", {})["heard"] = inbound.text[:500]
-        if tts and state["inbound"].kind == "audio" and replies:
+        speak_reply = (inbound.kind == "audio" and not inbound.preview_voice) or (
+            inbound.reviewed_voice and c.consent_at and not any(r["kind"] == "erased" for r in replies))
+        if tts and speak_reply and replies:
             try:
                 url = tts(c.id, " ".join(r["text"] for r in replies)[:900])
                 if url:
@@ -1123,7 +1136,7 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
     g.set_entry_point("load_case")
     g.add_edge("load_case", "understand")
     g.add_edge("understand", "route")
-    g.add_conditional_edges("route", lambda s: "voice_off" if s.get("route") in ("voice_off", "voice_failed") else s["route"],
+    g.add_conditional_edges("route", lambda s: "voice_off" if s.get("route") in ("voice_off", "voice_failed", "voice_preview") else s["route"],
                             {k: k for k in agents if k != "voice_failed"})
     for name in agents:
         if name not in ("voice_failed", "erase"):
