@@ -19,6 +19,8 @@ class Inbound:
     media_id: str | None = None
     preview_voice: bool = False
     reviewed_voice: bool = False
+    voice_profile: str = "auto"
+    denoise: bool = False
 
 
 def parse_inbound(payload: dict) -> list[Inbound]:
