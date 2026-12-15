@@ -8,7 +8,7 @@ from tests.test_api import make
 from tests.test_roles import login, web_case_with_mismatch
 
 
-def pending(tmp_path):
+def pending(tmp_path, months=6):
     client, _, app = make(tmp_path)
     svc = app.state.service
     cid = web_case_with_mismatch(client, app)
@@ -19,7 +19,7 @@ def pending(tmp_path):
     svc.choose_scheme(cid, "PMAY-G")
     svc.plan_cost(cid, "2_room_basic")
     svc.plan_funding(cid)
-    svc.choose_funding(cid, "shg_loan")
+    svc.choose_funding(cid, "shg_loan", months=months)
     return svc, cid, client
 
 
@@ -184,3 +184,14 @@ def test_english_bank_card_and_server_gate(tmp_path):
     for fn in (lambda: svc.approve(cid, APPLY, "family"), lambda: svc.execute(cid, APPLY)):
         with pytest.raises(NotReady):
             fn()
+
+
+def test_term_survives_reload_and_sanction(tmp_path):
+    svc, cid, _ = pending(tmp_path, months=12)
+    before = svc.cash(svc.repo.get_case(cid))
+    assert before.loan_months == 12 and before.pending_gap_inr
+    assert before.loan_emi_inr == round(before.loan_inr * 1.12 / 12)
+    svc.sanction_loan(cid)
+    after = svc.cash(svc.repo.get_case(cid))
+    assert after.loan_months == 12 and after.pending_gap_inr is None
+    assert after.loan_emi_inr == before.loan_emi_inr
