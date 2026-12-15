@@ -62,48 +62,49 @@
   }
 
   /* ---------- login with a one-time code ---------- */
-  function thread(html) { $('roleLog').innerHTML = '<div class="day">Aaj</div>' + html; }
+  function thread(html) { $('roleLog').innerHTML = '<div class="day">Today</div>' + html; }
   function sysNote(r) {
-    return `<div class="sys">${icon('lock', 'i i-sm')} Yeh <b>${esc(r.label)}</b> ka phone hai. GharSetu is phone par sirf yeh bhejta hai: ${esc(r.sees)}</div>`;
+    return `<div class="sys">${icon('lock', 'i i-sm')} This is the phone of <b>${esc(r.label)}</b>. GharSetu sends this phone only: ${esc(r.sees)}</div>`;
   }
   async function loginScreen(r) {
     thread(sysNote(r) + `<div class="row in"><div class="msg card otp" id="otpCard"><div class="card-title">${icon('shield', 'i i-sm')} Login: ${esc(r.short)}</div>
-      Phone <b>${esc(r.phone)}</b> par ek baar ka code bheja ja raha hai…<div class="meta">${now()}</div></div></div>`);
+      Sending a one-time code to <b>${esc(r.phone)}</b>…<div class="meta">${now()}</div></div></div>`);
     try {
       const x = await api('/api/role/login', { method: 'POST', json: { role: r.role } });
+      if (current !== r.role || !$('otpCard')) return;
       $('otpCard').innerHTML = `<div class="card-title">${icon('shield', 'i i-sm')} GharSetu code</div>
-        Aapka ek baar ka code (demo mein SMS ki jagah yahin dikhaya gaya):<div class="code">${esc(x.demo_code)}</div>
+        Your one-time code (shown here in the demo instead of an SMS):<div class="code">${esc(x.demo_code)}</div>
         <label class="sr" for="otpIn">Code</label><input id="otpIn" inputmode="numeric" maxlength="6" autocomplete="one-time-code" value="${esc(x.demo_code)}">
         <div class="rnote" id="otpErr"></div>
-        <div class="btns"><button type="button" id="otpGo">Login karein</button></div><div class="meta">${now()}</div>`;
+        <div class="btns"><button type="button" id="otpGo">Log in</button></div><div class="meta">${now()}</div>`;
       $('otpGo').onclick = async () => {
         try { const v = await api('/api/role/verify', { method: 'POST', json: { role: r.role, code: $('otpIn').value.trim() } }); setTok(r.role, v.token); openInbox(); }
         catch (e) { $('otpErr').textContent = '✗ ' + e.message; }
       };
       $('otpIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('otpGo').click(); });
-    } catch (e) { $('otpCard').innerHTML = `<span style="color:#B3203F">${esc(e.message)}</span>`; }
+    } catch (e) { if (current === r.role && $('otpCard')) $('otpCard').innerHTML = `<span style="color:#B3203F">${esc(e.message)}</span>`; }
   }
 
   /* ---------- inbox ---------- */
   async function openInbox() { await refresh(true); clearInterval(timer); timer = setInterval(() => refresh(false), 4000); }
   function card(c) {
     const kv = c.rows.length ? `<div class="kv">${c.rows.map(([k, v]) => `<span>${esc(k)}</span><span>${esc(v)}</span>`).join('')}</div>` : '';
-    const hid = c.hidden.length ? `<div class="hid">${icon('eyeoff')} Is phone ko nahi dikhta: ${c.hidden.map((h) => `<em>${esc(h)}</em>`).join('')}</div>` : '';
+    const hid = c.hidden.length ? `<div class="hid">${icon('eyeoff')} Not shown to this phone: ${c.hidden.map((h) => `<em>${esc(h)}</em>`).join('')}</div>` : '';
     const btns = c.actions.length ? `<div class="btns">${c.actions.map((a) => `<button type="button" class="${esc(a.tone)}" data-act="${esc(a.id)}" data-case="${esc(c.case_id)}">${esc(a.label)}</button>`).join('')}</div>` : '';
     return `<div class="row in"><div class="msg card rc"><div class="rc-h"><span class="rc-ic ic ${esc(c.icon)}">${icon(c.icon)}</span>
       <div class="rc-t">${esc(c.title)}${c.status.label ? `<br><span class="st ${esc(c.status.tone)}">${esc(c.status.label)}</span>` : ''}</div></div>
       ${kv}${c.note ? `<div class="rnote">${fmt(c.note)}</div>` : ''}${hid}${btns}<div class="meta">${now()}</div></div></div>`;
   }
   const EMPTY = {
-    operator: 'Abhi koi case nahi. Family phone se naya case shuru karein.',
-    panchayat: 'Abhi Panchayat ke liye koi kaam nahi.<br><small>Jab kisi family ke Aadhaar aur zameen ke kagaz par naam alag hoga, ya zameen swargiya rishtedaar ke naam par hogi, tab yahan aayega.</small>',
-    block: 'Abhi koi case nahi.',
-    bank: 'Abhi koi case nahi.',
-    mason: 'Abhi koi ghar construction mein nahi.<br><small>Family ka aavedan (simulated) jama hone ke baad stage ka kaam yahan aata hai.</small>',
+    operator: 'No cases yet. Start a new case from the family phone.',
+    panchayat: 'Nothing for the Panchayat right now.<br><small>A case comes here when the names on a family\'s Aadhaar and land papers differ, or the land is in a late relative\'s name.</small>',
+    block: 'No cases yet.',
+    bank: 'No cases yet.',
+    mason: 'No house under construction yet.<br><small>Stage work comes here after a family\'s application (simulated) is submitted.</small>',
   };
   async function refresh(force) {
     const role = current;
-    if (role === 'family' || busy) return;
+    if (role === 'family' || busy || (!force && document.hidden)) return;
     try {
       const x = await api('/api/role/inbox', {}, role);
       if (role !== current) return;
@@ -111,7 +112,7 @@
       if (!force && sig === lastSig) return;
       lastSig = sig;
       const keep = $('roleLog').scrollTop, atEnd = keep + $('roleLog').clientHeight >= $('roleLog').scrollHeight - 30;
-      thread(sysNote(R(role)) + (x.cards.length ? x.cards.map(card).join('') : `<div class="empty">${EMPTY[role] || 'Kuch nahi.'}</div>`) + '<div id="roleExtra"></div>');
+      thread(sysNote(R(role)) + (x.cards.length ? x.cards.map(card).join('') : `<div class="empty">${EMPTY[role] || 'Nothing here.'}</div>`) + '<div id="roleExtra"></div>');
       $('roleLog').scrollTop = force || atEnd ? $('roleLog').scrollHeight : keep;
     } catch (e) {
       if (e.status === 401) { setTok(role, null); clearInterval(timer); loginScreen(R(role)); }
@@ -138,7 +139,7 @@
       }
       if (r.message) toast(r.message);
       if (!['passport', 'open_dashboard'].includes(action)) { setFamilyDot(true); markStory(action); }
-    } catch (err) { toast(err.status === 403 ? 'Yeh phone yeh kaam nahi kar sakta.' : err.message); }
+    } catch (err) { toast(err.status === 403 ? 'This phone cannot do that.' : err.message); }
     finally { busy = false; lastSig = ''; refresh(true); }
   });
 
@@ -174,45 +175,59 @@
   /* ---------- demo reset ---------- */
   document.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-reset]'); if (!b) return;
-    if (!confirm('Demo reset: saare cases (aapka chat bhi) hamesha ke liye mit jayenge, aur Ramesh aur Sunita ke taaze demo cases ban jayenge. Synthetic data hai. Aage badhein?')) return;
+    if (!confirm('Demo reset: the demo cases of Ramesh and Sunita start again, and your own chat is cleared. Other visitors\' chats are not touched. Continue?')) return;
     try {
-      const r = await api('/api/demo/reset-all', { method: 'POST' });
+      const wt = localStorage.getItem('gs_wtoken');  // set by the dashboard when the server needs a worker token
+      const sidNow = localStorage.getItem('gs_sid');
+      const r = await api('/api/demo/reset-all', { method: 'POST', headers: Object.assign(wt ? { 'X-Worker-Token': wt } : {}, sidNow ? { 'X-Session-Id': sidNow } : {}) });
       roles.forEach((x) => setTok(x.role, null));
       window.GSChat && window.GSChat.newCase();
       localStorage.removeItem('gs_story');
-      toast(`Reset ho gaya: ${r.erased} case mitaye, Ramesh aur Sunita wapas.`);
+      toast('Reset done: Ramesh and Sunita start again, your chat is new.');
       choose('family');
     } catch (err) { toast(err.message); }
   });
 
   /* ---------- desktop guide: who sees what + the demo story ---------- */
   function renderWho() {
+    if (!$('whoList')) return;  // the "who sees what" panel is not on every page
     $('whoList').innerHTML = roles.map((r) => `<li class="${r.role === current ? 'me' : ''}" data-role="${r.role}" tabindex="0" role="button" aria-label="${esc(r.label)} ka phone kholein">
       <span class="ic ${r.icon}">${icon(r.icon)}</span><div><b>${esc(r.short)}</b><span>${esc(r.sees)}</span></div></li>`).join('');
   }
-  $('whoList').addEventListener('click', (e) => { const li = e.target.closest('[data-role]'); if (li) choose(li.dataset.role); });
-  $('whoList').addEventListener('keydown', (e) => { const li = e.target.closest('[data-role]'); if (li && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); choose(li.dataset.role); } });
+  if ($('whoList')) {
+    $('whoList').addEventListener('click', (e) => { const li = e.target.closest('[data-role]'); if (li) choose(li.dataset.role); });
+    $('whoList').addEventListener('keydown', (e) => { const li = e.target.closest('[data-role]'); if (li && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); choose(li.dataset.role); } });
+  }
 
   const STORY = [
-    { role: 'family', t: 'Family baat shuru kare', d: '"Shuru karein" dabayein, sahmati dein, aur zameen, bachat aur ghar ke baare mein likhein ya bolein.' },
-    { role: 'family', t: 'Kagaz bhejein, rukawat pakdi jaaye', d: 'Aadhaar aur zameen ka kagaz bhejein. Naam alag hai, isliye GharSetu naya plan banata hai.',
-      samples: [['Aadhaar', '/samples/aadhaar_sample.png'], ['Khatiyan (naam alag)', '/samples/land_record_mismatch.png']] },
-    { role: 'panchayat', t: 'Panchayat naam theek kare', d: 'Panchayat ke phone par sirf naam ki rukawat dikhti hai, bachat ya phone nahi. Ek button, aur family ko turant message.', act: 'fix_names' },
-    { role: 'bank', t: 'Bank summary maange', d: 'Bank ko kuch nahi dikhta jab tak family Haan na kahe. Family phone par Haan dabayein, phir Bank par signed QR.', act: 'request_pack' },
-    { role: 'district', t: 'Baaki phone dekhein', d: 'Block office photo jaanch dekhta hai, Mistri sirf stage ka kaam, District sirf ginti. Har card par "nahi dikhta" ki list.' },
+    { role: 'family', t: 'Tell GharSetu where you want to build', d: 'Tap "Start", agree, and say the place, e.g. "Sundarpur, Ranchi, Jharkhand". Then give your monthly income, savings and how much you can invest.' },
+    { role: 'family', t: 'Pick a scheme', d: 'GharSetu suggests government housing schemes from official rules, with their sources. Choose the one you want to try for.' },
+    { role: 'family', t: 'Send your documents', d: 'Land papers, Aadhaar and PAN (and a caste certificate if the scheme asks for it). A name that does not match stops the case until a corrected paper arrives.',
+      samples: [['Aadhaar', '/samples/aadhaar_sample.png'], ['Land papers (name differs)', '/samples/land_record_mismatch.png'],
+        ['Corrected land papers', '/samples/land_record_corrected.png'], ['PAN card', '/samples/pan_sample.png'], ['Caste certificate', '/samples/caste_sample.png']] },
+    { role: 'family', t: 'Learn how to apply, ask questions', d: 'Once the names match, GharSetu explains the application steps for your scheme and answers your doubts from the official texts.' },
+    { role: 'family', t: 'Get the house cost', d: 'Give the exact place, PIN code and number of floors: GharSetu gives an approximate cost with the reasons, and compares it with your money.' },
+    { role: 'bank', t: 'Review the funding gap', d: 'For an SHG loan, match the request number in chat. Ask for the summary, approve sharing on the family phone and return here for simulated sanction.' },
+    { role: 'family', t: 'Review and submit', d: 'Tap My status. When checks and funding are complete, approve the simulated application and keep your receipt.' },
   ];
   const story = () => { try { return JSON.parse(localStorage.getItem('gs_story')) || {}; } catch (e) { return {}; } };
+  window.addEventListener('gs-new-case', renderStory);
+  const STEP_BY_REPLY = { choose_scheme: 0, scheme_chosen: 1, verified: 2, process: 3, cost: 4, application_ready: 5, application_sent: 6 };
+  window.addEventListener('gs-reply', (e) => {
+    const i = STEP_BY_REPLY[e.detail]; if (i === undefined) return;
+    const s = story(); if (s[i]) return; s[i] = 1; localStorage.setItem('gs_story', JSON.stringify(s)); renderStory();
+  });
   function markStory(action) { const s = story(); STORY.forEach((x, i) => { if (x.act === action) s[i] = 1; }); localStorage.setItem('gs_story', JSON.stringify(s)); renderStory(); }
   function renderStory() {
     const s = story();
     $('story').innerHTML = STORY.map((x, i) => `<li class="${current === x.role ? 'on' : ''}"><span class="n">${s[i] ? '✓' : i + 1}</span>
-      <div><b>${esc(x.t)}</b><small>${esc(x.d)}</small>${x.samples ? `<div class="sample">${x.samples.map(([n, u]) => `<button type="button" data-sample="${u}">${icon('clip', 'i i-sm')} ${esc(n)} bhejein</button>`).join('')}</div>` : ''}</div>
+      <div><b>${esc(x.t)}</b><small>${esc(x.d)}</small>${x.samples ? `<div class="sample">${x.samples.map(([n, u]) => `<button type="button" data-sample="${u}">${icon('clip', 'i i-sm')} Send ${esc(n)}</button>`).join('')}</div>` : ''}</div>
       <button class="btn btn-quiet btn-sm" type="button" data-go="${x.role}">${esc(R(x.role).short)} ${icon('arrow', 'i i-sm')}</button></li>`).join('');
   }
   $('story').addEventListener('click', (e) => {
     const g = e.target.closest('[data-go]'), sm = e.target.closest('[data-sample]');
     if (g) choose(g.dataset.go);
-    if (sm) { choose('family'); window.GSChat.sendImageUrl(sm.dataset.sample); }
+    if (sm) { choose('family'); window.GSChat.sendImageUrl(sm.dataset.sample).catch(() => toast('Sample unavailable. Reconnect and try again.')); }
   });
 
   api('/api/roles').then((x) => { roles = x.roles; choose(new URLSearchParams(location.search).get('phone') || current); })

@@ -1,24 +1,106 @@
 {
-  "understand": {
-    "Mera naam Ramesh": {"intent": "GIVE_FACTS", "language": "hi", "confidence": 0.9,
-      "facts": {"applicant_name": "Ramesh Lal", "state": "JH", "district": "Ranchi", "land_acres_irrigated": 2.0,
-                "land_acres_unirrigated": 0.0, "savings_inr": 40000, "house_condition": "kutcha", "rooms": 1}},
-    "koi gaadi nahi": {"intent": "GIVE_FACTS", "language": "hi", "confidence": 0.9,
-      "facts": {"has_motor_vehicle": false, "has_mech_farm_equipment": false, "kcc_limit_inr": 0,
-                "govt_employee_in_family": false, "govt_registered_nonfarm_enterprise": false,
-                "max_member_income_month_inr": 9000, "pays_income_tax": false, "pays_professional_tax": false,
-                "prior_housing_benefit": false}},
-    "PMAY wali": {"intent": "CHOOSE_SCHEME", "scheme": "PMAY-G", "language": "hi", "confidence": 0.9},
-    "teen manzil": {"intent": "CHOOSE_HOUSE", "house_type": "multi_floor", "floors": 3, "language": "hi", "confidence": 0.9},
-    "do kamre": {"intent": "CHOOSE_HOUSE", "house_type": "2_room_basic", "floors": 1, "language": "hi", "confidence": 0.9},
-    "paise kaafi": {"intent": "ASK_FUNDING", "language": "hi", "confidence": 0.9}
+ "understand": {
+  "Mera naam Ramesh": {
+   "intent": "GIVE_FACTS",
+   "language": "hi",
+   "confidence": 0.9,
+   "facts": {
+    "applicant_name": "Ramesh Lal",
+    "state": "JH",
+    "district": "Ranchi",
+    "land_acres_irrigated": 2.0,
+    "land_acres_unirrigated": 0.0,
+    "savings_inr": 40000,
+    "house_condition": "kutcha",
+    "rooms": 1
+   }
   },
-  "documents": {
-    "AADHAAR": {"doc_type": "aadhaar", "name": "Ramesh Lal", "confidence": 0.95},
-    "LAND1": {"doc_type": "land_record", "name": "Ramesh Kumar", "khata_no": "112", "plot_no": "457",
-              "village": "Sundarpur", "owner_status": "self", "confidence": 0.9},
-    "LAND2": {"doc_type": "land_record", "name": "Ramesh Lal", "khata_no": "112", "plot_no": "457",
-              "village": "Sundarpur", "owner_status": "self", "confidence": 0.9},
-    "BLURRY": {"doc_type": "land_record", "name": "R", "confidence": 0.3}
+  "koi gaadi nahi": {
+   "intent": "GIVE_FACTS",
+   "language": "hi",
+   "confidence": 0.9,
+   "facts": {
+    "has_motor_vehicle": false,
+    "has_mech_farm_equipment": false,
+    "kcc_limit_inr": 0,
+    "govt_employee_in_family": false,
+    "govt_registered_nonfarm_enterprise": false,
+    "max_member_income_month_inr": 9000,
+    "pays_income_tax": false,
+    "pays_professional_tax": false,
+    "prior_housing_benefit": false
+   }
+  },
+  "PMAY wali": {
+   "intent": "CHOOSE_SCHEME",
+   "scheme": "PMAY-G",
+   "language": "hi",
+   "confidence": 0.9
+  },
+  "teen manzil": {
+   "intent": "CHOOSE_HOUSE",
+   "house_type": "multi_floor",
+   "floors": 3,
+   "language": "hi",
+   "confidence": 0.9
+  },
+  "do kamre": {
+   "intent": "CHOOSE_HOUSE",
+   "house_type": "2_room_basic",
+   "floors": 1,
+   "language": "hi",
+   "confidence": 0.9
+  },
+  "paise kaafi": {
+   "intent": "ASK_FUNDING",
+   "language": "hi",
+   "confidence": 0.9
   }
+ },
+ "documents": {
+  "AADHAAR": {
+   "doc_type": "aadhaar",
+   "name": "Ramesh Lal",
+   "confidence": 0.95
+  },
+  "LAND1": {
+   "doc_type": "land_record",
+   "name": "Ramesh Kumar",
+   "khata_no": "112",
+   "plot_no": "457",
+   "village": "Sundarpur",
+   "owner_status": "self",
+   "confidence": 0.9
+  },
+  "LAND2": {
+   "doc_type": "land_record",
+   "name": "Ramesh Lal",
+   "khata_no": "112",
+   "plot_no": "457",
+   "village": "Sundarpur",
+   "owner_status": "self",
+   "confidence": 0.9
+  },
+  "BLURRY": {
+   "doc_type": "land_record",
+   "name": "R",
+   "confidence": 0.3
+  },
+  "PANCARD": {
+   "doc_type": "pan_card",
+   "name": "Ramesh Lal",
+   "confidence": 0.93
+  },
+  "PANWRONG": {
+   "doc_type": "pan_card",
+   "name": "Ramesh Kumar",
+   "confidence": 0.93
+  },
+  "CASTE": {
+   "doc_type": "caste_certificate",
+   "name": "Ramesh Lal",
+   "category": "ST",
+   "confidence": 0.9
+  }
+ }
 }

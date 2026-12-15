@@ -18,8 +18,10 @@ def test_payment_delay_worsens():
     assert p.max_shortfall_inr >= 55000
 
 
-def test_delay_last_stage_stays():
-    assert scheme_inflows("PMAY-G", delay_stage=5) == [0, 0, 20000, 40000, 60000]
+def test_delay_of_the_last_instalment_is_money_missing_at_the_end():
+    # it used to be ignored, so a late final payment never showed up as a gap
+    assert scheme_inflows("PMAY-G", delay_stage=5) == [0, 0, 20000, 40000, 0]
+    assert simulate(40000, RAMESH_COSTS, scheme_inflows("PMAY-G", delay_stage=5)).rows[-1].shortfall_inr == 55000
 
 
 def test_aay_inflows_total_two_lakh():

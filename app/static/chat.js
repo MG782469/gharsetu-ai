@@ -13,9 +13,9 @@
   function load(k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }
   function save() {
     // photos stay on screen but are not kept in phone storage (a few photos would fill it)
-    const slim = hist.slice(-120).map((m) => (m.img && m.img.length > 4096 ? Object.assign({}, m, { img: null, text: m.text || '📷 Photo bheji' }) : m));
+    const slim = hist.slice(-120).map((m) => (m.img && m.img.length > 4096 ? Object.assign({}, m, { img: null, text: m.text || ui('photoSent') }) : m));
     try { localStorage.setItem(LS.hist, JSON.stringify(slim)); } catch (e) { hist = hist.slice(-40); }
-    try { localStorage.setItem(LS.queue, JSON.stringify(queue)); } catch (e) { toast('Phone ki memory bhar gayi — photo chhoti karein'); }
+    try { localStorage.setItem(LS.queue, JSON.stringify(queue)); } catch (e) { toast(ui('memFull')); }
   }
   const now = () => new Date().toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' });
   function esc(s) { return String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
@@ -27,7 +27,40 @@
     const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
     document.querySelector('.app').appendChild(t); setTimeout(() => t.remove(), 2600);
   }
+  const CHECK_EN = ['Land details', 'Documents (Aadhaar + land papers)', 'Names match', 'Scheme check', 'Money arranged (no gap, loan sanctioned)'];
   const inr = (n) => (n < 0 ? '-₹' : '₹') + Math.abs(n).toLocaleString('en-IN');
+
+  /* ---------- interface language: English by default, Hindi on request (the server answers in the same) ---------- */
+  const UI = {
+    en: { memFull: 'Phone storage is full — send a smaller photo', today: 'Today', yesterday: 'Yesterday', earlier: 'Earlier',
+      offlineQ: 'You are offline — the message will go when the network is back 🕓', reconnect: 'connecting… message waiting to be sent',
+      busy429: 'Too many messages at once — they will be sent automatically 🕓', busy5xx: 'Server is busy — the message will be sent again automatically 🕓',
+      tooBig: 'File is too large — send a smaller photo / voice note', notSent: 'Message not sent — please try again',
+      noMic: 'No microphone — please type instead', hold: 'Press and hold 🎤 to speak', short: 'Recording was too short — please speak again',
+      voiceKb: 'Hold 🎤 for a voice note, or type a message', noTts: 'Reading aloud is not available on this phone',
+      newCase: 'Start a new family case? This chat will be cleared.', online: 'Business account · online',
+      offline: 'offline — messages are queued', gap: 'Largest gap', noGap: 'No stage is short of money.',
+      cashTitle: '💰 Money at each stage', cashHead: ['Cost', 'In', 'Left'], cashFoot: 'Instalment timing = assumption · costs indicative',
+      readiness: 'Readiness', nextStep: 'Next step', readAloud: '🔊 Read aloud', start: 'Start 👋',
+      intro: 'Namaste 🙏 I am GharSetu. From your land to a pucca home — schemes, documents, cost — I help at every step.\nType, or hold 🎤 to speak.',
+      chips: ['My status', 'Documents', 'House cost', 'Read aloud', 'Type a message'], sendStatus: 'my status', sendCost: 'house cost',
+      langBtn: 'हिं', langTitle: 'हिंदी में बात करें', photoSent: '📷 Photo sent', traceOn: 'Agent trace on', traceOff: 'Agent trace off' },
+    hi: { memFull: 'Phone ki memory bhar gayi — photo chhoti karein', today: 'Aaj', yesterday: 'Kal', earlier: 'Pehle',
+      offlineQ: 'Offline hain — network aate hi message chala jayega 🕓', reconnect: 'jud rahe hain… message bhejna baaki',
+      busy429: 'Bahut message ek saath — thodi der mein apne aap bhejenge 🕓', busy5xx: 'Server abhi vyast hai — message apne aap dobara jayega 🕓',
+      tooBig: 'File bahut badi hai — chhoti photo / voice note bhejein', notSent: 'Message nahi gaya — dobara bhejein',
+      noMic: 'Mic nahi mila — likh kar bhejein', hold: 'Bolne ke liye 🎤 dabaa kar rakhein', short: 'Recording bahut chhoti thi — dobara bolein',
+      voiceKb: 'Voice note ke liye 🎤 dabaa kar rakhein, ya likh kar bhejein', noTts: 'Is phone par padh kar sunana uplabdh nahi',
+      newCase: 'Naya family case shuru karein? Ye chat saaf ho jayegi.', online: 'Business account · online',
+      offline: 'offline — messages queue mein', gap: 'Sabse bada gap', noGap: 'Kisi stage par kami nahi.',
+      cashTitle: '💰 Har stage ka paisa', cashHead: ['Kharcha', 'Aaya', 'Bacha'], cashFoot: 'Yojana kisht ka samay = assumption · kharcha indicative',
+      readiness: 'Taiyaari', nextStep: 'Agla kadam', readAloud: '🔊 Sunao', start: 'Shuru karein 👋',
+      intro: 'Namaste 🙏 Main GharSetu hoon. Zameen se pakka ghar tak — yojana, kagaz, kharcha — har kadam mein saath.\nLikh kar ya 🎤 dabaa kar bol kar baat karein.',
+      chips: ['Mera status', 'Kagaz', 'Ghar ka kharcha', 'Sunao', 'Message likhein'], sendStatus: 'mera status', sendCost: 'ghar ka kharcha',
+      langBtn: 'EN', langTitle: 'Switch to English', photoSent: '📷 Photo bheji', traceOn: 'Agent trace on', traceOff: 'Agent trace off' },
+  };
+  let lang = localStorage.getItem('gs_lang') === 'hi' ? 'hi' : 'en';
+  const ui = (k) => (UI[lang] || UI.en)[k];
 
   /* ---------- rendering ---------- */
   function tick(m) {
@@ -44,23 +77,24 @@
     if (m.audio) return `<audio controls preload="none" src="${esc(m.audio)}"></audio>`;
     if (m.kind === 'passport' && d.passport) {
       const p = d.passport;
-      const lines = p.checks.map(([label, ok]) => `<li>${ok ? '✅' : '⏳'} ${esc(label)}</li>`).join('')
+      const lines = p.checks.map(([label, ok], i) => `<li>${ok ? '✅' : '⏳'} ${esc(lang === 'hi' ? label : CHECK_EN[i] || label)}</li>`).join('')
         + p.open_blockers.map((b) => `<li>⚠️ ${esc(b.reason_hi)}</li>`).join('')
-        + p.scheme_status.map((s) => `<li>📋 ${esc(s.scheme)}: ${esc(s.status_hi)}</li>`).join('');
+        + p.scheme_status.map((s) => `<li>📋 ${esc(s.scheme)}: ${esc(lang === 'hi' ? s.status_hi : ({POTENTIAL_MATCH:'Possible match',UNVERIFIED:'Checks pending',LIKELY_EXCLUDED:'Likely excluded'})[s.status] || s.status)}</li>`).join('');
       return `<div class="card-title">🏠 Housing Readiness Passport</div>
-        <div>Taiyaari: <b>${p.readiness_pct}%</b></div><div class="progress"><i style="width:${p.readiness_pct}%"></i></div>
+        <div>${ui('readiness')}: <b>${p.readiness_pct}%</b></div><div class="progress"><i style="width:${p.readiness_pct}%"></i></div>
         <ul class="checks">${lines}</ul>
-        ${p.max_gap_inr ? `<div>💰 Sabse bada gap: <b>${inr(p.max_gap_inr)}</b> (assumption)</div>` : ''}
-        <div>👉 <b>Agla kadam:</b> ${esc(p.next_step_hi)}</div>
+        ${p.max_gap_inr ? `<div>💰 ${ui('gap')}: <b>${inr(p.max_gap_inr)}</b> (assumption)</div>` : ''}
+        ${lang === 'hi' ? `<div>👉 <b>${ui('nextStep')}:</b> ${esc(p.next_step_hi)}</div>` : ''}
         <div class="foot">${esc(p.footnote)}</div>
-        <button class="speak" data-say="${esc(d.tts_hi || '')}">🔊 Sunao</button>`;
+        <button class="speak" data-say="${esc(d.tts_hi || '')}">${ui('readAloud')}</button>`;
     }
     if (m.kind === 'funding' && d.rows) {
       const rows = d.rows.map((r) => `<tr class="${r.shortfall_inr ? 'gap' : ''}"><td>Stage ${r.stage}</td><td>${inr(r.cost_inr)}</td><td>${inr(r.inflow_inr)}</td><td>${inr(r.balance_inr)}</td></tr>`).join('');
-      return `<div class="card-title">💰 Har stage ka paisa</div>
-        <table class="cash"><tr><th></th><th>Kharcha</th><th>Aaya</th><th>Bacha</th></tr>${rows}</table>
-        ${d.max_gap_inr ? `<div>Sabse bada gap: <b>${inr(d.max_gap_inr)}</b> — stage ${d.stage}. Pehle ke stage chalte rahenge.</div>` : '<div>Kisi stage par kami nahi.</div>'}
-        <div class="foot">Yojana kisht ka samay = assumption · kharcha indicative</div>`;
+      const [h1, h2, h3] = ui('cashHead');
+      return `<div class="card-title">${ui('cashTitle')}</div>
+        <table class="cash"><tr><th></th><th>${h1}</th><th>${h2}</th><th>${h3}</th></tr>${rows}</table>
+        ${d.max_gap_inr ? `<div>${ui('gap')}: <b>${inr(d.max_gap_inr)}</b> — stage ${esc(d.stage)}. ${esc(d.note || '')}</div>` : `<div>${ui('noGap')}</div>`}
+        <div class="foot">${ui('cashFoot')}</div>`;
     }
     if (m.kind === 'receipt') {
       return `<div class="receipt">${fmt(m.text)}</div>`;
@@ -90,7 +124,22 @@
     }
   }
 
-  function add(m) { m.id = m.id || uid(); m.time = m.time || now(); hist.push(m); save(); render(m); scroll(); return m; }
+  /* day dividers: "Aaj", "Kal" or the date, from when each message was really sent */
+  let lastDay = null;
+  const dayKey = (m) => (m.ts ? new Date(m.ts).toDateString() : 'old');
+  function dayLabel(m) {
+    if (!m.ts) return ui('earlier');
+    const d = new Date(m.ts), t = new Date(), y = new Date(Date.now() - 864e5);
+    if (d.toDateString() === t.toDateString()) return ui('today');
+    if (d.toDateString() === y.toDateString()) return ui('yesterday');
+    return d.toLocaleDateString(lang === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'long' });
+  }
+  function divider(m) {
+    if (dayKey(m) === lastDay) return;
+    lastDay = dayKey(m);
+    const d = document.createElement('div'); d.className = 'day'; d.textContent = dayLabel(m); log.appendChild(d);
+  }
+  function add(m) { m.id = m.id || uid(); m.time = m.time || now(); m.ts = m.ts || Date.now(); hist.push(m); save(); divider(m); render(m); scroll(); return m; }
   function update(id, patch) { const m = hist.find((x) => x.id === id); if (m) { Object.assign(m, patch); save(); render(m); } }
   function scroll() { log.scrollTop = log.scrollHeight; }
 
@@ -106,6 +155,10 @@
       if (r.type === 'audio') { m.audio = r.url; m.kind = 'audio'; }
       if (i === replies.length - 1 && trace) m.trace = trace;
       add(m);
+      if (r.data && r.data.action === 'submit_scheme_application' && ['approval_request','receipt'].includes(r.kind)) {
+        window.dispatchEvent(new CustomEvent('gs-reply', {detail: r.kind === 'receipt' ? 'application_sent' : 'application_ready'}));
+      }
+      window.dispatchEvent(new CustomEvent('gs-reply', { detail: r.kind }));  // the demo guide ticks its steps
     });
   }
 
@@ -113,18 +166,26 @@
   function enqueue(item, bubble) {
     const m = add(Object.assign({ dir: 'out', status: navigator.onLine ? 'sent' : 'pending' }, bubble));
     queue.push(Object.assign({ qid: m.id, msg_id: uid() }, item)); save();
-    if (!navigator.onLine) toast('Offline hain — network aate hi message chala jayega 🕓');
+    if (!navigator.onLine) toast(ui('offlineQ'));
     flush();
   }
 
   async function dataUrlToBlob(u) { return (await fetch(u)).blob(); }
+
+  let retryMs = 4000, retryTimer = null;
+  function retryLater(ms) {  // 4 s, 8 s, 16 s … up to a minute
+    clearTimeout(retryTimer);
+    const wait = ms || retryMs; retryMs = Math.min(60000, retryMs * 2);
+    $('status').textContent = ui('reconnect'); $('status').className = 'off';
+    retryTimer = setTimeout(() => { retryTimer = null; flush(); }, wait);
+  }
 
   async function flush() {
     if (flushing || !navigator.onLine || !queue.length) return;
     flushing = true;
     try {
       while (queue.length && navigator.onLine) {
-        const q = queue[0];
+        const q = queue[0], sendingSid = sid;
         update(q.qid, { status: 'sent' });
         typing(true);
         let res;
@@ -133,41 +194,55 @@
             const fd = new FormData();
             fd.append('msg_id', q.msg_id); fd.append('kind', q.kind);
             fd.append('file', await dataUrlToBlob(q.file), q.kind === 'audio' ? 'voice.wav' : 'photo.jpg');
-            res = await fetch('/api/channel/inbound', { method: 'POST', headers: { 'X-Session-Id': sid }, body: fd });
+            res = await fetch('/api/channel/inbound', { method: 'POST', headers: { 'X-Session-Id': sendingSid }, body: fd });
           } else {
             res = await fetch('/api/channel/inbound', { method: 'POST', headers: { 'X-Session-Id': sid, 'Content-Type': 'application/json' },
               body: JSON.stringify({ msg_id: q.msg_id, text: q.text, button_id: q.button_id }) });
           }
-        } catch (e) { update(q.qid, { status: 'pending' }); typing(false); break; } // network dropped: keep it queued
+        } catch (e) {  // network dropped (even if the phone says "online"): keep it queued and try again by itself
+          if (sid !== sendingSid) { typing(false); continue; }
+          update(q.qid, { status: 'pending' }); typing(false); retryLater(); break;
+        }
         typing(false);
-        queue.shift(); save();
-        const j = await res.json().catch(() => ({ replies: [] }));
-        update(q.qid, { status: res.ok || res.status === 429 ? 'read' : 'failed' });
-        showReplies(j.replies || [], j.trace);
+        const j = await res.json().catch(() => null);
+        if (sid !== sendingSid || queue[0] !== q) continue;
+        if (res.status === 429 || res.status >= 500 || (res.ok && !Array.isArray(j?.replies))) {  // not handled yet: stays in the queue, sent again shortly
+          update(q.qid, { status: 'pending' });
+          toast(res.status === 429 ? ui('busy429') : ui('busy5xx'));
+          retryLater(res.status === 429 ? 30000 : 0); break;
+        }
+        queue.shift(); save(); retryMs = 4000; setStatus();
+        update(q.qid, { status: res.ok ? 'read' : 'failed' });
+        if (!res.ok && !(j?.replies || []).length) {
+          toast(res.status === 413 ? ui('tooBig') : ui('notSent'));
+        }
+        if (j?.replies?.some(r => r.kind === 'erased')) newCase();
+        showReplies(j?.replies || [], j?.trace);
       }
     } finally { flushing = false; typing(false); }
   }
 
   function sendText(t) { t = t.trim(); if (!t) return; enqueue({ text: t }, { text: t }); }
   function sendButton(id, title) {
-    if (id === 'script:deva' || id === 'script:latn') setScript(id.slice(7));
+    if (id === 'lang:en' || id === 'lang:hi') setLang(id.slice(5));
     enqueue({ button_id: id }, { text: title });
   }
 
-  /* ---------- script: Roman Hinglish or हिंदी लिपि (the server converts replies) ---------- */
-  const CHIP_TEXT = {
-    latn: ['Mera status', 'Documents', 'Kharcha kitna?', 'Sunao', 'Message likhein'],
-    deva: ['मेरा स्टेटस', 'कागज़', 'खर्चा कितना?', 'सुनाओ', 'संदेश लिखें'],
-  };
-  function setScript(s) {
-    localStorage.setItem('gs_script', s);
-    const t = CHIP_TEXT[s] || CHIP_TEXT.latn;
+  /* ---------- language switch (English / Hindi): the chips, labels and the bot's replies follow it ---------- */
+  function setLang(l) {
+    lang = l === 'hi' ? 'hi' : 'en';
+    localStorage.setItem('gs_lang', lang);
+    document.documentElement.lang = lang === 'hi' ? 'hi' : 'en';
+    const t = ui('chips');
     [...$('chips').querySelectorAll('button span')].forEach((b, i) => { b.textContent = t[i]; });
+    $('chips').querySelector('[data-send]').dataset.send = ui('sendStatus');
+    $('chips').querySelectorAll('[data-send]')[1].dataset.send = ui('sendCost');
     $('text').placeholder = t[4];
-    $('btnScript').textContent = s === 'deva' ? 'A' : 'अ';
-    $('btnScript').setAttribute('aria-pressed', s === 'deva' ? 'true' : 'false');
+    $('btnScript').textContent = ui('langBtn');
+    $('btnScript').title = ui('langTitle'); $('btnScript').setAttribute('aria-label', ui('langTitle'));
+    setStatus();
   }
-  setScript(localStorage.getItem('gs_script') || 'latn');
+  setLang(lang);
 
   /* ---------- photos (compressed for slow networks) ---------- */
   async function compress(file) {
@@ -199,13 +274,13 @@
     try {
       rec = await window.VaaniVoice.start({ maxSeconds: 30, onTick: (s) => { $('recsec').textContent = s; },
         onLevel: (l) => { $('lvl').style.width = Math.round(l * 100) + '%'; } });
-    } catch (err) { toast('Mic nahi mila — likh kar bhejein'); rec = null; holding = false; return; }
-    if (!holding) { rec.cancel(); rec = null; toast('Bolne ke liye 🎤 dabaa kar rakhein'); return; }
+    } catch (err) { toast(ui('noMic')); rec = null; holding = false; return; }
+    if (!holding) { rec.cancel(); rec = null; toast(ui('hold')); return; }
     action.classList.add('rec'); $('bar').classList.add('hidden'); $('recbar').classList.add('on'); $('recsec').textContent = '0';
     rec.result.then(async (r) => {
       const url = await blobToDataUrl(r.wav);
       enqueue({ kind: 'audio', file: url }, { audio: url });
-    }).catch((err) => { if (err.message !== 'cancelled') toast('Recording bahut chhoti thi — dobara bolein'); });
+    }).catch((err) => { if (err.message !== 'cancelled') toast(ui('short')); });
   }
   function recEnd(cancel) {
     holding = false;
@@ -218,6 +293,12 @@
     recEnd(startX - (e.clientX || 0) > 80);
   });
   action.addEventListener('pointerleave', () => { if (rec) recEnd(true); });
+  // Keyboard (Enter / Space on the focused button) fires a click with no pointer: send the typed text.
+  action.addEventListener('click', (e) => {
+    if (e.detail !== 0) return;  // mouse / touch already handled by pointerup
+    if (text.value.trim()) { sendText(text.value); text.value = ''; setAction(); }
+    else toast(ui('voiceKb'));
+  });
   const ICON = (n) => `<svg class="i i-lg" aria-hidden="true"><use href="/static/icons.svg#${n}"/></svg>`;
   function setAction() {
     if (!text.value) text.style.height = '';
@@ -230,7 +311,7 @@
 
   /* ---------- read aloud (browser voice; Gnani Timbre audio comes as an audio reply when live) ---------- */
   function say(t) {
-    if (!('speechSynthesis' in window)) { toast('Is phone par padh kar sunana uplabdh nahi'); return; }
+    if (!('speechSynthesis' in window)) { toast(ui('noTts')); return; }
     const clean = String(t).replace(/[*_]/g, '').replace(/[\u{1F300}-\u{1FAFF}☀-➿]/gu, '').replace(/https?:\/\/\S+/g, '');
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(clean); u.lang = 'hi-IN'; u.rate = 0.95;
@@ -247,7 +328,7 @@
       const m = hist.find((x) => x.id === b.dataset.mid);
       if (m && m.chosen) return;
       if (m) update(m.id, { chosen: b.dataset.bid });
-      if (b.dataset.bid === '__start') sendText('namaste'); else sendButton(b.dataset.bid, b.dataset.title);
+      if (b.dataset.bid === '__start') { if (lang === 'hi') sendButton('lang:hi', 'हिंदी / Hindi'); else sendText('hello'); } else sendButton(b.dataset.bid, b.dataset.title);
     }
   });
   $('chips').addEventListener('click', (e) => {
@@ -260,18 +341,19 @@
     }
   });
   $('btnScript').addEventListener('click', () => {
-    const next = localStorage.getItem('gs_script') === 'deva' ? 'latn' : 'deva';
-    sendButton('script:' + next, next === 'deva' ? 'हिंदी लिपि में' : 'English letters');
+    const next = lang === 'hi' ? 'en' : 'hi';
+    sendButton('lang:' + next, next === 'hi' ? 'हिंदी / Hindi' : 'English');
   });
   $('btnTrace').addEventListener('click', () => {
     closeMenu();
     showTrace = !showTrace; localStorage.setItem(LS.trace, showTrace ? '1' : '0');
-    toast(showTrace ? 'Agent trace on' : 'Agent trace off'); redraw();
+    toast(showTrace ? ui('traceOn') : ui('traceOff')); redraw();
   });
-  function newCase() { sid = uid(); localStorage.setItem(LS.sid, sid); hist = []; queue = []; save(); setScript('latn'); redraw(); }
+  function newCase() { localStorage.removeItem('gs_story'); localStorage.removeItem('gs_seen_' + sid);
+    window.dispatchEvent(new Event('gs-new-case')); sid = uid(); localStorage.setItem(LS.sid, sid); hist = []; queue = []; save(); redraw(); }
   $('btnNew').addEventListener('click', () => {
     closeMenu();
-    if (confirm('Naya family case shuru karein? Ye chat saaf ho jayegi.')) newCase();
+    if (confirm(ui('newCase'))) newCase();
   });
   /* header menu */
   const menu = $('menu');
@@ -284,36 +366,50 @@
   /* ---------- connectivity + follow-up polling ---------- */
   function setStatus() {
     const s = $('status');
-    s.textContent = navigator.onLine ? 'Business account · online' : 'offline — messages queue mein';
+    s.textContent = navigator.onLine ? ui('online') : ui('offline');
     s.className = navigator.onLine ? '' : 'off';
   }
   window.addEventListener('online', () => { setStatus(); queue.forEach((q) => update(q.qid, { status: 'sent' })); flush(); });
   window.addEventListener('offline', setStatus);
+  let polling = false;
   async function poll() {
-    if (!navigator.onLine || document.hidden) return;
+    if (polling || !navigator.onLine || document.hidden) return;
+    polling = true;
+    const originalSid = sid;
     try {
-      const r = await fetch('/api/channel/poll', { headers: { 'X-Session-Id': sid } });
-      const j = await r.json(); if (j.replies && j.replies.length) showReplies(j.replies);
-    } catch (e) { /* next round */ }
+      const seenKey = 'gs_seen_' + sid, seen = Number(localStorage.getItem(seenKey) || 0);
+      const r = await fetch('/api/channel/poll?after=' + seen, { headers: { 'X-Session-Id': sid } });
+      const j = await r.json();
+      if (sid !== originalSid || localStorage.getItem(LS.sid) !== originalSid) return;
+      const fresh = (j.replies || []).filter((x) => !x.oid || x.oid > seen);
+      if (fresh.length) {
+        showReplies(fresh);  // shown first, then "seen": the server keeps them until the next poll says so
+        const top = Math.max(seen, ...fresh.map((x) => x.oid || 0));
+        localStorage.setItem(seenKey, String(top));
+      }
+    } catch (e) { /* next round */ } finally { polling = false; }
   }
   setInterval(poll, 10000);
+  window.addEventListener('storage', e => { if (e.key === LS.sid && e.newValue !== sid) location.reload(); });
 
   function redraw() {
-    log.innerHTML = '<div class="day">Aaj</div>';
+    log.innerHTML = ''; lastDay = null;
     if (!hist.length) {
-      add({ dir: 'in', kind: 'intro', text: 'Namaste 🙏 Main GharSetu hoon. Zameen se pakka ghar tak — yojana, documents, kharcha, paisa — har kadam mein saath.\nLikh kar ya 🎤 dabaa kar bol kar baat karein.',
-        buttons: [{ id: '__start', title: 'Shuru karein 👋' }] });
+      add({ dir: 'in', kind: 'intro', text: ui('intro'), buttons: [{ id: '__start', title: ui('start') }] });
       return;
     }
-    hist.forEach(render); scroll();
+    hist.forEach((m) => { divider(m); render(m); }); scroll();
   }
   /* hooks for the role phones (roles.js) */
   async function sendImageUrl(url) {
-    const blob = await (await fetch(url)).blob();
+    const response = await fetch(url); if (!response.ok) throw new Error('sample unavailable');
+    const blob = await response.blob();
     const data = await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(blob); });
     enqueue({ kind: 'image', file: data }, { img: data });
   }
   window.GSChat = { poll, newCase, sendImageUrl, sendText, toast, scroll };
 
   setStatus(); redraw(); setAction(); flush();
+  // offline shell: next time the chat opens even without network (messages wait in the queue)
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('/sw.js').catch(() => {});
 })();

@@ -65,7 +65,7 @@ def test_mock_mode_never_calls_network():
     assert speak("namaste", Settings(GNANI_MODE="mock")) is None
 
 
-@pytest.mark.parametrize("reason,word", [("silent", "sunai"), ("too_long", "30"), ("unsupported", "likh")])
+@pytest.mark.parametrize("reason,word", [("silent", "hear"), ("too_long", "30"), ("unsupported", "type")])
 def test_voice_failures_reply_politely(tmp_path, reason, word):
     svc = CaseService(SqliteRepository(str(tmp_path / "v.sqlite3")), LocalFileStore(str(tmp_path / "f")), lambda: NOW)
 

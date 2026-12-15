@@ -252,6 +252,8 @@ class GeminiPool:
         return ("ok", text[:500]) if data.get("heard") and text else ("silent", "")
 
     def embed(self, texts: list[str]) -> list[list[float]] | None:
+        if not self.keys or not self._optional_ok():  # no key, or Gemini just failed: local vectors instead
+            return None
         try:
             from google import genai
             from google.genai import types

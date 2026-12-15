@@ -49,7 +49,7 @@ BLOCKER_TEMPLATES: dict[BlockerType, dict] = {
         "owner": "family", "title_hi": "Paise ka plan dobara banana"},
     BlockerType.FUNDING_GAP: {
         "reason_hi": "Kisi stage par paise kam pad rahe hain.",
-        "fix_hi": "Funding ka ek option chunein (kaam aage karna, SHG loan, apni mazdoori).",
+        "fix_hi": "Bachat, SHG loan ya apni mazdoori ka asar dekhein. Sirf kaam rokne se paise nahi badhte.",
         "owner": "family", "title_hi": "Funding option chunna"},
     BlockerType.STAGE_STALLED: {
         "reason_hi": "Is stage ki photo/update der se nahi aayi.",
@@ -133,7 +133,8 @@ def raise_blocker(tasks: list[Task], task_key: str, blocker: Blocker, now: datet
         if t.status not in (TaskStatus.DONE, TaskStatus.PAUSED):
             t.status = TaskStatus.PAUSED
             paused.append(key)
-    diff = f"Rukawat: {blocker.reason_hi} Naya kaam: '{fix.title_hi}' ({fix.owner}). {len(paused)} aage ke kaam roke gaye."
+    diff = f"Rukawat: {blocker.reason_hi} Naya kaam: '{fix.title_hi}' ({fix.owner})." + (
+        f" {len(paused)} aage ke kaam roke gaye." if paused else "")
     return PlanChange(tasks, created=created, paused=paused, diff_hi=diff)
 
 
@@ -164,7 +165,7 @@ def clear_blocker(tasks: list[Task], blocker_type: BlockerType, now: datetime) -
     if not closed:
         return PlanChange(tasks)
     before = reasons[0] if reasons else "rukawat"
-    diff = f"Pehle: {before} → Ab: rukawat hat gayi; {len(unpaused)} kaam phir se chalu."
+    diff = f"Pehle: {before} → Ab: rukawat hat gayi" + (f"; {len(unpaused)} kaam phir se chalu." if unpaused else ".")
     return PlanChange(tasks, unpaused=unpaused, closed=closed, diff_hi=diff)
 
 
