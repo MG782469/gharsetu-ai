@@ -1,22 +1,45 @@
-# Demo video script — GharSetu AI (target 3:45, under 4:00)
+# GharSetu AI walkthrough and demo script
 
-Record at 1080p. Phone screen via screen mirroring for WhatsApp; browser at 360 px for the web chat. Keep the banner "Demo · Simulated WhatsApp channel · Synthetic data only" visible in every web shot. Voice-over in Hinglish, slow and clear.
+This update is based on cbaa65a. Use synthetic data. The Render URL can still point to an older build.
 
-| Time | Screen | Voice-over (say) |
+## Run locally in PowerShell
+
+Start in the project root with Python 3.12. Use a clean folder without a live .env file or production environment variables.
+
+~~~powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pytest -q
+$env:DEMO_PUBLIC = "1"
+.\.venv\Scripts\python.exe scripts/serve.py 8420
+~~~
+
+Open [family chat](http://127.0.0.1:8420/chat) and [dashboard](http://127.0.0.1:8420/dashboard) in the same browser profile. A second profile or a private window gets a separate demo. A second tab uses the original workspace. A demo login code is visible on screen.
+
+## Record the tested journey
+
+Keep the simulation notice visible. When live vision is unavailable, identify the sample match as a demonstration using known files.
+
+| Time | Screen and input | Narration |
 |---|---|---|
-| 0:00–0:15 | Kachcha house photo (own / free-licence) → title card | "Jharkhand mein Ramesh ji ke paas 2 acre zameen hai, ₹40,000 ki bachat hai — phir bhi pakka ghar nahi. Kyun? Kagaz, yojana, paisa aur daftar — chaar alag rukawatein." |
-| 0:15–0:30 | Landing page, 5 steps | "GharSetu AI ek caseworker agent hai: samjhe, jaanche, pakde, plan kare, aur family ki Haan ke baad hi kaam kare." |
-| 0:30–1:05 | **Real WhatsApp (Meta test number)**: "namaste" → consent → **voice note** "do acre sinchit zameen hai, chalis hazaar bachat" → read-back buttons → yes/no questions | "Ramesh ji bol kar batate hain. Agent har sankhya padh kar pakki karta hai — galat number se galat plan nahi banega." |
-| 1:05–1:25 | Screening reply with source link | "Yojana jaanch AI nahi, code karta hai — PIB December 2024 ke niyam. Jawab sirf 'sambhavit match' — aakhri faisla Gram Sabha ka. Source saath mein." |
-| 1:25–1:55 | Send Aadhaar + khatiyan photos → mismatch blocker → corrective task | "Aadhaar par Ramesh Lal, khatiyan par Ramesh Kumar. Agent ise rukawat banata hai, Panchayat ko kaam deta hai, aage ke kaam rokta hai — baaki chalne deta hai." |
-| 1:55–2:10 | Web chat at desktop width: **Switch phone ▾ → Panchayat**. The card shows the name problem and the "Is phone ko nahi dikhta: Bachat, Aay, Phone" chips → tap "Naam sudhaar praman-patra diya" → switch back to Family: "Rukawat hat gayi. Pehle → Ab" | "Panchayat ke phone par sirf naam ki rukawat dikhti hai, bachat ya phone nahi. Panchayat sahi record deti hai, aur family ke phone par turant message aata hai." |
-| 2:10–2:35 | Choose PMAY-G → 3 floors ₹15,00,000 vs 2 rooms ₹1,55,000 → cash table, ₹35,000 gap at stage 3 → SHG option | "Teen manzil ka sapna ₹15 lakh ka hai; do kamre ₹1.55 lakh. Stage 3 par ₹35,000 kam padenge — teen raaste, sab assumption likh kar." |
-| 2:35–2:50 | Approval card → "Haan, jama karein" → SIMULATED receipt → passport 100% + 🔊 | "Aavedan sirf family ki Haan se. Receipt par saaf likha hai: simulated." |
-| 2:50–3:20 | Dashboard: Office band → toast diff; ⏩ +30 din → follow-ups land in chat; "Kisht nahi aayi" → money re-plan | "Asli zindagi mein office band hota hai, kisht der se aati hai. Agent khud naya plan banata hai aur family ko yaad dilata hai." |
-| 3:20–3:30 | Switch phone → Bank: "Kuch bhi dikhne se pehle family ki Haan" → "Taiyaari summary maango" → Family phone gets Haan / Nahi → Haan → Bank phone shows readiness + signed QR → scan opens /verify "Asli passport" | "Bank ko family ki Haan ke bina kuch nahi dikhta. Haan ke baad signed passport milta hai, jo koi bhi jaanch sakta hai. Taiyaari summary hai, loan approval nahi." |
-| 3:30–3:40 | Terminal: `py -m pytest -q`, `py bench/run_all.py` numbers | "309 tests, 48/48 rule scenarios, 30/30 fault recoveries, aur zero bina-Haan actions." |
-| 3:40–3:55 | Field findings slide (only if calls happened) → business model → team | "[1 line from FINDINGS.md]. JanAI Café ke 'Ghar Saathi' ise har block tak le jaayenge." |
+| 0–20 s | Family chat, Start, consent and Sundarpur, Ranchi, Jharkhand | Ramesh ji apni zameen par ghar banana chahte hain. GharSetu pehle unki sahmati leta hai aur poochhta hai ki ghar kahaan banana hai. |
+| 20–45 s | Confirm income 9000, savings 40000 and contribution 40000 separately | Mahine ki aamdani nau hazaar hai. Ghar mein chaalis hazaar laga sakte hain. Har rakam ko family confirm karti hai. |
+| 45–65 s | Select PMAY-G and show sources | Yahan PMAY-G ki jaanch dikh rahi hai. Jo baatein abhi pata nahi hain woh bhi dikh rahi hain. Aakhri faisla sarkari jaanch ke baad hoga. |
+| 65–95 s | Send the sample Aadhaar, mismatched land record, PAN, then corrected land record. On small screens scroll below the phone. | Aadhaar mein Ramesh Lal aur zameen ke kagaz mein Ramesh Kumar hai. Agent sudhaar ka kaam banata hai. Sahi kagaz aane par naam dobara milaye jaate hain. |
+| 95–120 s | Start the estimate. Enter Sundarpur, Ranchi, then 834006 and 1 floor. Show ₹1,55,000 estimated cost. | Is andaaze mein doosre stage par hi pachchees hazaar kam padte hain. Sabse badi kami teesre stage par paintees hazaar ki hai. |
+| 120–145 s | Family labour, then SHG request | Apni mazdoori ke baad bhi athaarah hazaar paanch sau ki kami hai. Unnees hazaar ka loan chuna gaya hai. Abhi manzoori baaki hai, isliye taiyaari assi pratishat hai. |
+| 145–170 s | Match the R- number on the bank phone. Request summary, approve sharing on Family, switch back for simulated sanction. | Bank ko pehle sirf request number dikhta hai. Family ki Haan par summary khulti hai. Loan manzoori demo mein simulate ki gayi hai. |
+| 170–195 s | Family, My status, separate application approval, receipt. Select the web case on the dashboard and verify the signed QR. | Ab plan mein kami nahi hai. Family alag se aavedan ki Haan deti hai. Yeh simulated receipt aur signed passport hai. Kisi asli bank ya portal ko kuch nahi bheja gaya. |
 
-Checklist before recording: `WHATSAPP_MODE=live` on the recording machine only; press **Demo reset** (home page, chat ⋮ menu or dashboard) so every case starts from zero; Gemini keys set; `GNANI_MODE=live` if the key is available (otherwise say "voice demo uses Gnani in the WhatsApp clip" only if true). After recording: set `WHATSAPP_MODE=off` on the public service.
+## What the numbers mean
 
-Never say: eligible, sanctioned, approved for, guarantee, pakka milega.
+The model rounds the illustrative loan up to a ₹1,000 increment. With a six-month term and assumed flat annual interest of 12%, the monthly payment is about ₹3,357. Comparing this to 40% of stated income only flags a possible burden. Actual expenses and repayment capacity remain unknown. The checklist does not establish eligibility, land title, disbursement or government approval.
+
+## Operational checks
+
+- The public demo recognizes exact bundled family-chat specimens when the vision provider is unavailable. It labels these matches. Unknown images receive no guessed OCR result. Never enter real personal documents.
+- Offline chat needs one successful online load. Clearing site data loses unsent messages. Pending role replies survive restarts if the same database persists. The in-memory response cache cannot guarantee exactly-once recovery of an interrupted turn.
+- Startup initializes web_replies and an index. PostgreSQL requires schema permissions and a database role with access under row-level security. Test with an isolated TEST_DATABASE_URL before deployment. No live migration was run during this review.
+- Public demo separation depends on a cookie. Tabs in one profile share a workspace. This is a walkthrough feature, not production authentication. Older unscoped records remain in storage. Plan retention and cleanup before a long-lived deployment.
+- Tested with SQLite, synthetic cases and Chromium at 360 and 1366 CSS pixels. Real Gemini OCR, speech, live WhatsApp and PostgreSQL require separate checks. Earlier live model results are historical.
+- Synthetic name comparison reached 34/40 exact classes. Five cases were uncertain. One same-person pair was flagged as different. Keep human review for spelling variants.

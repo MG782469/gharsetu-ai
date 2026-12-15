@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime
 
-from app.domain.cashflow import CashPlan
+from app.domain.cashflow import CashPlan, loan_sanctioned, money_arranged
 from app.domain.cost import CostEstimate
 from app.domain.models import Case, TaskStatus
 from app.domain.rules.engine import ScreeningResult
@@ -43,14 +43,15 @@ def build_pack(case: Case, screening: list[ScreeningResult], cost: CostEstimate 
                cash: CashPlan | None) -> ReadinessPack:
     names_ok = any(t.key == "verify_names" and t.status == TaskStatus.DONE for t in case.tasks)
     docs = []
-    for d in case.documents:
+    latest = {d.doc_type: d for d in case.documents}
+    for d in latest.values():
         if d.doc_type == "stage_photo":
             continue  # construction evidence, not a readiness document
         item = {"doc_type": d.doc_type, "verified": names_ok and d.confidence >= 0.6, "received": True}
         if d.doc_type == "bank_passbook" and d.account_no_last4:
             item["account_last4"] = d.account_no_last4[-4:]
         docs.append(item)
-    land_doc = next((d for d in case.documents if d.doc_type == "land_record"), None)
+    land_doc = latest.get("land_record")
     f = case.facts
     land = {"irrigated_acres": f.land_acres_irrigated, "unirrigated_acres": f.land_acres_unirrigated,
             "village": land_doc.village if land_doc else None, "khata_no": land_doc.khata_no if land_doc else None,
@@ -64,6 +65,8 @@ def build_pack(case: Case, screening: list[ScreeningResult], cost: CostEstimate 
     cost_d = {"total_inr": cost.total_inr, "stages": [s.cost_inr for s in cost.stages], "label": cost.label} if cost else {}
     cash_d = ({"max_shortfall_inr": cash.max_shortfall_inr, "stage": cash.max_shortfall_stage,
                "first_shortfall_stage": cash.first_shortfall_stage, "loan_inr": cash.loan_inr,
+               "loan_state": ("Manzoor (SIMULATED)" if loan_sanctioned(case.funding_choice) else "Manzoori baaki") if cash.loan_inr else "Nahi",
+               "money_ready": "Haan" if money_arranged(cash, case.funding_choice) else "Nahi",
                "final_balance_inr": cash.final_balance_inr, "label": "assumption"} if cash else {})
     return ReadinessPack(case.id, case.version, docs, land, scheme, cost_d, cash_d, repayment_sources(f),
                          case.consent_at)

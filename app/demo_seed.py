@@ -19,6 +19,8 @@ SUNITA = Facts(applicant_name="Sunita Devi", land_acres_irrigated=0.0, land_acre
 
 
 def _fresh(svc, key: str) -> str:
+    if svc.space.get():
+        key = svc.space.get() + ":" + key
     c = svc.get_or_create("demo", key)
     if c.facts.applicant_name or c.documents:
         c = svc.reset_demo(c.id)

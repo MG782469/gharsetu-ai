@@ -49,10 +49,10 @@ BLOCKER_HI = {
 SHARE = "share_readiness_pack"
 # What the bank card shows after the family's "Haan" — the consent text names exactly these.
 BANK_SEES_HI = ("naam, case number, taiyaari %, 5 jaanch (zameen, kagaz, naam milaan, yojana, paise ka plan), "
-                "khuli rukawaton ki ginti aur sabse badi paise ki kami")
+                "khuli rukawaton ki ginti, sabse badi paise ki kami, SHG loan ki rakam aur manzoori ki sthiti, aur signed QR mein yojana ki jaanch")
 BANK_HIDDEN_HI = "Aadhaar number, phone, aay, gaon, zameen ka khata"
 BANK_SEES_EN = ("name, case number, readiness %, the 5 checks (land, documents, name match, scheme, money plan), "
-                "the number of open problems and the largest money gap")
+                "the number of open problems, largest money gap, SHG amount and sanction status, and scheme screening results on the signed QR")
 BANK_HIDDEN_EN = "Aadhaar number, phone, income, village, land khata"
 
 
@@ -72,18 +72,18 @@ class RoleAuth:
         self._codes: dict[str, tuple[str, float]] = {}
         self._clock = clock
 
-    def request_code(self, role: str) -> str:
+    def request_code(self, role: str, space: str = "") -> str:
         if role not in ROLES or role in CHAT_ROLES:
             raise AuthError("unknown role")
         code = f"{secrets.randbelow(10**6):06d}"
-        self._codes[role] = (code, self._clock() + CODE_TTL)
+        self._codes[space + ":" + role] = (code, self._clock() + CODE_TTL)
         return code
 
-    def verify_code(self, role: str, code: str) -> str:
-        saved = self._codes.get(role)
+    def verify_code(self, role: str, code: str, space: str = "") -> str:
+        saved = self._codes.get(space + ":" + role)
         if not saved or self._clock() > saved[1] or not hmac.compare_digest(saved[0], str(code)):
             raise AuthError("wrong or expired code")
-        self._codes.pop(role, None)
+        self._codes.pop(space + ":" + role, None)
         exp = int(self._clock() + TOKEN_TTL)
         return f"{role}.{exp}.{self._sign(role, exp)}"
 
@@ -146,7 +146,7 @@ def _shared_before(svc, c):
     return bool(svc.done_versions(c.id, SHARE))
 
 
-def _ref(c) -> str:
+def bank_reference(c) -> str:
     """A request number for the bank that says nothing about the family."""
     return "R-" + hashlib.sha256(f"bank-ref:{c.id}".encode()).hexdigest()[:6].upper()
 
@@ -177,6 +177,9 @@ def view_panchayat(svc, c):
     bl = {b.type: b for b in _blockers(c)}
     aad, land = _doc(c, "aadhaar"), _doc(c, "land_record")
     if BlockerType.DOCUMENT_MISMATCH in bl:
+        if not aad or not aad.name or not land or not land.name or not any(
+                x["doc"] == "land_record" for x in svc.name_problems(c)):
+            return None  # the Panchayat cannot correct a PAN card or invent a missing name
         return _card(c, f"Naam sudhaar · {_name(c)} · {c.id}", "panchayat",
                      [("Gaon", _village(c)), ("Aadhaar par", aad.name if aad else "—"),
                       ("Zameen par", land.name if land else "—"),
@@ -226,7 +229,7 @@ def view_block(svc, c):
 def view_bank(svc, c):
     if not _shared(svc, c):
         again = _shared_before(svc, c)
-        return _card(c, f"Request · {_ref(c)}", "bank", [("Request no.", _ref(c))],
+        return _card(c, f"Request · {bank_reference(c)}", "bank", [("Request no.", bank_reference(c))],
                      status=("Case badla — nayi Haan chahiye" if again else "Family ki Haan baaki", "neutral"),
                      actions=[_act("request_pack", "Taiyaari summary maango")],
                      hidden=["Naam", "Gaon", "Taiyaari", "Kharcha", "Aadhaar", "Phone", "Aay"],
@@ -235,7 +238,7 @@ def view_bank(svc, c):
     p = svc.passport(c.id)
     money = svc.funding_state(c)
     loan_actions = []
-    if money["loan_inr"] and not money["loan_sanctioned"]:
+    if money["loan_inr"] and money["gap_inr"] == 0 and not money["loan_sanctioned"]:
         loan_actions = [_act("sanction_loan", f"✓ SHG loan {format_inr(money['loan_inr'])} manzoor (simulated)")]
     return _card(c, f"{_name(c)} · {c.id}", "bank",
                  [("Readiness", f"{p.readiness_pct}%"),
@@ -279,7 +282,7 @@ VIEWS = {"operator": view_operator, "panchayat": view_panchayat, "block": view_b
 
 
 def inbox(svc, role: str) -> dict:
-    cases = [c for c in svc.repo.list_cases() if c.consent_at]
+    cases = [c for c in svc.visible_cases() if c.consent_at]
     if role == "district":
         cards = [view_district(svc, cases)]
     else:
@@ -320,11 +323,11 @@ def act(svc, role: str, case_id: str, action: str, notify, credential) -> dict:
                                {"id": f"reject:{SHARE}:{c.version}", "title": no}]})
         return {"ok": True, "message": "Yes / No sent to the family's phone."}
     if action == "sanction_loan":
-        svc.sanction_loan(c.id, by=role)
+        svc.sanction_loan(c.id, by=role, expected_version=c.version)
         amt = format_inr(svc.funding_state(svc.repo.get_case(c.id))["loan_inr"])
-        notify(c, _text(f"✅ The SHG has sanctioned your loan of {amt}. Your money for the house is now arranged.\n_{SIMULATED_LABEL}_"
+        notify(c, _text(f"✅ The SHG has sanctioned your loan of {amt}. The projected gap is zero. Check My status to review your next step.\n_{SIMULATED_LABEL}_"
                         if _en(c) else
-                        f"✅ SHG ne aapka {amt} ka loan manzoor kiya. Ghar ke paise ka intezaam ho gaya.\n_{SIMULATED_LABEL}_"))
+                        f"✅ SHG ne aapka {amt} ka loan manzoor kiya. Plan mein kami ab ₹0 hai. Agle kadam ke liye Mera status dekhein.\n_{SIMULATED_LABEL}_"))
         return {"ok": True, "message": "Loan sanctioned (simulated). Family informed."}
     if action == "retake":
         notify(c, _text("📷 The Block office asked for the stage photo again. Send a clear photo of the work in daylight."
@@ -381,13 +384,19 @@ def _text(t: str) -> dict:
     return {"type": "text", "kind": "role_update", "text": t}
 
 
-def mason_photo(svc, llm, case_id: str, data: bytes, mime: str, notify) -> dict:
+def mason_photo(svc, llm, case_id: str, data: bytes, mime: str, notify, demo_samples=False) -> dict:
     """The mason sends a stage photo for a family's house; the same photo check as the family's own runs."""
     from app.domain.photo_check import check_stage_photo
     c = svc.repo.get_case(case_id)
     if not c or not view_mason(svc, c):
         raise KeyError(case_id)
     fields = llm.read_document(data, mime)
+    sample = None
+    if demo_samples and fields.doc_type == "unavailable":
+        from app.demo_samples import sample_fields
+        sample = sample_fields(data)
+        fields = sample or fields
+    label = "Synthetic sample · live OCR unavailable. " if sample else ""
     if fields.doc_type != "stage_photo" or fields.confidence < 0.5:
         return {"ok": False, "message": "Yeh kaam ki saaf photo nahi lagti. Din ki roshni mein poora kaam dikhate hue dobara bhejein."}
     ctx = svc.photo_context(c.id)
@@ -402,11 +411,11 @@ def mason_photo(svc, llm, case_id: str, data: bytes, mime: str, notify) -> dict:
         st = fields.stage or ctx['expected_stage']
         notify(c, _text(f"🧱 The mason sent the stage {st} photo. Check: OK ✓" if _en(c) else
                         f"🧱 Mistri ne stage {st} ki photo bheji. Jaanch: theek ✓"))
-        return {"ok": True, "message": "Photo mil gayi aur jaanch theek rahi.", "verdict": check.verdict}
+        return {"ok": True, "message": label + "Photo mil gayi aur jaanch theek rahi.", "verdict": check.verdict}
     notify(c, _text(("🧱 The mason sent a stage photo. The Block office will look at it once:\n" if _en(c) else
                      "🧱 Mistri ne stage ki photo bheji. Block office ise ek baar dekhega:\n")
                     + "\n".join("• " + r for r in check.reasons_hi)))
-    return {"ok": True, "message": "Photo mil gayi. Block office ek baar dekhega.", "verdict": check.verdict,
+    return {"ok": True, "message": label + "Photo mil gayi. Block office ek baar dekhega.", "verdict": check.verdict,
             "reasons": check.reasons_hi}
 
 

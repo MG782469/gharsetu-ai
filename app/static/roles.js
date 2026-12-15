@@ -71,6 +71,7 @@
       Sending a one-time code to <b>${esc(r.phone)}</b>…<div class="meta">${now()}</div></div></div>`);
     try {
       const x = await api('/api/role/login', { method: 'POST', json: { role: r.role } });
+      if (current !== r.role || !$('otpCard')) return;
       $('otpCard').innerHTML = `<div class="card-title">${icon('shield', 'i i-sm')} GharSetu code</div>
         Your one-time code (shown here in the demo instead of an SMS):<div class="code">${esc(x.demo_code)}</div>
         <label class="sr" for="otpIn">Code</label><input id="otpIn" inputmode="numeric" maxlength="6" autocomplete="one-time-code" value="${esc(x.demo_code)}">
@@ -81,7 +82,7 @@
         catch (e) { $('otpErr').textContent = '✗ ' + e.message; }
       };
       $('otpIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('otpGo').click(); });
-    } catch (e) { $('otpCard').innerHTML = `<span style="color:#B3203F">${esc(e.message)}</span>`; }
+    } catch (e) { if (current === r.role && $('otpCard')) $('otpCard').innerHTML = `<span style="color:#B3203F">${esc(e.message)}</span>`; }
   }
 
   /* ---------- inbox ---------- */
@@ -103,7 +104,7 @@
   };
   async function refresh(force) {
     const role = current;
-    if (role === 'family' || busy) return;
+    if (role === 'family' || busy || (!force && document.hidden)) return;
     try {
       const x = await api('/api/role/inbox', {}, role);
       if (role !== current) return;
@@ -206,9 +207,12 @@
         ['Corrected land papers', '/samples/land_record_corrected.png'], ['PAN card', '/samples/pan_sample.png'], ['Caste certificate', '/samples/caste_sample.png']] },
     { role: 'family', t: 'Learn how to apply, ask questions', d: 'Once the names match, GharSetu explains the application steps for your scheme and answers your doubts from the official texts.' },
     { role: 'family', t: 'Get the house cost', d: 'Give the exact place, PIN code and number of floors: GharSetu gives an approximate cost with the reasons, and compares it with your money.' },
+    { role: 'bank', t: 'Review the funding gap', d: 'For an SHG loan, match the request number in chat. Ask for the summary, approve sharing on the family phone and return here for simulated sanction.' },
+    { role: 'family', t: 'Review and submit', d: 'Tap My status. When checks and funding are complete, approve the simulated application and keep your receipt.' },
   ];
   const story = () => { try { return JSON.parse(localStorage.getItem('gs_story')) || {}; } catch (e) { return {}; } };
-  const STEP_BY_REPLY = { choose_scheme: 0, scheme_chosen: 1, verified: 2, process: 3, cost: 4 };
+  window.addEventListener('gs-new-case', renderStory);
+  const STEP_BY_REPLY = { choose_scheme: 0, scheme_chosen: 1, verified: 2, process: 3, cost: 4, application_ready: 5, application_sent: 6 };
   window.addEventListener('gs-reply', (e) => {
     const i = STEP_BY_REPLY[e.detail]; if (i === undefined) return;
     const s = story(); if (s[i]) return; s[i] = 1; localStorage.setItem('gs_story', JSON.stringify(s)); renderStory();
@@ -223,7 +227,7 @@
   $('story').addEventListener('click', (e) => {
     const g = e.target.closest('[data-go]'), sm = e.target.closest('[data-sample]');
     if (g) choose(g.dataset.go);
-    if (sm) { choose('family'); window.GSChat.sendImageUrl(sm.dataset.sample); }
+    if (sm) { choose('family'); window.GSChat.sendImageUrl(sm.dataset.sample).catch(() => toast('Sample unavailable. Reconnect and try again.')); }
   });
 
   api('/api/roles').then((x) => { roles = x.roles; choose(new URLSearchParams(location.search).get('phone') || current); })

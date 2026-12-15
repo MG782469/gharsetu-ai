@@ -13,7 +13,7 @@ _INFLOWS = {
     "PMAY-G": [0, 0, 20000, 40000, 60000],     # assumption: synthetic stage-linked release of ₹1.20 lakh
     "AAY": [0, 50000, 50000, 50000, 50000],    # assumption: schedule unverified, ₹2 lakh total
 }
-EMI_INCOME_LIMIT = 0.4     # assumption: an EMI above 40% of the top monthly income is flagged as hard to repay
+EMI_INCOME_LIMIT = 0.4     # assumption: an EMI above 40% of monthly household income is flagged as hard to repay
 
 
 @dataclass
@@ -84,6 +84,12 @@ def loan_sanctioned(raw: str | None) -> bool:
     return any(t.strip().startswith("shg_loan:") and t.strip().endswith(":ok") for t in (raw or "").split(","))
 
 
+def money_arranged(plan: CashPlan | None, raw: str | None) -> bool:
+    """One rule for the passport, bank and submission, independent of stale task flags."""
+    return bool(plan and not plan.max_shortfall_inr and
+                (not plan.loan_inr or loan_sanctioned(raw)))
+
+
 def format_choices(choices: dict[str, int], sanctioned: bool = False) -> str:
     return ",".join((f"{k}:{v}" + (":ok" if sanctioned else "")) if k == "shg_loan" else k for k, v in choices.items())
 
@@ -96,7 +102,7 @@ def _round_up(n: int, step: int = 1000) -> int:
     return -(-n // step) * step
 
 
-def plan_with(savings_inr: int, stage_costs: list[int], inflows: list[int], choices: dict[str, int]) -> CashPlan:
+def plan_with(savings_inr: int, stage_costs: list[int], inflows: list[int], choices: dict[str, int], *, sanctioned: bool = False) -> CashPlan:
     """The cash plan after the family's choices. Waiting to save ("reschedule_stage") brings no money by itself."""
     costs = [c - labour_saving(c) for c in stage_costs] if "own_labour" in choices else list(stage_costs)
     plan = simulate(savings_inr, costs, inflows)
@@ -109,7 +115,8 @@ def plan_with(savings_inr: int, stage_costs: list[int], inflows: list[int], choi
         plan.loan_inr = loan
         plan.loan_cost_inr = round(loan * SHG_RATE_PER_YEAR * SHG_MONTHS / 12)
         plan.loan_emi_inr = round((loan + plan.loan_cost_inr) / SHG_MONTHS)
-        plan.assumptions.append(f"SHG loan ₹{loan:,}: SHG se pakka hona baaki (assumption)")
+        status = "manzoor (SIMULATED)" if sanctioned else "SHG se pakka hona baaki (assumption)"
+        plan.assumptions.append(f"SHG loan ₹{loan:,} · {status}")
     plan.choices = list(choices)
     return plan
 
@@ -152,7 +159,7 @@ def funding_options(plan: CashPlan, savings_inr: int | None = None, stage_costs:
                             f"{SHG_MONTHS} mahine mein ~₹{after.loan_emi_inr:,}/mahina)"),
                "effect_inr": loan, "remaining_gap_inr": after.max_shortfall_inr,
                "resolves": after.max_shortfall_inr == 0, "label": "assumption"}
-        if income_month_inr:
+        if income_month_inr is not None:
             opt["emi_hard"] = after.loan_emi_inr > EMI_INCOME_LIMIT * income_month_inr
         options.append(opt)
     if "reschedule_stage" not in choices:

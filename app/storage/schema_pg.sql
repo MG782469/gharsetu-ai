@@ -11,3 +11,7 @@ create table if not exists seen_messages (id text primary key);
 create table if not exists credentials (id text primary key, case_id text, jws text);
 create table if not exists consent_ledger (id bigserial primary key, case_id text, ts timestamp, action text, data jsonb);
 create table if not exists rule_chunks (id text primary key, data jsonb, text text, embedding vector(768));
+
+create table if not exists web_replies (id bigserial primary key, case_id text not null, payload text not null);
+create index if not exists web_replies_case on web_replies(case_id, id);
+alter table web_replies enable row level security;

@@ -10,13 +10,13 @@ from pathlib import Path
 
 from app.domain.followups import Followup
 from app.domain.models import Approval, Case, Event
-from app.storage.repo import (VersionConflict, approval_from, case_from_row, case_to_row, dumps, event_from,
+from app.storage.repo import (ReplyStore, VersionConflict, approval_from, case_from_row, case_to_row, dumps, event_from,
                               followup_from, keyword_rank)
 
 SCHEMA = (Path(__file__).parent / "schema_sqlite.sql").read_text(encoding="utf-8")
 
 
-class SqliteRepository:
+class SqliteRepository(ReplyStore):
     def __init__(self, path: str):
         self._db = sqlite3.connect(path, check_same_thread=False)
         self._lock = threading.Lock()
@@ -118,8 +118,11 @@ class SqliteRepository:
         rows = self._q("select data from followups where sent=0 and due_at<=?", (now.isoformat(),))
         return [followup_from(json.loads(r[0])) for r in rows]
 
-    def list_cases(self):
-        rows = self._q("select id, channel, phone_hash, version, data from cases order by updated_at desc, id")
+    def list_cases(self, space=None):
+        sql = "select id, channel, phone_hash, version, data from cases"
+        if space is not None:
+            sql += f" where coalesce(json_extract(data, '$.demo_space'), '')={self.placeholder}"
+        rows = self._q(sql + " order by updated_at desc, id", (space,) if space is not None else ())
         return [case_from_row(*r) for r in rows]
 
     def seen_message(self, msg_id):
@@ -150,7 +153,7 @@ class SqliteRepository:
 
     def delete_case(self, case_id):
         with self._lock:
-            for t in ("cases", "events", "approvals", "executed", "followups", "credentials"):
+            for t in ("cases", "events", "approvals", "executed", "followups", "credentials", "web_replies"):
                 col = "id" if t == "cases" else "case_id"
                 self._db.execute(f"delete from {t} where {col}=?", (case_id,))
             self._db.commit()

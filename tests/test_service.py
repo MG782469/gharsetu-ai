@@ -77,6 +77,10 @@ def test_ramesh_journey_engine_only(svc):
     svc.approve(cid, "submit_scheme_application", "family")
     svc.inject_fault(cid, "instalment_late")
     assert svc.repo.get_case(cid).version == v + 1
+    from app.service import NotReady
+    with pytest.raises(NotReady):
+        svc.execute(cid, "submit_scheme_application")
+    svc.report_instalment(cid, 3, received=True)
     with pytest.raises(StaleApproval):
         svc.execute(cid, "submit_scheme_application")
     svc.approve(cid, "submit_scheme_application", "family")
@@ -206,6 +210,7 @@ def test_action_never_executes_twice_across_versions(svc):
     from app.domain.approval import AlreadyExecuted
     cid = start_ramesh(svc)
     _to_funding(svc, cid, "Ramesh Lal")
+    svc.sanction_loan(cid)
     svc.approve(cid, "submit_scheme_application", "family")
     svc.execute(cid, "submit_scheme_application")
     svc.inject_fault(cid, "office_unavailable")
@@ -234,6 +239,7 @@ def test_two_racing_executions_give_one_receipt(svc):
     from app.domain.approval import AlreadyExecuted
     cid = start_ramesh(svc)
     _to_funding(svc, cid, "Ramesh Lal")
+    svc.sanction_loan(cid)
     svc.approve(cid, "submit_scheme_application", "family")
     real = svc.repo.executed
     svc.execute(cid, "submit_scheme_application")
@@ -258,6 +264,7 @@ def _to_building(svc):
     svc.plan_cost(cid, "2_room_basic")
     svc.plan_funding(cid)
     svc.choose_funding(cid, "shg_loan")
+    svc.sanction_loan(cid)
     svc.approve(cid, "submit_scheme_application", "family")
     svc.execute(cid, "submit_scheme_application")
     return cid

@@ -115,9 +115,9 @@ def _ramesh_until_funding(svc, g):
     svc.sanction_loan(case(svc).id, by="bank")
     assert svc.passport(case(svc).id).readiness_pct == 100
     c = case(svc)
-    svc.set_pending(c.id, _await={"action": "submit_scheme_application", "version": c.version})
-    return {"type": "approval_request", "data": {"version": c.version},
-            "buttons": [{"id": f"approve:submit_scheme_application:{c.version}"}]}
+    # Use the real button a family sees after the bank responds.
+    out = say(g, button="status")
+    return next(r for r in out.replies if r["kind"] == "approval_request")
 
 
 def test_full_ramesh_chat(env):
@@ -135,7 +135,7 @@ def test_stale_button(env):
     req = _ramesh_until_funding(svc, g)
     svc.inject_fault(case(svc).id, "office_unavailable")
     out = say(g, button=req["buttons"][0]["id"])
-    assert "case has changed" in texts(out) and out.replies[-1]["type"] == "approval_request"
+    assert "case has changed" in texts(out) and not any(r["type"] == "approval_request" for r in out.replies)
     assert "SIMULATED" not in texts(out)
 
 

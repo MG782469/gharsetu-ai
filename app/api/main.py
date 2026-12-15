@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import asyncio
 import html
+import hashlib
+import threading
 import json
 import logging
 import time
@@ -59,12 +61,11 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
     meta = MetaClient(s.WHATSAPP_TOKEN, s.WHATSAPP_PHONE_NUMBER_ID, http=http) if s.WHATSAPP_MODE == "live" else None
     limiter = RateLimiter(s.RATE_LIMIT_PER_MIN)
     answered: dict[str, dict] = {}           # "sid:msg_id" -> response, so a resend after a dropped reply gets it again
-    outbox: dict[str, list[dict]] = {}       # case_id -> replies waiting for the web chat to poll
-    outbox_seq = [int(time.time() * 1000)]   # reply ids keep growing across restarts, so a phone's "seen up to" stays valid
-
     def push(case_id: str, reply: dict) -> None:
-        outbox_seq[0] += 1
-        outbox.setdefault(case_id, []).append(dict(reply, oid=outbox_seq[0]))
+        case = repo.get_case(case_id)
+        if case and case.channel == "web":
+            repo.enqueue_reply(case_id, reply)
+
     wa_numbers: dict[str, str] = {}          # case_id -> WhatsApp number, memory only (never stored)
 
     def tts(case_id: str, text: str) -> str | None:
@@ -80,7 +81,7 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
     def transcribe(data: bytes, mime: str) -> str:
         return transcribe_audio(data, mime, s, llm=llm)
 
-    graph = build_graph(svc, llm, transcribe, tts)
+    graph = build_graph(svc, llm, transcribe, tts, demo_samples=s.DEMO_PUBLIC)
 
     def deliver_followups(pairs) -> list[dict]:
         out = []
@@ -115,6 +116,42 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
 
     app = FastAPI(title="GharSetu AI", lifespan=lifespan)
     app.state.service = svc
+    seed_lock = threading.Lock()
+
+    @app.middleware("http")
+    async def demo_workspace(request: Request, call_next):
+        # Each browser shares its demo across tabs and all seven phones.
+        # No personal data or case IDs in the cookie. Non-demo integrations keep their existing scope.
+        if not s.DEMO_PUBLIC:
+            return await call_next(request)
+        path = request.url.path
+        cookie = request.cookies.get("gs_demo")
+        new = not cookie and path in {"/", "/chat", "/dashboard"}
+        if new:
+            cookie = secrets.token_urlsafe(24)
+        if not cookie:
+            return await call_next(request)
+        space = hashlib.sha256((s.PHONE_SALT + ":" + cookie).encode()).hexdigest()
+        token = svc.space.set(space)
+        try:
+            if path in {"/api/cases", "/api/role/inbox", "/api/impact"}:
+                def ensure_demo():
+                    from app.demo_seed import seed
+                    with seed_lock:
+                        if not repo.get_case_by_phone(space + ":seed-ramesh"):
+                            seed(svc)
+                await asyncio.to_thread(ensure_demo)
+            response = await call_next(request)
+            if new:
+                response.set_cookie("gs_demo", cookie, max_age=30 * 86400, httponly=True,
+                                    secure=request.url.scheme == "https", samesite="lax")
+            return response
+        finally:
+            svc.space.reset(token)
+
+
+    def scoped_sender(sid: str):
+        return f"{svc.space.get()}:{sid}" if svc.space.get() else sid
 
     def worker(request: Request):
         if s.DEMO_PUBLIC or not s.WORKER_TOKEN:
@@ -124,7 +161,7 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
 
     def case_or_404(case_id: str):
         c = repo.get_case(case_id)
-        if not c:
+        if not c or c.demo_space != svc.space.get():
             raise HTTPException(404, "case not found")
         return c
 
@@ -169,14 +206,19 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
                 raise HTTPException(400, "text or button_id required")
             ib = Inbound(str(body.get("msg_id") or uuid.uuid4().hex), sid, clock(), "button" if button else "text",
                          text or None, None, None, button, channel="web")
-        key = f"{sid}:{ib.msg_id}"
+        if svc.space.get():
+            ib.from_id = scoped_sender(sid)
+        key = f"{ib.from_id}:{ib.msg_id}"
         if key in answered:
             return dict(answered[key], duplicate=True)
         t0 = time.perf_counter()
         out = await asyncio.to_thread(run_turn, graph, ib)
         metrics.record("turn", True, (time.perf_counter() - t0) * 1000)
         resp = {"replies": out.replies, "case_id": out.case_id, "trace": out.events, "duplicate": out.duplicate}
-        if not out.duplicate:
+        if any(r.get("kind") == "erased" for r in out.replies):
+            for previous in [k for k in answered if k.startswith(ib.from_id + ":")]:
+                answered.pop(previous, None)
+        elif not out.duplicate:
             answered[key] = resp
             while len(answered) > 500:
                 answered.pop(next(iter(answered)))
@@ -185,16 +227,13 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
     @app.get("/api/channel/poll")
     def poll(request: Request):
         sid = request.headers.get("X-Session-Id", "").strip()
-        c = repo.get_case_by_phone(svc.case_key("web", sid)) if sid else None
+        c = repo.get_case_by_phone(svc.case_key("web", scoped_sender(sid))) if sid else None
         if not c:
             return {"replies": []}
         after = request.query_params.get("after")
-        if after is None or not after.isdigit():  # an older page: hand over and forget, as before
-            return {"replies": outbox.pop(c.id, [])}
-        # Replies stay until the phone says it has shown them (after=<last id seen>): a dropped answer is sent again.
-        keep = [r for r in outbox.get(c.id, []) if r.get("oid", 0) > int(after)]
-        outbox[c.id] = keep
-        return {"replies": keep}
+        if after is not None and (not after.isascii() or not after.isdigit() or len(after) > 16):
+            raise HTTPException(400, "invalid reply cursor")
+        return {"replies": repo.read_replies(c.id, int(after) if after is not None else None)}
 
     @app.get("/api/media")
     def media(path: str, exp: int, sig: str):
@@ -252,7 +291,7 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
     @app.get("/api/cases", dependencies=[Depends(worker)])
     def cases():
         out = []
-        for c in repo.list_cases():
+        for c in svc.visible_cases():
             p = svc.passport(c.id)
             out.append({"id": c.id, "channel": c.channel, "version": c.version, "name": c.facts.applicant_name,
                         "district": c.facts.district, "readiness_pct": p.readiness_pct, "next_step_hi": p.next_step_hi,
@@ -271,6 +310,7 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
             docs.append(item)
         data = _plain(asdict(c))
         data.pop("phone_hash", None)
+        data.pop("demo_space", None)
         data["documents"] = docs
         cost = svc.cost(c)
         cash = svc.cash(c)
@@ -279,6 +319,7 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
                 "approvals": _plain([asdict(a) for a in repo.approvals(case_id)]),
                 "screening": _plain([asdict(r) for r in svc.screening(case_id)]),
                 "cost": _plain(asdict(cost)) if cost else None, "cash": _plain(asdict(cash)) if cash else None,
+                "money": svc.funding_state(c), "can_apply": svc._apply_ready(c),
                 "funding_options": svc.funding_options(case_id), "followups": _plain([asdict(f) for f in repo.followups(case_id)]),
                 "agents": agent_activity(repo.events(case_id, 1000)), "consent": svc.consent_ledger(case_id)}
 
@@ -295,8 +336,10 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
 
     @app.post("/api/cases/{case_id}/approve", dependencies=[Depends(worker)])
     async def approve(case_id: str, request: Request):
-        case_or_404(case_id)
+        current = case_or_404(case_id)
         body = await json_object(request)
+        if body.get("version", current.version) != current.version:
+            raise HTTPException(409, "Case updated. Review it with the family again.")
         try:
             a = svc.approve(case_id, body.get("action", ""), "worker", bool(body.get("assisted_consent")))
         except (appr.ConsentMissing, appr.AlreadyExecuted, ValueError) as exc:
@@ -361,7 +404,6 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
     def reset(case_id: str):
         case_or_404(case_id)
         svc.reset_demo(case_id)
-        outbox.pop(case_id, None)
         return {"ok": True}
 
     @app.get("/api/impact", dependencies=[Depends(worker)])
@@ -388,7 +430,7 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
         repo.save_credential(code, c.id, jws)
         short = f"{base}/v/{code}"
         svc.log(case_id, "PASSPORT_SIGNED", {"version": c.version, "did": issuer.did, "code": code})
-        return {"jws": jws, "verify_url": f"{base}/verify#{jws}", "short_url": short, "did": issuer.did,
+        return {"case_version": c.version, "jws": jws, "verify_url": f"{base}/verify#{jws}", "short_url": short, "did": issuer.did,
                 "qr_svg": segno.make(short, error="m").svg_inline(scale=4, dark="#3b0d1a")}
 
     @app.get("/api/cases/{case_id}/credential", dependencies=[Depends(worker)])
@@ -417,7 +459,7 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
     async def role_login(request: Request):
         body = await json_object(request)
         try:
-            code = role_auth.request_code(str(body.get("role", "")))
+            code = role_auth.request_code(str(body.get("role", "")), svc.space.get())
         except roles_mod.AuthError as exc:
             raise HTTPException(400, str(exc))
         return {"sent": True, "demo_code": code}  # demo: the code is shown on screen instead of an SMS
@@ -426,7 +468,7 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
     async def role_verify(request: Request):
         body = await json_object(request)
         try:
-            return {"token": role_auth.verify_code(str(body.get("role", "")), str(body.get("code", "")))}
+            return {"token": role_auth.verify_code(str(body.get("role", "")), str(body.get("code", "")), svc.space.get())}
         except roles_mod.AuthError as exc:
             raise HTTPException(401, str(exc))
 
@@ -437,17 +479,21 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
     @app.post("/api/role/cases/{case_id}/act")
     async def role_act(case_id: str, request: Request):
         role = role_from(request)
+        case_or_404(case_id)
         body = await json_object(request)
         try:
             return roles_mod.act(svc, role, case_id, str(body.get("action", "")), notify_family,
                                  lambda cid: sign_passport(cid, str(request.base_url)))
         except roles_mod.Forbidden:
             raise HTTPException(403, "this phone cannot do that")
+        except ValueError:
+            raise HTTPException(409, "Case changed. Refresh the request and check the new plan.")
         except KeyError:
             raise HTTPException(404, "case not found")
 
     @app.post("/api/role/cases/{case_id}/photo")
     async def role_photo(case_id: str, request: Request):
+        case_or_404(case_id)
         if role_from(request) != "mason":
             raise HTTPException(403, "only the mason's phone sends stage photos")
         try:
@@ -460,27 +506,25 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
             raise HTTPException(400, "photo missing or too large")
         try:
             return await asyncio.to_thread(roles_mod.mason_photo, svc, llm, case_id, data,
-                                           getattr(up, "content_type", None) or "image/jpeg", notify_family)
+                                           getattr(up, "content_type", None) or "image/jpeg", notify_family, s.DEMO_PUBLIC)
         except KeyError:
             raise HTTPException(404, "case not found")
 
-    last_reset = [0.0]
+    reset_limit = RateLimiter(1)
 
     @app.post("/api/demo/reset-all", dependencies=[Depends(worker)])
     def reset_all(request: Request):
         """Bring the two demo families back to their starting point, and erase the caller's own chat case.
         Other visitors' chats are left alone, so two people can try the demo at the same time. Once a minute."""
-        if time.monotonic() - last_reset[0] < 60 and last_reset[0]:
+        if not reset_limit.allow(svc.space.get()):
             raise HTTPException(429, "Abhi reset hua hai. Ek minute baad dobara karein.")
-        last_reset[0] = time.monotonic()
         sid = request.headers.get("X-Session-Id", "").strip()
-        mine = repo.get_case_by_phone(svc.case_key("web", sid)) if sid else None
-        gone = [c for c in repo.list_cases() if c.channel == "demo" or (mine and c.id == mine.id)]
+        mine = repo.get_case_by_phone(svc.case_key("web", scoped_sender(sid))) if sid else None
+        gone = [c for c in svc.visible_cases() if c.channel == "demo" or (mine and c.id == mine.id)]
         for c in gone:
             svc.erase_case(c.id, by="demo_reset")
-            outbox.pop(c.id, None)
         if sid:
-            for k in [k for k in answered if k.startswith(sid + ":")]:
+            for k in [k for k in answered if k.startswith(scoped_sender(sid) + ":")]:
                 answered.pop(k, None)
         from app.demo_seed import seed
         ids = seed(svc)
@@ -573,6 +617,7 @@ def followup_reply(f) -> dict:
 
 
 PACK_LABELS = {
+    "loan_state": "SHG loan ki sthiti", "money_ready": "Paise ka intezaam",
     "irrigated_acres": "Sinchit zameen (acre)", "unirrigated_acres": "Asinchit zameen (acre)", "village": "Gaon",
     "khata_no": "Khata no.", "plot_no": "Plot no.", "scheme": "Yojana", "status": "Sthiti", "matches": "Sambhavit yojana",
     "assistance_inr": "Sahayata", "note": "Note", "total_inr": "Kul kharcha", "stages": "Stage-wise kharcha",

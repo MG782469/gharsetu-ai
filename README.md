@@ -1,13 +1,13 @@
 # 🏠 GharSetu AI — zameen se pakka ghar tak
 
-**An agentic AI caseworker that walks a rural family from land they own to a pucca home, on WhatsApp, in Hindi, by text or voice.**
+**An agentic AI caseworker that walks a rural family from land they own to a pucca home, in a WhatsApp-style chat in English or Hindi. Voice and live WhatsApp need provider configuration.**
 
 Tech4Bharat · Theme: Real Estate & Land · **PS 1.1 "Rural families cannot turn land they own into a home"** · Agentic AI track · Team GharSetu (BIT Mesra)
 
 | | |
 |---|---|
 | Live demo | **https://gharsetu-ai.onrender.com** (chat: [/chat](https://gharsetu-ai.onrender.com/chat) · worker: [/dashboard](https://gharsetu-ai.onrender.com/dashboard)) |
-| Demo video | _link added after recording_ |
+| Walkthrough | [Tested family journey](docs/VIDEO_SCRIPT.md) |
 | Try it | `/chat` (family, WhatsApp-look) · `/dashboard` (JanAI Café worker) · `/` (60-second tour) |
 
 > Demo · Simulated WhatsApp channel · Synthetic data only.
@@ -30,15 +30,15 @@ Ramesh (2 acres irrigated, ₹40,000 savings, kachcha house, Ranchi) messages Gh
 1. **Understands** Hindi / Hinglish text or a voice note (Gnani Prisma STT live, about 5 s per note; Gemini listens if Gnani is unavailable) and reads every number back: *"Maine ₹40,000 likha — sahi hai?"* Families who read Hindi script tap **हिंदी लिपि में** (or type "hindi lipi mein likho") and every reply arrives in Devanagari: Gemini transliterates, while numbers, links, references and the SIMULATED label are locked and checked.
 2. **Screens schemes with code, not the AI**: PMAY-G (PIB 3 Dec 2024 criteria) and Jharkhand Abua Awas Yojana. The result is *potential match / unverified / likely excluded*, never "eligible", and comes with its source link and *"Gram Sabha / official verification final hai."*
 3. **Reads documents** (Gemini vision): Aadhaar says "Ramesh Lal", the khatiyan says "Ramesh Kumar". That becomes a **blocker**. The agent creates a corrective task for the Panchayat, pauses only the work that depends on it, and keeps the rest moving. When the corrected record arrives, it re-plans by itself.
-4. **Costs the house and plans the money stage by stage**: two rooms ₹1,55,000 vs three floors ₹15,00,000 (indicative). The money **runs out at stage 2**, and the **largest gap is ₹35,000 at stage 3**. It offers three ways forward (own labour, an SHG loan sized to the gap with its EMI checked against the family's stated income, or pausing to save), each labelled as an assumption, and re-runs the plan with the family's choice: the blocker clears only when no gap is left (own labour alone still leaves ₹18,500, so it asks for a second step). No scheme is assumed before the family picks one, and the readiness pack lists only repayment sources the family itself gave.
+4. **Costs the house and plans the money stage by stage**: two rooms ₹1,55,000 vs three floors ₹15,00,000 (indicative). The money **runs out at stage 2**, and the **largest gap is ₹35,000 at stage 3**. It offers three ways forward (own labour, an SHG loan sized to the gap with its EMI checked against the family's stated income, or pausing to save), each labelled as an assumption, and re-runs the plan with the family's choice: the blocker clears only when no projected gap is left (own labour alone still leaves ₹18,500, so it asks for a second step). Simulated submission also requires any selected loan to be sanctioned and the family to approve the current version. No scheme is assumed before the family picks one, and the readiness pack lists only repayment sources the family itself gave.
 5. **Asks before acting.** The application is submitted only on the family's **version-bound "Haan"**. If the case changes, the old approval is void. The receipt is marked SIMULATED.
 6. **Follows up over time**: stage photos, instalment checks, office visits. "Kisht nahi aayi" re-plans the money; a stalled stage raises a blocker.
    **Checks every stage photo** before the stage counts: a photo already used in any case (perceptual hash), GPS far from the first stage's spot, a date more than 45 days old, or the wrong stage goes to a JanAI Café worker, never to an accusation. A photo without GPS or time (WhatsApp strips it) is accepted and marked "thin evidence"; the Awaas app's geo-tagged photo stays the official proof. (Why: CAG found PMAY-G stage photos geo-tagged 51–915 km from the house in Bihar.)
-7. **Shares a readiness pack** with a bank or SHG: *"Readiness summary — not a loan approval."*
-8. **Signs the passport.** The dashboard issues the Housing Readiness Passport as a W3C-style Verifiable Credential, signed with Ed25519 (compact JWS, issuer `did:key`), behind a small QR. A bank or SHG scans it and the `/verify` page shows whether it is genuine, unchanged and still current. It carries readiness facts only: no name, phone or ID.
+7. **Shares a version-specific readiness summary** with a bank or SHG: *"Readiness summary — not a loan approval."*
+8. **Signs the passport.** The dashboard issues the Housing Readiness Passport as a W3C-style Verifiable Credential, signed with Ed25519 (compact JWS, issuer `did:key`), behind a small QR. A bank or SHG scans it and the `/verify` page shows whether it is genuine, unchanged and still current. It carries readiness facts only: a case reference and readiness checks without a personal ID number, phone or name.
 
 9. **One case, seven phones.** The family, the JanAI Café operator, the Panchayat Sachiv, the Block office, the bank / SHG, the mason and the district officer each get their own phone on the same GharSetu number (**Switch phone ▾** in the chat header). The server decides what each phone sees, and each card lists what that phone is *not* shown: the Panchayat sees the name problem but not savings, income or phone; before the family taps **Haan** the bank sees only an anonymous request number, then gets the signed QR passport, and a case that changes after sharing needs a fresh **Haan**; the district sees counts only. Logins use a one-time code (shown on screen in the demo) and an HMAC-signed role token. A role action reaches the family's chat at once. A name problem clears only through a corrected record (issued, simulated, by the Panchayat), never through a bare button.
-10. **Demo reset.** One button on the home page, chat menu and dashboard erases every case and re-seeds Ramesh and Sunita, so a demo always starts from zero (once a minute at most).
+10. **Demo reset.** One button on the home page, chat menu and dashboard resets the current chat and both synthetic families in this public demo workspace. Other browser profiles keep their records.
 
 | Family chat (360 px) | Worker dashboard |
 |---|---|
@@ -79,20 +79,20 @@ Ramesh (2 acres irrigated, ₹40,000 savings, kachcha house, Ranchi) messages Gh
 
 | Check | Result (synthetic, in-sample) |
 |---|---|
-| Unit + integration tests | `py -m pytest -q` → **340 passed**, 1 skipped (Postgres test runs when `TEST_DATABASE_URL` is set) |
+| Unit + integration tests | `py -m pytest -q` → **352 passed**, 1 skipped (Postgres test runs when `TEST_DATABASE_URL` is set) |
 | Scheme rules benchmark | **48/48** scenarios (every PMAY-G exclusion, deprivation, boundaries, unknown fields, AAY, non-JH, state written as "Jharkhand" / "झारखंड" / missing) |
 | Name match | 34/40 exact; **0 real mismatches passed as a match** (near names go to a person) |
 | Fault injection | **30/30** (10 × 3 kinds at seeded random points); **0** actions executed without a current approval |
 | Cost per case (measured) | One full 11-turn journey on Gemini 3.5 Flash-Lite: 5,792 tokens in, 451 out = **$0.0029** at the published price ([docs/UNIT_COST.json](docs/UNIT_COST.json)) |
-| Live Gemini | Understanding 28/30 · document reading 10/11 · scheme answers from the right source 15/15 — misses and history in [docs/AI_QUALITY.md](docs/AI_QUALITY.md) |
+| Earlier live Gemini run | Understanding 28/30 · document reading 10/11 · scheme answers from the right source 15/15 — misses and history in [docs/AI_QUALITY.md](docs/AI_QUALITY.md) |
 
 Run them: `py bench/run_all.py` (offline) or `py bench/run_all.py --live` (needs a Gemini key). Results: [docs/BENCHMARK_RESULTS.json](docs/BENCHMARK_RESULTS.json).
 
 ## Run it locally
 
-```bash
+```powershell
 py -m pip install -r requirements.txt
-copy .env.example .env        # add GEMINI_API_KEY; everything else is optional
+$env:DEMO_PUBLIC = "1"        # PowerShell, synthetic demo only
 py scripts/serve.py 8420      # http://localhost:8420  (loads sources + demo cases on first start)
 py -m pytest -q
 ```
