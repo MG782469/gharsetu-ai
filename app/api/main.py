@@ -474,7 +474,7 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
 
     @app.get("/api/role/inbox")
     def role_inbox(request: Request):
-        return roles_mod.inbox(svc, role_from(request))
+        return roles_mod.inbox(svc, role_from(request), request.query_params.get("lang"))
 
     @app.post("/api/role/cases/{case_id}/act")
     async def role_act(case_id: str, request: Request):

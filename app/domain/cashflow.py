@@ -34,6 +34,7 @@ class CashPlan:
     assumptions: list[str] = field(default_factory=list)
     first_shortfall_stage: int | None = None   # where the money first runs out: construction stops here
     loan_inr: int = 0                          # SHG loan the family chose, counted as money in (assumption)
+    pending_gap_inr: int | None = None  # shortfall without the unapproved SHG loan
     loan_cost_inr: int = 0
     loan_emi_inr: int = 0
     choices: list[str] = field(default_factory=list)
@@ -111,7 +112,10 @@ def plan_with(savings_inr: int, stage_costs: list[int], inflows: list[int], choi
         base_first = plan.first_shortfall_stage or 1
         extra = [0] * len(costs)
         extra[base_first - 1] = loan  # the SHG pays out when the money first runs out
+        unfunded = plan.max_shortfall_inr
         plan = simulate(savings_inr, costs, inflows, extra)
+        if not sanctioned:
+            plan.pending_gap_inr = unfunded
         plan.loan_inr = loan
         plan.loan_cost_inr = round(loan * SHG_RATE_PER_YEAR * SHG_MONTHS / 12)
         plan.loan_emi_inr = round((loan + plan.loan_cost_inr) / SHG_MONTHS)

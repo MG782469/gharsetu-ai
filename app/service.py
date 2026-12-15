@@ -34,7 +34,8 @@ _SCREEN_FIELDS = {f.name for f in dc_fields(Facts)} - {"applicant_name", "distri
 APPLY = "submit_scheme_application"
 SHARE = "share_readiness_pack"
 NAMED_DOCS = {"aadhaar", "land_record", "pan_card", "caste_certificate"}  # documents that carry the applicant's name
-REPEATABLE = {SHARE}  # done again, with a fresh "Haan", each time the case changes
+REVIEW = "request_eligibility_review"
+REPEATABLE = {SHARE, REVIEW}  # done again, with a fresh "Haan", each time the case changes
 
 
 class NotReady(ValueError):
@@ -134,6 +135,11 @@ class CaseService:
         return next((t.status for t in case.tasks if t.key == key), None)
 
     def _apply_ready(self, case: Case) -> bool:
+        return self.review_ready(case) and any(
+            r.scheme == case.scheme_choice and r.status == "POTENTIAL_MATCH" and not r.unknown_fields
+            for r in screen_all(case.facts))
+
+    def review_ready(self, case: Case) -> bool:
         idx = {t.key: t for t in case.tasks}
         t = idx.get("apply")
         return (self.funding_state(case)["arranged"] and self._status(case, "verify_names") == TaskStatus.DONE
@@ -153,6 +159,8 @@ class CaseService:
                 raise appr.AlreadyExecuted(action, case.version)
         elif self.done_versions(case.id, action):
             raise appr.AlreadyExecuted(action, case.version)
+        if action == REVIEW and (not self.review_ready(case) or self._apply_ready(case)):
+            raise NotReady(action)
         if action == APPLY and not self._apply_ready(case):
             raise NotReady(action)
 
@@ -248,7 +256,16 @@ class CaseService:
             c.facts_pending["_reconfirm_contribution"] = True
         if facts.investable_inr is not None:
             c.facts_pending.pop("_reconfirm_contribution", None)
-        if {"savings_inr", "investable_inr", "pincode"} & set(changed_fields):
+        if "build_location" in changed_fields and old.build_location:
+            c.facts.site_address = facts.site_address
+            c.facts.district = facts.district
+            c.facts.pincode = facts.pincode
+        if "site_address" in changed_fields and old.site_address and not facts.pincode:
+            c.facts.pincode = None
+        if set(changed_fields) & {"site_address", "build_location", "pincode", "desired_floors"} and c.house_type == "g_plus":
+            c.facts_pending["_stage"] = "cost_asked"
+            c.house_type = None
+        if {"savings_inr", "investable_inr", "pincode", "build_location", "site_address", "desired_floors"} & set(changed_fields):
             # A changed budget needs a new quote. Never silently resize an approved loan.
             if not loan_sanctioned(c.funding_choice):
                 choices = parse_choices(c.funding_choice)
@@ -496,7 +513,7 @@ class CaseService:
         plan = self.cash(c)
         choices = parse_choices(c.funding_choice)
         loan = choices.get("shg_loan", 0)
-        return {"gap_inr": plan.max_shortfall_inr if plan else None, "loan_inr": loan,
+        return {"pending_gap_inr": plan.pending_gap_inr if plan else None, "gap_inr": plan.max_shortfall_inr if plan else None, "loan_inr": loan,
                 "loan_sanctioned": bool(loan) and loan_sanctioned(c.funding_choice),
                 "arranged": money_arranged(plan, c.funding_choice)}
 
