@@ -86,7 +86,7 @@
         ${p.max_gap_inr ? `<div>💰 ${ui('gap')}: <b>${inr(p.max_gap_inr)}</b> (assumption)</div>` : ''}
         ${lang === 'hi' ? `<div>👉 <b>${ui('nextStep')}:</b> ${esc(p.next_step_hi)}</div>` : ''}
         <div class="foot">${esc(p.footnote)}</div>
-        <button class="speak" data-say="${esc(d.tts_hi || '')}">${ui('readAloud')}</button>`;
+        <button class="speak" data-say="${esc(lang === 'hi' ? d.tts_hi || m.text : m.text)}">${ui('readAloud')}</button>`;
     }
     if (m.kind === 'funding' && d.rows) {
       const rows = d.rows.map((r) => `<tr class="${r.shortfall_inr ? 'gap' : ''}"><td>Stage ${r.stage}</td><td>${inr(r.cost_inr)}</td><td>${inr(r.inflow_inr)}</td><td>${inr(r.balance_inr)}</td></tr>`).join('');
@@ -154,6 +154,7 @@
       const m = { dir: 'in', kind: r.kind, text: r.text, buttons: r.buttons, data: r.data };
       if (r.type === 'audio') { m.audio = r.url; m.kind = 'audio'; }
       if (i === replies.length - 1 && trace) m.trace = trace;
+      if (r.data?.heard) add({dir:'in', kind:'transcript', text:(lang === 'hi' ? 'Maine suna: ' : 'I heard: ') + r.data.heard});
       add(m);
       if (r.data && r.data.action === 'submit_scheme_application' && ['approval_request','receipt'].includes(r.kind)) {
         window.dispatchEvent(new CustomEvent('gs-reply', {detail: r.kind === 'receipt' ? 'application_sent' : 'application_ready'}));
@@ -189,6 +190,11 @@
         update(q.qid, { status: 'sent' });
         typing(true);
         let res;
+        const feedback = setTimeout(() => {
+          if (sid !== sendingSid || queue[0] !== q) return;
+          $('status').textContent = lang === 'hi' ? 'Kaam jaari hai… dobara na bhejein' :
+            (q.kind === 'image' ? 'Reading document…' : q.kind === 'audio' ? 'Listening to voice note…' : 'Still working… no need to resend');
+        }, 2400);
         try {
           if (q.file) {
             const fd = new FormData();
@@ -202,6 +208,9 @@
         } catch (e) {  // network dropped (even if the phone says "online"): keep it queued and try again by itself
           if (sid !== sendingSid) { typing(false); continue; }
           update(q.qid, { status: 'pending' }); typing(false); retryLater(); break;
+        } finally {
+          clearTimeout(feedback);
+          setStatus();
         }
         typing(false);
         const j = await res.json().catch(() => null);
@@ -269,18 +278,26 @@
   let rec = null, startX = 0, holding = false;
   function blobToDataUrl(b) { return new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); }); }
   async function recStart(e) {
-    if (text.value.trim()) return;
-    e.preventDefault(); startX = e.clientX || 0; holding = true;
+    if (text.value.trim() || rec || holding) return;
+    e.preventDefault();
+    if (action.setPointerCapture && e.pointerId != null) action.setPointerCapture(e.pointerId);
+    const recordingSid = sid;
+    startX = e.clientX || 0; holding = true;
     try {
       rec = await window.VaaniVoice.start({ maxSeconds: 30, onTick: (s) => { $('recsec').textContent = s; },
         onLevel: (l) => { $('lvl').style.width = Math.round(l * 100) + '%'; } });
     } catch (err) { toast(ui('noMic')); rec = null; holding = false; return; }
-    if (!holding) { rec.cancel(); rec = null; toast(ui('hold')); return; }
+    if (!holding || recordingSid !== sid) {
+      rec.result.catch(() => {});
+      rec.cancel(); rec = null; holding = false; toast(ui('hold')); return;
+    }
+    const active = rec;
     action.classList.add('rec'); $('bar').classList.add('hidden'); $('recbar').classList.add('on'); $('recsec').textContent = '0';
     rec.result.then(async (r) => {
       const url = await blobToDataUrl(r.wav);
-      enqueue({ kind: 'audio', file: url }, { audio: url });
-    }).catch((err) => { if (err.message !== 'cancelled') toast(ui('short')); });
+      if (sid === recordingSid) enqueue({ kind: 'audio', file: url }, { audio: url });
+    }).catch((err) => { if (err.message !== 'cancelled') toast(ui('short')); })
+      .finally(() => { if (rec === active) recEnd(false); });
   }
   function recEnd(cancel) {
     holding = false;
@@ -292,7 +309,9 @@
     if (text.value.trim()) { sendText(text.value); text.value = ''; setAction(); return; }
     recEnd(startX - (e.clientX || 0) > 80);
   });
-  action.addEventListener('pointerleave', () => { if (rec) recEnd(true); });
+  action.addEventListener('pointercancel', () => recEnd(true));
+  window.addEventListener('blur', () => { if (holding) recEnd(true); });
+  action.addEventListener('pointerleave', e => { if (holding && !action.hasPointerCapture(e.pointerId)) recEnd(true); });
   // Keyboard (Enter / Space on the focused button) fires a click with no pointer: send the typed text.
   action.addEventListener('click', (e) => {
     if (e.detail !== 0) return;  // mouse / touch already handled by pointerup
@@ -304,7 +323,7 @@
     if (!text.value) text.style.height = '';
     const typed = !!text.value.trim();
     if (action.dataset.mode !== (typed ? 'send' : 'mic')) { action.dataset.mode = typed ? 'send' : 'mic'; action.innerHTML = ICON(typed ? 'send' : 'mic'); }
-    action.setAttribute('aria-label', typed ? 'Bhejein' : 'Voice note (dabaa kar rakhein)');
+    action.setAttribute('aria-label', lang === 'hi' ? (typed ? 'Bhejein' : 'Voice note (dabaa kar rakhein)') : (typed ? 'Send' : 'Voice note (press and hold)'));
   }
   text.addEventListener('input', () => { setAction(); text.style.height = 'auto'; text.style.height = Math.min(110, text.scrollHeight) + 'px'; });
   text.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendText(text.value); text.value = ''; setAction(); } });
@@ -314,8 +333,8 @@
     if (!('speechSynthesis' in window)) { toast(ui('noTts')); return; }
     const clean = String(t).replace(/[*_]/g, '').replace(/[\u{1F300}-\u{1FAFF}☀-➿]/gu, '').replace(/https?:\/\/\S+/g, '');
     speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(clean); u.lang = 'hi-IN'; u.rate = 0.95;
-    const v = speechSynthesis.getVoices().find((x) => x.lang && x.lang.toLowerCase().startsWith('hi')); if (v) u.voice = v;
+    const u = new SpeechSynthesisUtterance(clean); u.lang = lang === 'hi' ? 'hi-IN' : 'en-IN'; u.rate = 0.95;
+    const v = speechSynthesis.getVoices().find((x) => x.lang && x.lang.toLowerCase().startsWith(lang)); if (v) u.voice = v;
     speechSynthesis.speak(u);
   }
 
@@ -333,11 +352,18 @@
   });
   $('chips').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.send) sendText(b.dataset.send);
+    if (b.dataset.send === ui('sendStatus')) {
+      if (queue.some(item => item.button_id === 'status')) {
+        toast(lang === 'hi' ? 'Sthiti ki jaanch jaari hai…' : 'Status check already queued…');
+        return;
+      }
+      sendButton('status', ui('chips')[0]);
+    } else if (b.dataset.send === ui('sendCost')) sendButton('cost:start', ui('chips')[2]);
+    else if (b.dataset.send) sendText(b.dataset.send);
     else if (b.dataset.docs) $('file').click();
     else if (b.dataset.speak) {
       const last = [...hist].reverse().find((m) => m.dir === 'in' && m.text);
-      if (last) say((last.data && last.data.tts_hi) || last.text);
+      if (last) say((lang === 'hi' && last.data && last.data.tts_hi) || last.text);
     }
   });
   $('btnScript').addEventListener('click', () => {
@@ -371,9 +397,10 @@
   }
   window.addEventListener('online', () => { setStatus(); queue.forEach((q) => update(q.qid, { status: 'sent' })); flush(); });
   window.addEventListener('offline', setStatus);
-  let polling = false;
+  let polling = false, pollAgain = false;
   async function poll() {
-    if (polling || !navigator.onLine || document.hidden) return;
+    if (!navigator.onLine || document.hidden) return;
+    if (polling) { pollAgain = true; return; }
     polling = true;
     const originalSid = sid;
     try {
@@ -387,9 +414,14 @@
         const top = Math.max(seen, ...fresh.map((x) => x.oid || 0));
         localStorage.setItem(seenKey, String(top));
       }
-    } catch (e) { /* next round */ } finally { polling = false; }
+    } catch (e) { /* next round */ } finally {
+      polling = false;
+      if (pollAgain) { pollAgain = false; poll(); }
+    }
   }
   setInterval(poll, 10000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+  window.addEventListener('online', poll);
   window.addEventListener('storage', e => { if (e.key === LS.sid && e.newValue !== sid) location.reload(); });
 
   function redraw() {

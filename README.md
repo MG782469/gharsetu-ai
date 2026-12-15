@@ -20,7 +20,7 @@ Tech4Bharat · Theme: Real Estate & Land · **PS 1.1 "Rural families cannot turn
 **The family chat, step by step** (English by default; **हिं** in the chat header switches to Hindi):
 consent → *where do you want to build?* → monthly income, savings and how much you can invest (each amount read back)
 → scheme suggestions from the official rules, with sources → the family picks one → land papers, Aadhaar, PAN
-(and a caste certificate when the scheme asks for it), read by OCR → every name must match the Aadhaar, and the case
+(and a caste certificate when the scheme asks for it), read by OCR for new uploads (exact public demo specimens use labelled fixture data) → every name must match the Aadhaar, and the case
 does not move until a corrected document arrives → how to apply for that scheme, with doubts answered from the cited
 texts → house cost for the exact place (address, PIN code, floors) with the reasons behind the number → any other question.
 
@@ -79,7 +79,7 @@ Ramesh (2 acres irrigated, ₹40,000 savings, kachcha house, Ranchi) messages Gh
 
 | Check | Result (synthetic, in-sample) |
 |---|---|
-| Unit + integration tests | `py -m pytest -q` → **366 passed**, 1 skipped (Postgres test runs when `TEST_DATABASE_URL` is set) |
+| Unit + integration tests | `py -m pytest -q` → **371 passed**, 1 skipped (Postgres test runs when `TEST_DATABASE_URL` is set) |
 | Scheme rules benchmark | **48/48** scenarios (every PMAY-G exclusion, deprivation, boundaries, unknown fields, AAY, non-JH, state written as "Jharkhand" / "झारखंड" / missing) |
 | Name match | 34/40 exact; **0 real mismatches passed as a match** (near names go to a person) |
 | Fault injection | **30/30** (10 × 3 kinds at seeded random points); **0** actions executed without a current approval |
@@ -118,3 +118,17 @@ Rule-sets cover PMAY-G and Jharkhand AAY only, and AAY phase dates are unverifie
 ## Team
 
 Manas Girdhar · Tejaswani — BIT Mesra
+
+### Voice, document and response checks
+
+The public web demo labels exact specimen matches and skips live OCR for those files. A new image needs a vision response. OCR checks readability and consistency, and cannot establish authenticity. Status shortcuts and simple guided numerical answers can skip model interpretation. Remote speech, vision, database access and cold starts can still add delay.
+
+Compare 6 and 12 months before choosing an SHG term. The rate is an illustrative flat 12% per year. Only simulated sanction closes the pending gap. A new monthly term is stored in case JSON, with six months as the default for older cases.
+
+For an optional provider test, install the project requirements and record your own short WAV saying “my status”. Use a test environment you control. This creates a fresh session, consents to processing, and uploads the recording, a generated fictional land record and a blank page. Configured providers may receive the data and charge for calls. Use no personal details. The script measures elapsed requests and fails on an unexpected transcript, name, type, fixture match or blank-page result.
+
+```powershell
+py -3.12 scripts/check_live_media.py https://gharsetu-ai.onrender.com .\status.wav --send-test-data
+```
+
+For device testing open /chat on HTTPS, grant consent, hold the microphone, say “my status” and release. Check the displayed transcript and play the reply. Repeat in Hindi with “mera status”. Check permission denial, a short tap and sliding left to cancel. A file upload alone cannot test hardware capture, permissions or speaker output.

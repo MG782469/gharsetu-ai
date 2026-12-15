@@ -32,7 +32,10 @@
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
     } catch (e) { throw new Error('Microphone permission denied or unavailable'); }
-    const mr = new MediaRecorder(stream), chunks = [];
+    let mr;
+    try { mr = new MediaRecorder(stream); }
+    catch (error) { stream.getTracks().forEach(track => track.stop()); throw error; }
+    const chunks = [];
     let cancelled = false, seconds = 0, raf = 0, actx = null;
     const max = opts.maxSeconds || 25;
     // Live input level for the waveform animation.
@@ -46,6 +49,7 @@
     const tick = setInterval(() => { seconds++; opts.onTick && opts.onTick(seconds); if (seconds >= max) stop(); }, 1000);
     const cleanup = () => { clearInterval(tick); cancelAnimationFrame(raf); stream.getTracks().forEach(t => t.stop()); if (actx) actx.close().catch(() => {}); };
     const result = new Promise((resolve, reject) => {
+      mr.onerror = () => { cleanup(); reject(new Error('Recording failed')); };
       mr.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
       mr.onstop = async () => {
         cleanup();
@@ -59,7 +63,7 @@
     });
     function stop() { if (mr.state !== 'inactive') mr.stop(); }
     function cancel() { cancelled = true; stop(); }
-    mr.start();
+    try { mr.start(); } catch (error) { cleanup(); throw error; }
     return { stop, cancel, result };
   }
 

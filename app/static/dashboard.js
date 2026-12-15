@@ -160,7 +160,7 @@
             ${cash ? `<table style="margin-top:6px"><tr><th></th><th>Kharcha</th><th>Aaya</th><th>Bacha</th></tr>${cash}</table>
               ${d.cash.first_shortfall_stage ? `<div class="fixhi">⛔ Paise stage ${d.cash.first_shortfall_stage} par khatam · sabse badi kami ${inr(d.cash.max_shortfall_inr)} (stage ${d.cash.max_shortfall_stage})</div>` : `<div class="fixhi">${d.money.arranged ? '✅ Plan mein kisi stage par kami nahi' : '⏳ SHG manzoori mile tabhi kami poori hogi'}</div>`}
               ${d.cash.pending_gap_inr != null ? '<div class="fixhi">Loan ke bina kami ' + inr(d.cash.pending_gap_inr) + ' · Manzoori ke baad anumaan ' + inr(d.cash.max_shortfall_inr) + '</div>' : ''}
-              ${d.cash.loan_inr ? `<div class="fixhi">SHG loan ${inr(d.cash.loan_inr)} · ~${inr(d.cash.loan_emi_inr)}/mahina · ${d.money.loan_sanctioned ? 'manzoor (SIMULATED)' : 'manzoori baaki'}</div>` : ''}
+              ${d.cash.loan_inr ? `<div class="fixhi">SHG loan ${inr(d.cash.loan_inr)} · ${d.cash.loan_months} mahine · ~${inr(d.cash.loan_emi_inr)}/mahina · ${d.money.loan_sanctioned ? 'manzoor (SIMULATED)' : 'manzoori baaki'}</div>` : ''}
               ${(d.funding_options || []).map((o) => `<div class="fixhi">• ${esc(o.title_hi)} → ${o.resolves ? 'kami poori' : 'bachegi ' + inr(o.remaining_gap_inr)}${o.emi_hard ? ' · ⚠️ EMI bhaari' : ''}</div>`).join('')}
               <div class="foot">Kisht ka samay = assumption${c.funding_choice ? ' · chuna: ' + esc(d.cash.choices.map(x => ({shg_loan:'SHG loan',own_labour:'Apni mazdoori',reschedule_stage:'Ruk kar bachat'})[x]).join(', ')) : ''}</div>`
               : (d.cost ? '<div class="fixhi">Paise ka plan yojana chunne ke baad banega (koi yojana pehle se maani nahi jaati)</div>' : '')}</div>

@@ -1,8 +1,8 @@
 /* GharSetu offline shell: the chat opens even with no network, so a family can write and queue messages (🕓).
    Network first: when online the page and files always come fresh (a redeploy shows at once);
    the saved copy is used only when the network fails. API calls are never cached. */
-const CACHE = 'gharsetu-shell-v5';
-const SHELL = ['/chat', '/static/gs.css?v=3', '/static/chat.css?v=7', '/static/voice.js?v=2', '/static/chat.js?v=10',
+const CACHE = 'gharsetu-shell-v6';
+const SHELL = ['/chat', '/static/gs.css?v=3', '/static/chat.css?v=8', '/static/voice.js?v=3', '/static/chat.js?v=11',
   '/static/roles.js?v=5', '/static/icons.svg'];
 
 self.addEventListener('install', (e) => {
