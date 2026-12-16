@@ -158,6 +158,8 @@ class GeminiPool:
     OUTAGE_PAUSE_S = 60
     MEDIA_OPS = ("listen", "document")  # audio and photos take Gemini longer than a text turn
     MEDIA_TIMEOUT_S = 60  # 12 Dec 2026: a 6 s voice note took Gemini 40-50 s on every model and format
+    PHOTO_TIMEOUT_S = 30
+    PHOTO_RETRY_WINDOW_S = 5
     MEDIA_BUDGET_S = 55  # a key that timed out at 60 s is not followed by another 60 s wait
 
     def _optional_ok(self) -> bool:
@@ -166,9 +168,12 @@ class GeminiPool:
     def _call(self, contents, schema: dict, temperature: float = 0.2, op: str = "ai") -> dict | None:
         t0 = time.perf_counter()
         media = op in self.MEDIA_OPS
-        data, tries = self._call_keys(contents, schema, temperature,
-                                      self.MEDIA_TIMEOUT_S if media else self.timeout_s,
-                                      self.MEDIA_BUDGET_S if media else self.budget_s)
+        timeout = self.MEDIA_TIMEOUT_S if media else self.timeout_s
+        budget = self.MEDIA_BUDGET_S if media else self.budget_s
+        if op == "document":
+            # Rotate on fast failures (e.g. quota), not after a long provider stall.
+            timeout, budget = self.PHOTO_TIMEOUT_S, self.PHOTO_RETRY_WINDOW_S
+        data, tries = self._call_keys(contents, schema, temperature, timeout, budget)
         if self.metrics is not None and self.keys:
             self.metrics.record(op, data is not None, (time.perf_counter() - t0) * 1000, max(tries, 1))
             if data is None:
@@ -259,7 +264,8 @@ class GeminiPool:
         """One targeted read for missing key fields. Conflicting numbers require a retake."""
         from app.ai.prompts import LAND_KEYS, LAND_PROMPT, LAND_SCHEMA
         from dataclasses import replace
-        if fields.doc_type != "land_record" or all(getattr(fields, k) for k in ("khata_no", "plot_no", "village", "area")):
+        if fields.doc_type != "land_record" or all(
+                (getattr(fields, k) or "").strip() for k in ("khata_no", "plot_no", "village")):
             return fields
         data = self._call((LAND_PROMPT, image, mime), LAND_SCHEMA, temperature=0.0, op="document")
         if not isinstance(data, dict):

@@ -55,6 +55,17 @@ class ScanReviews:
         while self.items and next(iter(self.items.values())).expires <= now:
             self.items.popitem(last=False)
 
+    def replace_pending(self, case, image, mime):
+        """Only reuse an identical unconfirmed page in this case and version.
+        Consume the old token even on a miss. Never keep a second image cache.
+        """
+        with self.lock:
+            self._sweep()
+            prev = self.items.pop(case.id, None)
+            if prev and prev.version == case.version and prev.mime == mime and prev.image == image:
+                return prev.fields
+        return None
+
     def discard(self, case_id):
         with self.lock:
             self._sweep()

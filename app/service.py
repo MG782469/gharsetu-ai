@@ -227,6 +227,11 @@ class CaseService:
         old = c.facts
         if facts.state:
             facts.state = state_code(facts.state)
+        from app.domain.places import place_text
+        for key in ("build_location", "site_address", "district"):
+            value = getattr(facts, key)
+            if value is not None:
+                setattr(facts, key, place_text(value, getattr(old, key)) or None)
         c.facts = c.facts.merge(facts)
         changed_fields = [k for k, val in facts.to_dict().items() if val is not None and getattr(old, k) != val]
         if not changed_fields:

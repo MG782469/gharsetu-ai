@@ -98,7 +98,8 @@ def answer_for(asked: str | None, text: str | None) -> dict:
             return {}  # land size, money or rooms: an answer to something else, not a place
         place = re.sub(r"^(i want to build (a |my )?(house|home) (in|at)|i live in|in|at|mujhe|mera ghar)\s+", "",
                        raw, flags=re.I).strip(" .") or raw
-        out = {asked: place[:120]}
+        from app.domain.places import place_text
+        out = {asked: place_text(place)[:120]}
         code = _state_in(t)
         if code and asked == "build_location":
             out["state"] = code

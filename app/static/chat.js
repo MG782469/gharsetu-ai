@@ -114,6 +114,11 @@
         return `<button data-mid="${m.id}" data-bid="${esc(b.id)}" data-title="${esc(b.title)}" ${(m.chosen || m.expired) ? 'disabled' : ''} class="${chosen ? 'chosen' : ''}">${chosen ? '✔ ' : ''}${esc(b.title)}</button>`;
       }).join('') + '</div>';
     }
+    if (m.kind==='voice_preview' && m.data?.hindi_alternative) {
+      btns += '<div class="btns"><button data-pick="hindi_alternative" data-source="'+esc(m.id)+'">Hindi · '+
+        esc(m.data.hindi_alternative)+'</button><button data-pick="heard" data-source="'+esc(m.id)+'">Hinglish · '+
+        esc(m.data.heard)+'</button></div>';
+    }
     if (m.voiceSource && !m.retried) {
       const label = m.retryProfile === 'hindi' ? 'Gnani · Hindi' : 'Gnani · Hindi + English';
       btns += '<div class="btns"><button data-retry-voice="'+esc(m.id)+'">'+
@@ -173,7 +178,7 @@
     }
     replies.forEach((r, i) => {
       const m = { dir: 'in', kind: r.kind, text: r.text, buttons: r.buttons, data: r.data };
-      if (request?.kind === 'audio' && !request.retryId && ['voice_preview','voice_failed'].includes(r.kind)) {
+      if (request?.kind === 'audio' && !r.data?.hindi_alternative && !request.retryId && ['voice_preview','voice_failed'].includes(r.kind)) {
         m.voiceSource=request.qid;
         m.retryProfile = request.profile === 'hindi' || (request.profile === 'auto' && lang==='hi') ? 'codemix' : 'hindi';
       }
@@ -181,6 +186,11 @@
       if (i === replies.length - 1 && trace) m.trace = trace;
       if (r.data?.heard) add({dir:'in', kind:'transcript', text:(lang === 'hi' ? 'Maine suna: ' : 'I heard: ') + r.data.heard});
       if (r.kind === 'voice_preview' && r.data?.heard) {
+        if (r.data.hindi_alternative) {
+          m.text=lang==='hi'?'Gaon, tehsil aur number jaanchein. Ek jawab chunein, phir sudhaar kar bhejein.':
+            'Check village, tehsil and numbers. Tap a version to edit before sending.';
+          add(m); return;
+        }
         const previous = request?.retryId && hist.find(x => x.id===request.retryId);
         if (!text.value.trim() || (previous && text.dataset.voiceDraft && text.value === previous.data?.heard)) {
           text.value = r.data.heard; text.dataset.voiceDraft = "1";
@@ -236,6 +246,10 @@
             (q.kind === 'image' ? 'Reading document…' : q.kind === 'audio' ? 'Listening to voice note…' : 'Still working… no need to resend');
         }, 2400);
         const slow = setTimeout(() => {
+          if (q.kind==='image' && sid===sendingSid && queue[0]===q && navigator.onLine) {
+            $('status').textContent=lang==='hi'?'Kagaz padh rahe hain · dobara na bhejein':'Reading photo · no need to resend';
+            return;
+          }
           if (sid === sendingSid && queue[0] === q && navigator.onLine)
             $('status').textContent = lang === 'hi' ? 'Jawab ka intezar hai · dobara na bhejein' : 'Waiting for server · message queued';
         }, 9000);
@@ -248,7 +262,9 @@
               fd.append('denoise', q.denoise || '0');
             }
             fd.append('msg_id', q.msg_id); fd.append('kind', q.kind);
-            fd.append('file', await dataUrlToBlob(q.file), q.kind === 'audio' ? 'voice.wav' : 'photo.jpg');
+            const blob=await dataUrlToBlob(q.file);
+            const ext={'image/png':'png','image/webp':'webp'}[blob.type] || 'jpg';
+            fd.append('file',blob,q.kind === 'audio' ? 'voice.wav' : 'photo.'+ext);
             res = await fetch('/api/channel/inbound', { method: 'POST', headers: { 'X-Session-Id': sendingSid }, body: fd });
           } else {
             res = await fetch('/api/channel/inbound', { method: 'POST', headers: { 'X-Session-Id': sid, 'Content-Type': 'application/json' },
@@ -313,11 +329,21 @@
   /* ---------- photos (compressed for slow networks) ---------- */
   async function compress(file) {
     try {
+      // Preserve small originals (including WebP and PNG) and avoid JPEG re-encoding.
+      if (file.size <= 300000 && ['image/jpeg','image/png','image/webp'].includes(file.type)) {
+        const source = await createImageBitmap(file);
+        const small = Math.max(source.width,source.height)<=1600;
+        source.close();
+        if (small) return await new Promise((ok,fail)=>{
+          const reader=new FileReader(); reader.onload=()=>ok(reader.result);
+          reader.onerror=()=>fail(reader.error); reader.readAsDataURL(file);
+        });
+      }
       const bmp = await createImageBitmap(file);
       const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
       const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
       c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-      return c.toDataURL('image/jpeg', 0.82);
+      bmp.close(); return c.toDataURL('image/jpeg', 0.82);
     } catch (e) {
       return new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(file); });
     }
@@ -404,6 +430,15 @@
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.say !== undefined) { say(b.dataset.say || b.closest('.msg').innerText); return; }
+    if (b.dataset.pick) {
+      const row=hist.find(x=>x.id===b.dataset.source);
+      if (!row?.data?.hindi_alternative) return;
+      if (text.value.trim() && ![row.data.heard,row.data.hindi_alternative].includes(text.value)) {
+        toast(lang==='hi'?'Pehle draft bhejein ya hataein':'Send or clear your draft first'); return;
+      }
+      text.value=row.data[b.dataset.pick];text.dataset.voiceDraft='1';
+      text.dispatchEvent(new Event('input'));text.focus();return;
+    }
     if (b.dataset.retryVoice) {
       const m=hist.find(x => x.id===b.dataset.retryVoice);
       const original=hist.find(x => x.id===m?.voiceSource);

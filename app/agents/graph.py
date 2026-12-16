@@ -520,7 +520,10 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
         L = J.lang_of(c)
         immediate = {k: v for k, v in facts.items() if k not in READBACK_FIELDS}
         pending = {k: v for k, v in facts.items() if k in READBACK_FIELDS and getattr(c.facts, k) != v}
-        if pending and immediate.get("build_location"):
+        from app.domain.places import possible_typo
+        prior = c.facts.build_location
+        check_spelling = possible_typo(prior, immediate.get("build_location"))
+        if (pending or check_spelling) and immediate.get("build_location"):
             pending.update(immediate)
         elif immediate:
             svc.update_facts(c.id, Facts.from_dict(immediate), source)
@@ -531,7 +534,11 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
                 if pending.get(k) is not None:
                     parts.append(J.t(L, "rb_" + k, v=format_inr(pending[k])))
             if immediate.get("build_location"):
-                parts.insert(0, immediate["build_location"])
+                place = immediate["build_location"]
+                if check_spelling:
+                    place = (f"New spelling: {place} (previously {prior})" if L == J.EN
+                             else f"Nayi spelling: {place} (pehle {prior})")
+                parts.insert(0, place)
                 if immediate.get("house_condition"):
                     parts.append(immediate["house_condition"].replace("_", " "))
             if pending.get("monthly_expenses_inr") is not None:
@@ -574,6 +581,8 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
                 reason = getattr(exc, "reason", "service")
                 return {"route": "voice_failed", "understanding": None, "voice_reason": reason,
                         "events": events + [f"voice: {reason}"]}
+            if ib.preview_voice and isinstance(text, tuple):
+                text, ib.hindi_alternative = text
             ib.text = text
             if ib.preview_voice and ib.channel == "web":
                 return {"route": "voice_preview", "voice_reason": "preview", "understanding": None,
@@ -728,6 +737,23 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
             return {"results": store_facts(c, {f: q[2] if ans == "yes" else q[3]}, "button")}
         got = {k: v for k, v in (u.facts.to_dict() if u else {}).items() if v is not None}
         asked = c.facts_pending.get("_ask")
+        from app.domain.places import parcel_request
+        village = parcel_request(ib.text)
+        if village is not None:
+            L = J.lang_of(c)
+            note = ("I cannot check government land records here. The parcel number has not been verified."
+                    if L == J.EN else "Yahan sarkari zameen record ki jaanch nahi hoti. Number verify nahi hua.")
+            if village and asked in ("build_location", "site_address"):
+                fields = {"build_location": village}
+                if asked == "site_address":
+                    fields["site_address"] = village
+                svc.set_pending(c.id, facts=fields)
+                question = (f"Use {village} as the village for your home?" if L == J.EN else
+                            f"Ghar ke liye gaon {village} rakhein?")
+                return {"results": [_r("readback", note + " " + question, [
+                    {"id": "confirm:yes", "title": J.t(L, "yes_right")},
+                    {"id": "confirm:no", "title": J.t(L, "no_wrong")}])]}
+            return {"results": [_r("parcel_notice", note)] + next_prompts(c, set())}
         said_type = any(w in (ib.text or "").lower() for w in ("sinchit", "irrigat", "barani", "सिंचित"))
         if asked in LAND_HI and not said_type and set(got) & set(LAND_HI) == {LAND_OTHER[asked]}:
             got[asked] = got.pop(LAND_OTHER[asked])  # bare "1 acre" answers the land question just asked
@@ -792,16 +818,17 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
             if demo_samples and ib.channel == "web":
                 from app.demo_samples import sample_fields
                 sample = sample_fields(ib.media)
+            reused = None
             if review:
-                reviews.discard(c.id)
-                problem = None if sample else quality_issue(ib.media)
+                reused = reviews.replace_pending(c, ib.media, ib.mime)
+                problem = None if sample or reused else quality_issue(ib.media)
                 if problem:
                     tips = {"format": ("Use a JPEG, PNG or WebP photo.", "JPEG, PNG ya WebP photo bhejein."),
                             "size": ("Send a full-page photo, up to 16 megapixels.", "Poore panne ki photo bhejein, 16 MP tak."),
                             "contrast": ("Use even light without glare.", "Barabar roshni mein bina chamak ke photo lein."),
                             "blur": ("Tap to focus on the name and hold the phone steady.", "Naam par focus karein aur phone sthir rakhein.")}
                     return {"results": [_r("retake", tips[problem][0 if L == J.EN else 1], reason=problem)]}
-            fields = sample or llm.read_document(ib.media, ib.mime or "image/jpeg")
+            fields = sample or reused or llm.read_document(ib.media, ib.mime or "image/jpeg")
         if fields.doc_type == "unavailable":
             return {"results": [_r("doc_busy", J.t(L, "doc_busy"))]}
         if fields.doc_type in {"aadhaar", "pan_card", "land_record", "caste_certificate"} and not (fields.name or "").strip():
@@ -812,7 +839,7 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
             if fields.confidence < 0.80 or not any(ch.isalpha() for ch in fields.name):
                 return {"results": [_r("retake", J.t(L, "retake"))]}
             if fields.doc_type == "land_record":
-                fields = llm.complete_land(fields, ib.media, ib.mime or "image/jpeg")
+                fields = reused or llm.complete_land(fields, ib.media, ib.mime or "image/jpeg")
                 if fields.doc_type != "land_record" or not (fields.khata_no or fields.plot_no):
                     return {"results": [_r("retake", "Please show the owner name and Khata or Khasra / plot number clearly in one photo."
                                            if L == J.EN else "Naam aur Khata ya Khasra / plot number ek photo mein saaf dikhayein.")]}
@@ -839,7 +866,8 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
             fields.stage = fields.stage or ctx["expected_stage"]  # stage not readable: count it for the stage due
             check = check_stage_photo(ib.media, read_stage=read_stage, expected_stage=ctx["expected_stage"],
                                       prior=ctx["prior"], site=ctx["site"], now=svc.clock())
-        name = f"{fields.doc_type}-{ib.msg_id}.jpg"
+        ext = {"image/webp": "webp", "image/png": "png"}.get(ib.mime, "jpg")
+        name = f"{fields.doc_type}-{ib.msg_id}.{ext}"
         path = svc.files.put(c.id, name, ib.media, ib.mime or "image/jpeg")
         ch = svc.add_document(c.id, fields, path, check=check, expected_version=c.version if accepted else None)
         if check is not None and not check.accept:
@@ -1166,6 +1194,8 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
         inbound = state["inbound"]
         if replies and inbound.kind == "audio" and c.consent_at and inbound.text and inbound.channel == "web":
             replies[0].setdefault("data", {})["heard"] = inbound.text[:500]
+            if inbound.hindi_alternative and inbound.preview_voice:
+                replies[0]["data"]["hindi_alternative"] = inbound.hindi_alternative[:500]
         speak_reply = (inbound.kind == "audio" and not inbound.preview_voice) or (
             inbound.reviewed_voice and c.consent_at and not any(r["kind"] == "erased" for r in replies))
         if tts and speak_reply and replies:
