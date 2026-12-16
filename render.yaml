@@ -11,7 +11,7 @@ services:
       - key: GNANI_MODE
         value: live  # used only when GNANI_API_KEY is set; without it voice falls back to Gemini
       - key: WHATSAPP_MODE
-        value: "off"
+        sync: false  # Dashboard-managed. The application defaults to off.
       - key: GEMINI_MODEL
         value: gemini-3.5-flash-lite
       - key: PHONE_SALT

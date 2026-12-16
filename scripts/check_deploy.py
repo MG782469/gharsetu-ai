@@ -2,7 +2,7 @@
 
     py scripts/check_deploy.py https://gharsetu-ai.onrender.com
 
-Checks: health ok and no secret values; a chat turn works; rate limit is active; the
+Checks: health ok and no secret values; a chat turn works; test rate limits locally; the
 WhatsApp webhook refuses unsigned posts (403, or 404 when WhatsApp is off); landing,
 chat and dashboard pages load; sample documents are served.
 """
@@ -32,10 +32,6 @@ def main(base: str) -> int:
     r = c.post(f"{base}/api/channel/inbound", json={"msg_id": "m1", "text": "namaste"}, headers={"X-Session-Id": sid})
     ok = r.status_code == 200 and r.json().get("replies")
     check("chat turn replies", ok, r.text[:120])
-
-    codes = [c.post(f"{base}/api/channel/inbound", json={"msg_id": f"r{i}", "text": "status"},
-                    headers={"X-Session-Id": sid}).status_code for i in range(30)]
-    check("rate limit active (429 seen)", 429 in codes, str(sorted(set(codes))))
 
     w = c.post(f"{base}/webhook/whatsapp", json={"entry": []})
     check("webhook refuses unsigned post", w.status_code in (403, 404), str(w.status_code))

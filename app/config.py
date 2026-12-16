@@ -32,6 +32,7 @@ class Settings:
     GNANI_TIMBRE_MODEL: str = "timbre-v2.5"
     GNANI_TIMBRE_VOICE: str = "Nalini"
     WHATSAPP_MODE: str = "off"
+    WHATSAPP_GRAPH_VERSION: str = "v21.0"
     WHATSAPP_TOKEN: str = ""
     WHATSAPP_PHONE_NUMBER_ID: str = ""
     WHATSAPP_VERIFY_TOKEN: str = ""

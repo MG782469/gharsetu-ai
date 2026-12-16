@@ -1195,6 +1195,8 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
         if replies and inbound.kind == "audio" and c.consent_at and inbound.text and inbound.channel == "web":
             replies[0].setdefault("data", {})["heard"] = inbound.text[:500]
             if inbound.hindi_alternative and inbound.preview_voice:
+                from app.voice.review import location_hint
+                replies[0]["data"]["location_hint"] = location_hint(inbound.text, inbound.hindi_alternative)
                 replies[0]["data"]["hindi_alternative"] = inbound.hindi_alternative[:500]
         speak_reply = (inbound.kind == "audio" and not inbound.preview_voice) or (
             inbound.reviewed_voice and c.consent_at and not any(r["kind"] == "erased" for r in replies))
