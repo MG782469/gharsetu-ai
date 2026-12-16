@@ -20,6 +20,7 @@ class Inbound:
     preview_voice: bool = False
     reviewed_voice: bool = False
     voice_profile: str = "auto"
+    hindi_alternative: str = ""
     denoise: bool = False
 
 

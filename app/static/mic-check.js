@@ -6,11 +6,18 @@
     hi: ['मेरे आवेदन की स्थिति बताइए', 'mere aavedan ki sthiti bataiye', 'mere avedan ki sthiti bataiye'],
     mix: ['Meri family ki income kitni hai', 'मेरी family की income कितनी है', 'मेरी फैमिली की इनकम कितनी है']
   };
-  const normalize = s => s.normalize('NFC').toLowerCase().replace(/[\p{P}\s]+/gu,' ').trim();
+  const locations = {
+    en:['My village is Rampur and my plot number is 24','My village is Rampur and my plot number is twenty four'],
+    hi:['मेरा गाँव रामपुर है और खसरा नंबर 24 है','मेरा गांव रामपुर है और खसरा नंबर चौबीस है'],
+    mix:['Mera village Rampur hai aur plot number 24 hai','मेरा village रामपुर है और plot number 24 है']
+  };
+  const reference=lang=>(el('topic').value==='location'?locations:phrases)[lang];
+  const scores=new Map();
+  const normalize = s => s.normalize('NFC').replace(/[०-९]/g,c=>String(c.charCodeAt(0)-2406)).toLowerCase().replace(/[\p{P}\s]+/gu,' ').trim();
   let clip, url, recorder, busy=false, recording=false, take=0, controller, generation=0;
   const note = msg => { el('feedback').textContent = msg; };
   function sync() {
-    for (const key of ['language','engine','filter','allow','save','clear']) el(key).disabled=busy||recording;
+    for (const key of ['language','topic','room','engine','filter','allow','save','clear']) el(key).disabled=busy||recording;
     el('check').disabled=busy||recording||!clip||!el('allow').checked;
     el('record').disabled=busy||!!(recording&&!recorder);
     el('recordLabel').textContent=recording?'Stop':'Record';
@@ -23,13 +30,13 @@
   }
   function language() {
     const lang=el('language').value;
-    el('phrase').textContent=phrases[lang][0];
+    el('phrase').textContent=reference(lang)[0];
     el('phrase').lang=lang==='hi'?'hi':'en';
     el('engine').value=lang==='hi'?'hindi':'codemix';
     discard(); note(''); sync();
     el('signal').textContent='Your recording stays on this device until you choose Check transcript.';
   }
-  el('language').onchange=language;
+  el('topic').onchange=el('language').onchange=language;
   el('allow').onchange=sync;
   el('engine').onchange=()=>{el('allow').checked=false;note('');sync();};
   el('record').onclick=async()=>{
@@ -66,11 +73,26 @@
       const res=await fetch('/api/voice/check',{method:'POST',body:data,signal:controller.signal});
       const item=await res.json();
       if (!res.ok) {note(item.detail || 'Try again in a minute.');return;}
-      const match=phrases[lang].some(s=>normalize(s)===normalize(item.heard));
+      const match=reference(lang).some(s=>normalize(s)===normalize(item.heard));
       const row=document.createElement('li'), meta=document.createElement('small'), heard=document.createElement('strong'), outcome=document.createElement('span');
-      meta.textContent='Clip '+take+' · '+engine.selectedOptions[0].text+' · Filter '+(el('filter').checked?'on':'off')+' · '+((performance.now()-start)/1000).toFixed(1)+' s';
-      heard.textContent=item.heard; outcome.textContent=match?'Phrase matched':'Compare with “'+phrases[lang][0]+'”';
+      const group=[el('language').selectedOptions[0].textContent,el('topic').selectedOptions[0].textContent,
+        el('room').value,engine.selectedOptions[0].textContent,el('filter').checked?'filtered':'original'].join(' · ');
+      if (!scores.has(group)) scores.set(group,new Map());
+      scores.get(group).set(take,match);
+      el('score').replaceChildren();
+      for (const [key,samples] of scores) {
+        const line=document.createElement('small');
+        line.textContent=key+' — '+[...samples.values()].filter(Boolean).length+'/'+samples.size+' clips matched exactly';
+        el('score').append(line,document.createElement('br'));
+      }
+      meta.textContent=el('room').value+' · Clip '+take+' · '+engine.selectedOptions[0].text+' · Filter '+(el('filter').checked?'on':'off')+' · '+((performance.now()-start)/1000).toFixed(1)+' s';
+      heard.textContent=item.heard; outcome.textContent=match?'Phrase matched':'Compare with “'+reference(lang)[0]+'”';
       outcome.className=match?'pass':'warn';row.append(meta,heard,outcome);
+      if (item.hindi_alternative) {
+        const alt=document.createElement('p');
+        alt.textContent='Hindi comparison · '+item.hindi_alternative;
+        row.append(alt);
+      }
       el('results').prepend(row);el('history').hidden=false;note(match?'Phrase matched.':'Compare the transcript with the practice phrase below.');
       el('history').scrollIntoView({block:'nearest'});
     } catch {note('The test did not finish. Check your connection before retrying.');}
@@ -81,10 +103,10 @@
     localStorage.setItem('gs_noise',el('filter').checked?'1':'0');
     note('Saved on this device. Chat will use '+el('engine').selectedOptions[0].text+'.');
   };
-  el('clear').onclick=()=>{el('results').replaceChildren();el('history').hidden=true;language();};
+  el('clear').onclick=()=>{scores.clear();el('score').replaceChildren();el('results').replaceChildren();el('history').hidden=true;language();};
   window.addEventListener('pagehide',()=>{
     generation++;controller?.abort();recorder?.cancel();recorder=null;recording=false;
-    el('results').replaceChildren();el('history').hidden=true;language();
+    scores.clear();el('score').replaceChildren();el('results').replaceChildren();el('history').hidden=true;language();
   });
   language();
 })();
