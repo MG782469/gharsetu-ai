@@ -302,3 +302,13 @@ def test_pages_are_revalidated_so_a_redeploy_shows_at_once(tmp_path):
     for path in ("/", "/chat", "/dashboard", "/verify"):
         r = c.get(path)
         assert r.status_code == 200 and "no-cache" in r.headers.get("cache-control", ""), path
+
+
+def test_health_supports_head_probes(tmp_path):
+    client, _, _ = make(tmp_path)
+    result = client.head("/api/health")
+    assert result.status_code == 200
+    assert result.content == b""
+    assert result.headers["cache-control"] == "no-store"
+    assert int(result.headers["x-app-uptime-seconds"]) >= 0
+    assert client.get("/api/health").json()["ok"] is True
