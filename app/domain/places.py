@@ -43,6 +43,13 @@ def parcel_request(text):
     match = re.search(r"(?:^|[ ,])(?:गाँव|गांव|ग्राम|विलेज|village|gaon|gaav|gram)\s+"
                       r"(?:is\s+)?([\w\u0900-\u0963 .'-]{2,64})$", prefix, re.I)
     if not match:
-        return ""
+        # Voice queries often end with "village X, tehsil Y". Never use the
+        # parcel number or the whole tehsil phrase as the village.
+        match = re.search(
+            r"(?:^|[ ,।])(?:गाँव|गांव|ग्राम|विलेज|village|gaon|gaav|gram)\s+"
+            r"([\w\u0900-\u0963 .'-]{2,64}?)\s*(?=[,।]|\s+(?:तहसील|तहसिल|tehsil|district|जिला)\b|$)",
+            text[parcel.end():], re.I)
+        if not match:
+            return ""
     name = re.sub(r"\s+(?:का|की|में|hai|ka|ki|and|और)$", "", match[1], flags=re.I).strip(" .")
     return name if any(x.isalpha() for x in name) and not any(x.isdigit() for x in name) else ""
