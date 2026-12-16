@@ -1,0 +1,48 @@
+"""Do not infer a village or merge distinct places based on fuzzy spelling."""
+import re
+import unicodedata
+
+
+def place_text(value, previous=None):
+    if not isinstance(value, str):
+        return value
+    def clean(s):
+        s = " ".join(unicodedata.normalize("NFC", s).split())
+        return re.sub(r"\s*,\s*", ", ", s.replace("，", ",")).strip(", ")
+    current = clean(value)
+    if previous and clean(previous).casefold() == current.casefold():
+        return previous
+    return current
+
+
+def mentions_location(text):
+    return bool(re.search(
+        r"(?<![\w\u0900-\u097f])(?:village|vill|gaon|gaav|gram|teh?si[l]|tahsil|district|"
+        r"khasra|khata|गांव|गाँव|ग्राम|तहसील|तहसिल|जिला|ज़िला|विलेज|खसरा|खाता)(?![\w\u0900-\u097f])",
+        text, re.I))
+
+
+def possible_typo(previous, proposed):
+    """Similar first locality component is a reason to ask, never to auto-correct."""
+    from difflib import SequenceMatcher
+    if not previous or not proposed:
+        return False
+    a, b = [place_text(x).split(",")[0].casefold() for x in (previous, proposed)]
+    return a != b and min(len(a), len(b)) >= 4 and SequenceMatcher(None, a, b).ratio() >= .78
+
+
+def parcel_request(text):
+    """Return None for ordinary answers, '' for a parcel without a clear village."""
+    text = place_text(text or "")
+    parcel = re.search(
+        r"(?<![\w\u0900-\u097f])(?:खसरा|खाता|प्लॉट|प्लाट|khasra|khata|plot)\s*"
+        r"(?:नंबर|नम्बर|number|no\.?|#|(?=\d))", text, re.I)
+    if not parcel:
+        return None
+    prefix = text[:parcel.start()].rstrip(" ,:-")
+    match = re.search(r"(?:^|[ ,])(?:गाँव|गांव|ग्राम|विलेज|village|gaon|gaav|gram)\s+"
+                      r"(?:is\s+)?([\w\u0900-\u0963 .'-]{2,64})$", prefix, re.I)
+    if not match:
+        return ""
+    name = re.sub(r"\s+(?:का|की|में|hai|ka|ki|and|और)$", "", match[1], flags=re.I).strip(" .")
+    return name if any(x.isalpha() for x in name) and not any(x.isdigit() for x in name) else ""

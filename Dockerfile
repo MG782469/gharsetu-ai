@@ -9,6 +9,7 @@ COPY app ./app
 COPY data ./data
 COPY demo_assets ./demo_assets
 COPY scripts ./scripts
+RUN python -m compileall -q app
 RUN useradd -m gharsetu && chown -R gharsetu /app
 USER gharsetu
 EXPOSE 8000

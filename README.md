@@ -79,7 +79,7 @@ Ramesh (2 acres irrigated, ₹40,000 savings, kachcha house, Ranchi) messages Gh
 
 | Check | Result (synthetic, in-sample) |
 |---|---|
-| Unit + integration tests | `py -m pytest -q` → **382 passed**, 1 skipped (Postgres test runs when `TEST_DATABASE_URL` is set) |
+| Unit + integration tests | `py -m pytest -q` → **397 passed**, 1 skipped (Postgres test runs when `TEST_DATABASE_URL` is set) |
 | Scheme rules benchmark | **48/48** scenarios (every PMAY-G exclusion, deprivation, boundaries, unknown fields, AAY, non-JH, state written as "Jharkhand" / "झारखंड" / missing) |
 | Name match | 34/40 exact; **0 real mismatches passed as a match** (near names go to a person) |
 | Fault injection | **30/30** (10 × 3 kinds at seeded random points); **0** actions executed without a current approval |
@@ -147,3 +147,14 @@ Open `/mic-check` over HTTPS. Record a practice phrase in Hindi, English or Hing
 For a web scan use a fictional document outside the sample set. Confirm the extracted fields before saving. Check an obscured name and a defocused image separately. A pending review expires after five minutes and can be lost on a restart or memory eviction. Retake incomplete or incorrect records. OCR does not authenticate ownership.
 
 Close demo tabs and leave the service idle, then run `py scripts/measure_startup.py` once. Compare the first request with both repeats and check the process uptime against Render events. A slow response alone cannot prove an idle wake-up. Cached pages can open before the server is ready. The first visit still needs a working connection.
+
+### Judge walkthrough and release checks
+
+1. In a fresh browser session choose Start, consent, then enter the demo household's village, income and savings. Confirm the contribution and select PMAY-G.
+2. Use the sample Aadhaar, mismatching land record, PAN and corrected record. These exact samples bypass OCR. Separately try a new fictional photo, inspect the preview and choose Retake if anything is missing. Uploading the same bytes during a pending review in the same case rotates the review token and reuses the reading. Missing area alone no longer triggers a second provider call.
+3. Complete plot details and expenses. Select family labour and a 12-month loan. Reload and verify the old offers are disabled. In the bank view request the summary. Return to the family to approve sharing. Only then simulate loan approval in the bank view.
+4. Check the family passport. A complete checklist still requires eligibility checks. Request review, answer the remaining questions, confirm simulated submission and inspect the receipt.
+5. On /mic-check try both practice tasks in Hindi, English and Hinglish. Select the background before recording. Use separate clips from consenting speakers. The score counts exact matches per setting on this page only. Rechecking the same clip under identical settings replaces its score. In mixed mode, location cues may trigger a second call to Gnani Hindi. Check the spelling and figures in both versions before sending.
+6. Run scripts/measure_startup.py after idle. Compare uptime with Render events. Public mode may briefly serve before keyword indexing completes. The cached shell needs one prior successful online visit.
+
+Local QA covers a 360×800 and a 1366×860 browser with synthetic records. Live provider timings and voice quality should be rechecked after deployment.

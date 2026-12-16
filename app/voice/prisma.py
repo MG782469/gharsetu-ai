@@ -34,7 +34,7 @@ def profile_name():
     return name
 
 
-def transcribe(audio, filename, content_type, api_key, *, max_chars, transport=None, previous_text=None, profile=None):
+def transcribe(audio, filename, content_type, api_key, *, max_chars, transport=None, previous_text=None, profile=None, timeout=35):
     name = profile or profile_name()
     form = dict(PROFILES[name])
     if previous_text and name == 'codemix':
@@ -44,7 +44,7 @@ def transcribe(audio, filename, content_type, api_key, *, max_chars, transport=N
     post = transport or requests.post
     resp = post(STT_URL, headers={'X-API-Key-ID': api_key}, data=form,
                 files={'audio_file': (filename or 'voice.wav', io.BytesIO(audio), content_type or 'audio/wav')},
-                timeout=35)
+                timeout=timeout)
     resp.raise_for_status()
     transcript = resp.json().get('transcript', '')
     if not isinstance(transcript, str) or not transcript.strip():
