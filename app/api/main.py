@@ -88,7 +88,17 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
             profile = "codemix" if english else None
         if profile in ("codemix", "hindi") and voice_mode(s) != "gnani" and not s.gemini_keys:
             raise AudioError("mock")
-        return transcribe_audio(data, mime, s, llm=llm, profile=profile, denoise=denoise)
+        from app.domain.places import mentions_location
+        heard = transcribe_audio(data, mime, s, llm=llm, profile=profile, denoise=denoise)
+        if profile == "codemix" and voice_mode(s) == "gnani" and mentions_location(heard):
+            # Keep whole alternatives. Never splice numbers or substitute an inferred location.
+            try:
+                other = transcribe_audio(data, mime, s, llm=llm, profile="hindi", denoise=denoise, timeout=4)
+                if other and other.strip().casefold() != heard.strip().casefold():
+                    return (heard, other)
+            except AudioError:
+                pass  # The first transcript remains usable.
+        return heard
 
     graph = build_graph(svc, llm, transcribe, tts, demo_samples=s.DEMO_PUBLIC,
                         review_scans=isinstance(llm, GeminiPool), voice_reader=voice_reader)
@@ -111,14 +121,23 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
                 if s.DEMO_PUBLIC:
                     # Per-browser demo cases are created on first inbox/dashboard access.
                     from app.ai.rag import prepare_public
-                    finish = await asyncio.to_thread(prepare_public, repo, llm)
 
+                    ready = asyncio.Event()
                     async def refresh_vectors():
                         try:
+                            finish = await asyncio.to_thread(prepare_public, repo, llm)
+                            ready.set()
                             log.info("Updated %s rule vectors", await asyncio.to_thread(finish))
                         except Exception:
-                            log.exception("Embedding refresh failed; keyword search available")
+                            log.exception("Public rule refresh failed; check the rule index")
+                        finally:
+                            ready.set()
                     index_task = asyncio.create_task(refresh_vectors())
+                    # Give local keyword sources a head start without blocking a slow database.
+                    try:
+                        await asyncio.wait_for(ready.wait(), timeout=0.75)
+                    except asyncio.TimeoutError:
+                        log.info("Rule index still warming in background")
                 else:
                     from app.demo_seed import bootstrap
                     log.info("bootstrap %s", await asyncio.to_thread(bootstrap, svc, llm))
@@ -190,7 +209,7 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
 
     # ---------- family channel: web chat ----------
     @app.get("/api/health")
-    def health(response: Response):
+    async def health(response: Response):
         response.headers["Cache-Control"] = "no-store"
         response.headers["X-App-Uptime-Seconds"] = str(int(time.monotonic() - created_at))
         return {"ok": True, "storage": s.storage_backend, "llm_keys": len(s.gemini_keys), "model": s.GEMINI_MODEL,
@@ -232,7 +251,10 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
             raise HTTPException(422, {"silent": "No speech detected. Move closer and try again.",
                                       "filter": "Turn off noise reduction and retry.",
                                       "too_short": "Speak for a little longer."}.get(e.reason, "Speech service unavailable. Try again.")) from e
-        return JSONResponse({"heard": heard, "profile": profile}, headers={"Cache-Control": "no-store"})
+        result = {"profile": profile}
+        if isinstance(heard, tuple):
+            heard, result["hindi_alternative"] = heard
+        return JSONResponse(dict(result, heard=heard), headers={"Cache-Control": "no-store"})
 
     @app.post("/api/channel/inbound")
     async def inbound(request: Request):
@@ -312,7 +334,7 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
             raise HTTPException(403, "not allowed")
         except (FileNotFoundError, IsADirectoryError):
             raise HTTPException(404, "not found")
-        mime = {"mp3": "audio/mpeg", "wav": "audio/wav", "png": "image/png"}.get(path.rsplit(".", 1)[-1], "image/jpeg")
+        mime = {"mp3": "audio/mpeg", "wav": "audio/wav", "png": "image/png", "webp": "image/webp"}.get(path.rsplit(".", 1)[-1], "image/jpeg")
         return Response(data, media_type=mime, headers={"Cache-Control": "private, max-age=300"})
 
     # ---------- family channel: Meta WhatsApp ----------
