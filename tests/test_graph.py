@@ -428,3 +428,34 @@ def test_early_upload_mismatch_and_retake(env, monkeypatch):
     assert svc.name_problems(case(svc))
     say(g, image=b"correct")
     assert not svc.name_problems(case(svc))
+
+
+def test_land_query_does_not_call_language_model_or_approve_pending_amount(env, monkeypatch):
+    svc, g = env
+    say(g, button="consent:yes")
+    say(g, "Bero, Ranchi, Jharkhand")
+    say(g, "9000")
+    before = case(svc).facts_pending.get("facts")
+    assert before
+    def fail(*args, **kwargs):
+        pytest.fail("parcel text must stay local")
+    monkeypatch.setattr(FakeLLM, "understand", fail)
+    out = say(g, "Check plot number 304 in village Fatehpur")
+    assert out.replies[0]["kind"] == "parcel_notice"
+    assert case(svc).facts_pending.get("facts") == before
+    assert case(svc).facts.household_income_month_inr is None
+
+
+def test_abbreviated_document_requests_full_name_before_progress(env):
+    svc, g = env
+    _intake(g)
+    say(g, button="scheme:PMAY-G")
+    say(g, image=b"AADHAAR")
+    say(g, image=b"PANCARD")
+    svc.add_document(case(svc).id, DocFields("land_record", name="R. Lal", owner_status="self",
+                                             confidence=0.98), "test-short-name")
+    out = say(g, button="cost:start")
+    assert "full name" in texts(out)
+    assert "does not match" not in texts(out)
+    assert any(r["kind"] == "blocker" for r in out.replies)
+    assert not any(r["kind"] in {"cost", "verified", "process"} for r in out.replies)
