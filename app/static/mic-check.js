@@ -91,6 +91,8 @@
       if (item.hindi_alternative) {
         const alt=document.createElement('p');
         alt.textContent='Hindi comparison · '+item.hindi_alternative;
+        if(item.location_hint) outcome.textContent+=(item.location_hint==='heard' ?
+          ' · More place details in Hinglish. Verify spelling.' : ' · More place details in Hindi. Verify spelling.');
         row.append(alt);
       }
       el('results').prepend(row);el('history').hidden=false;note(match?'Phrase matched.':'Compare the transcript with the practice phrase below.');
