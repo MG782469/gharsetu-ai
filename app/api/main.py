@@ -215,6 +215,7 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
         return c
 
     # ---------- family channel: web chat ----------
+    @app.head("/api/health", include_in_schema=False)
     @app.get("/api/health")
     async def health(response: Response):
         response.headers["Cache-Control"] = "no-store"
