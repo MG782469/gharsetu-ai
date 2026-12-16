@@ -18,7 +18,7 @@ def place_text(value, previous=None):
 def mentions_location(text):
     return bool(re.search(
         r"(?<![\w\u0900-\u097f])(?:village|vill|gaon|gaav|gram|teh?si[l]|tahsil|district|"
-        r"khasra|khata|गांव|गाँव|ग्राम|तहसील|तहसिल|जिला|ज़िला|विलेज|खसरा|खाता)(?![\w\u0900-\u097f])",
+        r"khasra|khata|plot|प्लॉट|प्लाट|गांव|गाँव|ग्राम|तहसील|तहसिल|जिला|ज़िला|विलेज|खसरा|खाता)(?![\w\u0900-\u097f])",
         text, re.I))
 
 
@@ -34,9 +34,12 @@ def possible_typo(previous, proposed):
 def parcel_request(text):
     """Return None for ordinary answers, '' for a parcel without a clear village."""
     text = place_text(text or "")
+    # "Record number" may also refer to an unrelated application.
+    # Require a location cue before treating that phrase as a land query.
+    record = r"|record|रिकॉर्ड|रिकार्ड|रेकॉर्ड|रेकार्ड" if mentions_location(text) else ""
     parcel = re.search(
-        r"(?<![\w\u0900-\u097f])(?:खसरा|खाता|प्लॉट|प्लाट|khasra|khata|plot)\s*"
-        r"(?:नंबर|नम्बर|number|no\.?|#|(?=\d))", text, re.I)
+        r"(?<![\w\u0900-\u097f])(?:खसरा|खाता|प्लॉट|प्लाट|khasra|khata|plot" + record + r")\s*"
+        r"(?:नंबर|नम्बर|नं\.?|number\b|no\b\.?|#|(?=\d))", text, re.I)
     if not parcel:
         return None
     prefix = text[:parcel.start()].rstrip(" ,:-")
@@ -47,9 +50,9 @@ def parcel_request(text):
         # parcel number or the whole tehsil phrase as the village.
         match = re.search(
             r"(?:^|[ ,।])(?:गाँव|गांव|ग्राम|विलेज|village|gaon|gaav|gram)\s+"
-            r"([\w\u0900-\u0963 .'-]{2,64}?)\s*(?=[,।]|\s+(?:तहसील|तहसिल|tehsil|district|जिला)\b|$)",
+            r"(?:is\s+)?([\w\u0900-\u0963 .'-]{2,64}?)\s*(?=[,।]|\s+(?:तहसील|तहसिल|tehsil|district|जिला)\b|$)",
             text[parcel.end():], re.I)
         if not match:
             return ""
-    name = re.sub(r"\s+(?:का|की|में|hai|ka|ki|and|और)$", "", match[1], flags=re.I).strip(" .")
+    name = re.sub(r"(?:\s+(?:का|की|के|में|है|hai|ka|ki|ke|and(?:\s+my)?|और|aur))+$", "", match[1].strip(" ."), flags=re.I).strip(" .")
     return name if any(x.isalpha() for x in name) and not any(x.isdigit() for x in name) else ""

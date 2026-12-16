@@ -41,6 +41,9 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 <div class="line"><b>1 · Read aloud</b><select id="language" aria-label="Practice language">
 <option value="en">English</option><option value="hi">हिन्दी</option><option value="mix">Hinglish</option></select></div>
 <div class="line"><label for="topic">Practice task</label><select id="topic"><option value="standard">Everyday question</option><option value="location">Village and plot number</option></select></div>
+<div class="line"><label for="speaker">Speaker on this device</label>
+<select id="speaker"><option>Speaker 1</option><option>Speaker 2</option><option>Speaker 3</option><option>Speaker 4</option><option>Speaker 5</option></select></div>
+<small>Choose a different number for each volunteer. The number stays on this page. Changing speaker or room clears the current clip.</small>
 <div class="line"><label for="room">Background</label><select id="room"><option>Quiet</option><option>Noisy</option></select></div>
 <blockquote id="phrase"></blockquote>
 <div class="line"><button class="btn btn-primary" id="record"><svg class="i"><use href="/static/icons.svg#mic"/></svg><span id="recordLabel">Record</span></button>
@@ -61,12 +64,12 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 </section>
 <section class="card card-pad" id="history" hidden>
 <div class="line"><h2>Results on this device</h2><button id="clear" class="btn btn-quiet btn-sm">Clear results</button></div>
-<p><small>Comparison ignores case, punctuation and extra spaces. Different scripts or spellings can still mean the same thing.</small></p>
+<p><small>Primary and alternative readings are scored separately. Each clip counts once per setting. Comparison ignores case, punctuation and extra spaces. Different scripts or spellings can still mean the same thing.</small></p>
 <p id="score" aria-live="polite"></p>
 <ol id="results"></ol>
 </section>
 <small>GharSetu does not save these test clips as case documents. Leaving the page clears the recordings and results. Only settings you choose to save carry over to chat.</small>
 </main>
 <script src="/static/voice.js?v=4"></script>
-<script src="/static/mic-check.js?v=3"></script>
+<script src="/static/mic-check.js?v=4"></script>
 </body></html>

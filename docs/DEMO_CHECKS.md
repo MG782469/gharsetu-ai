@@ -51,3 +51,23 @@ Keep WHATSAPP_MODE=off until a Meta test number is available. The web demo runs 
 6. From an authorized test recipient, initiate a chat and verify consent, an interactive list choice and a reply. Use fictional data. Check delivery in Meta before claiming success. Set WHATSAPP_MODE=off to disconnect the app integration.
 
 An acknowledged webhook does not guarantee delivery. An outbound failure stops the remaining parts of a reply. There is no durable outbound retry worker.
+
+## Name comparison and document clearance
+
+Run `python bench/mismatch.py` for the unchanged set of 40 synthetic pairs. Run `python bench/run_all.py` for both spelling classification and the separate document gate. The set was visible during development. Report these numbers as in-sample results only.
+
+| Original reference labels | Pairs | Document workflow |
+|---|---:|---|
+| Compatible spellings, sufficient agreement | 22 | Continue the name check |
+| Compatible but ambiguous | 4 | Ask for evidence before continuing |
+| Different names | 14 | Block until corrected |
+
+A short form such as R. Lal can fit several first names. The word MATCH describes spelling compatibility. Only `can_clear` permits automatic progression. The four compatible cases kept for review include an initial, a missing middle name, a letter transposition and the Sahu/Sao surname variant. The comparison cannot establish legal identity or ownership.
+
+The additional synthetic cases in `tests/test_name_guardrails.py` check 10 agreements, 16 different names and 14 ambiguous inputs in both directions. They are developer tests, not an independent population sample.
+
+## Comparing speakers
+
+Open /mic-check and choose a speaker number, language, practice phrase and room setting. Obtain each volunteer's consent and use fictional information. Changing speaker or room discards the current recording. The speaker number stays in the browser. The audio goes to the selected service only after consent and submission.
+
+For a fair comparison use the same recording with the filter on and off. Count the primary and alternate readings separately. A spelling difference can change the phrase score even if the number is correct. Always verify village, plot and account numbers before sending. A reviewed parcel question is handled locally after transcription. The app can propose a village for confirmation but cannot fetch government records.

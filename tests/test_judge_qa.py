@@ -125,3 +125,61 @@ def test_confirm_village_without_parcel(tmp_path, line):
     turn(button_id="confirm:yes")
     assert get(cid).facts.build_location == "रामपुर"
     assert get(cid).facts.household_income_month_inr is None
+
+
+@pytest.mark.parametrize("phrase,expected", [
+    ("मेरा गांव रामपुर है और खसरा नंबर चौबीस है", "रामपुर"),
+    ("Mera village Rampur hai aur plot number 24 hai", "Rampur"),
+    ("My plot number is 24, village is Rampur.", "Rampur"),
+    ("My village is North Rampur and my plot number is 24", "North Rampur"),
+    ("Gaon Bada Gaon ka khata number 42", "Bada Gaon"),
+    ("Plot number 35, village Ward 8", ""),
+])
+def test_voice_practice_location(phrase, expected):
+    from app.domain.places import parcel_request
+    assert parcel_request(phrase) == expected
+
+
+@pytest.mark.parametrize("phrase,village", [
+    ("Bhai gaon Devpur ka record number 45 nikal do.", "Devpur"),
+    ("भाई गाँव देवपुर का रिकॉर्ड नंबर पैंतालीस निकाल दो।", "देवपुर"),
+    ("Check plot number 207 in village Basantpur.", "Basantpur"),
+    ("Check plot number two zero seven in village Basantpur", "Basantpur"),
+    ("गाँव बिशनपुर, खसरा नंबर १५ और खाता नंबर ३९ की डिटेल चाहिए।", "बिशनपुर"),
+    ("Gaon Bishanpur, khasra number 15 aur khata number 39 ki detail chahiye", "Bishanpur"),
+])
+def test_voice_record_query_confirms_only_the_village(tmp_path, phrase, village):
+    client, _, app = make(tmp_path)
+    def send(**body):
+        return client.post("/api/channel/inbound", headers={"X-Session-Id": "spoken"}, json=body).json()
+    cid = send(button_id="consent:yes")["case_id"]
+    answer = send(text=phrase, reviewed_voice=True)["replies"][0]
+    assert answer["kind"] == "readback" and village in answer["text"]
+    get = app.state.service.repo.get_case
+    assert not get(cid).facts.build_location
+    send(button_id="confirm:yes")
+    assert get(cid).facts.build_location == village
+    assert get(cid).facts.household_income_month_inr is None
+
+
+def test_unrelated_record_is_not_a_land_parcel():
+    from app.domain.places import parcel_request
+    assert parcel_request("Check my hospital record number 72") is None
+    assert parcel_request("I own a plot near a park") is None
+
+
+def test_voice_review_keeps_conflicting_villages_separate(tmp_path, monkeypatch):
+    client, _, _ = make(tmp_path, GNANI_MODE="live", GNANI_API_KEY="test")
+    clips = {"codemix": "Check plot number 91 in village Patipur.",
+             "hindi": "चेक प्लॉट नंबर ९१ इन विलेज फतेहपुर"}
+    monkeypatch.setattr("app.api.main.transcribe_audio", lambda *a, **kw: clips[kw["profile"]])
+    record = client.post("/api/voice/check", data={"consent": "1", "voice_profile": "codemix"},
+                         files={"file": ("mic.wav", make_wav(1, 16000), "audio/wav")}).json()
+    assert record["villages"] == {"heard": "Patipur", "hindi_alternative": "फतेहपुर"}
+    assert record["heard"] == clips["codemix"]
+    assert record["hindi_alternative"] == clips["hindi"]
+
+
+def test_do_not_invent_a_village_if_one_recording_lacks_it():
+    from app.voice.review import village_readings
+    assert village_readings("plot number 14", "गांव देवपुर प्लॉट नंबर १४") == {"hindi_alternative": "देवपुर"}

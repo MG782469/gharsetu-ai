@@ -264,8 +264,9 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
         result = {"profile": profile}
         if isinstance(heard, tuple):
             heard, result["hindi_alternative"] = heard
-            from app.voice.review import location_hint
+            from app.voice.review import location_hint, village_readings
             result["location_hint"] = location_hint(heard, result["hindi_alternative"])
+            result["villages"] = village_readings(heard, result["hindi_alternative"])
         return JSONResponse(dict(result, heard=heard), headers={"Cache-Control": "no-store"})
 
     @app.post("/api/channel/inbound")
