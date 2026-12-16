@@ -116,11 +116,13 @@
     }
     if (m.kind==='voice_preview' && m.data?.hindi_alternative) {
       const hint=m.data.location_hint;
-      const order=hint==='heard'?['heard','hindi_alternative']:['hindi_alternative','heard'];
+      const order=hint==='hindi_alternative'?['hindi_alternative','heard']:['heard','hindi_alternative'];
       btns+='<div class="btns">'+order.map(key=>{
         const label=key==='heard'?'Hinglish':'Hindi';
+        const village=m.data.villages?.[key];
+        const heading=village?'<strong>'+(lang==='hi'?'Gaon':'Village')+' · '+esc(village)+'</strong><br>':'';
         const mark=key===hint?(lang==='hi'?'Zyada jaankari · ':'More location details · '):'';
-        return '<button data-pick="'+key+'" data-source="'+esc(m.id)+'">'+mark+label+' · '+esc(m.data[key])+'</button>';
+        return '<button data-pick="'+key+'" data-source="'+esc(m.id)+'">'+heading+mark+label+' · '+esc(m.data[key])+'</button>';
       }).join('')+'</div>';
     }
     if (m.voiceSource && !m.retried) {

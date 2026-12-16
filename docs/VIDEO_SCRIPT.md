@@ -1,6 +1,6 @@
 # GharSetu AI walkthrough and demo script
 
-This update follows the deployed 2f98eca build. Use synthetic data. The Render URL can still point to an older build.
+This walkthrough uses the family and bank demo. Use synthetic data. The Render URL can still point to an older build.
 
 ## Run locally in PowerShell
 
@@ -41,5 +41,5 @@ The model rounds the illustrative loan up to a ₹1,000 increment. With a six-mo
 - Offline chat needs one successful online load. Clearing site data loses unsent messages. Pending role replies survive restarts if the same database persists. The in-memory response cache cannot guarantee exactly-once recovery of an interrupted turn.
 - Startup initializes web_replies and an index. PostgreSQL requires schema permissions and a database role with access under row-level security. Test with an isolated TEST_DATABASE_URL before deployment. No live migration was run during this review.
 - Public demo separation depends on a cookie. Tabs in one profile share a workspace. This is a walkthrough feature, not production authentication. Older unscoped records remain in storage. Plan retention and cleanup before a long-lived deployment.
-- Tested with SQLite, synthetic cases and Chromium at 360 and 1366 CSS pixels. Real Gemini OCR, speech, live WhatsApp and PostgreSQL require separate checks. Earlier live model results are historical.
-- Synthetic name comparison reached 34/40 exact classes. Five cases were uncertain. One same-person pair was flagged as different. Keep human review for spelling variants.
+- Tested with SQLite, synthetic cases and Chromium at 360 and 1366 CSS pixels. The storage contract passed against isolated PostgreSQL with pgvector. Live integrations and physical microphones require separate checks. Earlier live model results are historical.
+- The 40 synthetic name pairs received the expected spelling labels. Of 26 compatible pairs, 4 still required a full document check. All 14 mismatches blocked progress. This is an in-sample test.

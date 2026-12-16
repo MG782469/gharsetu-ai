@@ -17,6 +17,7 @@ from langgraph.graph import END, StateGraph
 from app.ai import fallbacks, rag
 from app.agents import journey as J
 from app.agents.roster import agent_name
+from app.domain.places import parcel_request
 from app.domain.scan_review import ScanReviews, quality_issue
 from app.domain.photo_check import check_stage_photo
 from app.ai import script as scriptmod
@@ -270,8 +271,10 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
         for p in problems:
             doc = J.DOC_SHORT[L].get(p["doc"], p["doc"])
             key = "fix_owner" if p["kind"] == "owner" else "fix_name"
+            if p.get("review"):
+                key = "review_name"
             lines.append(J.t(L, key, doc=doc, other=p.get("other") or "?", aadhaar=p.get("aadhaar") or "?"))
-        lines.append(J.t(L, "gate"))
+        lines.append(J.t(L, "review_gate" if all(p.get("review") for p in problems) else "gate"))
         return [_r("blocker", "\n".join(lines), docs=[p["doc"] for p in problems])]
 
     def process_reply(c) -> list[dict]:
@@ -592,6 +595,10 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
             # Before consent nothing leaves the server: only the local parser looks at the text.
             u = fallbacks.understand(text or "") if ib.kind == "text" or ib.kind == "audio" else None
             return {"understanding": u, "events": events + ["understand: local"]}
+        # A land query cannot authorize any action or supply an income.
+        # Keep its numbers out of the general purpose language model.
+        if parcel_request(text) is not None:
+            return {"understanding": None, "events": events + ["understand: local parcel question"]}
         # Skip remote interpretation only for commands or unambiguous guided answers.
         raw = (text or "").strip()
         asked = c.facts_pending.get("_ask")
@@ -636,6 +643,8 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
                  "cost": "cost", "qa": "qa", "lang": "lang"}.get(prefix, "help")
         elif ib.kind == "image":
             r = "document"
+        elif parcel_request(ib.text) is not None:
+            r = "facts"
         else:
             pend = c.facts_pending
             i = u.intent if u else Intent.OTHER
@@ -737,7 +746,6 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
             return {"results": store_facts(c, {f: q[2] if ans == "yes" else q[3]}, "button")}
         got = {k: v for k, v in (u.facts.to_dict() if u else {}).items() if v is not None}
         asked = c.facts_pending.get("_ask")
-        from app.domain.places import parcel_request
         village = parcel_request(ib.text)
         if village is not None:
             L = J.lang_of(c)
@@ -1195,9 +1203,10 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
         if replies and inbound.kind == "audio" and c.consent_at and inbound.text and inbound.channel == "web":
             replies[0].setdefault("data", {})["heard"] = inbound.text[:500]
             if inbound.hindi_alternative and inbound.preview_voice:
-                from app.voice.review import location_hint
+                from app.voice.review import location_hint, village_readings
                 replies[0]["data"]["location_hint"] = location_hint(inbound.text, inbound.hindi_alternative)
                 replies[0]["data"]["hindi_alternative"] = inbound.hindi_alternative[:500]
+                replies[0]["data"]["villages"] = village_readings(inbound.text[:500], inbound.hindi_alternative[:500])
         speak_reply = (inbound.kind == "audio" and not inbound.preview_voice) or (
             inbound.reviewed_voice and c.consent_at and not any(r["kind"] == "erased" for r in replies))
         if tts and speak_reply and replies:

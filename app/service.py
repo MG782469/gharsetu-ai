@@ -357,8 +357,8 @@ class CaseService:
                 out.append({"doc": d.doc_type, "kind": "owner", "aadhaar": aad.name, "other": d.name})
                 continue
             m = name_match(aad.name, d.name)
-            if m.result != "MATCH":
-                out.append({"doc": d.doc_type, "kind": "name", "aadhaar": m.a, "other": m.b, "reason": m.reason})
+            if not m.can_clear:
+                out.append({"doc": d.doc_type, "kind": "name", "aadhaar": m.a, "other": m.b, "reason": m.reason, "review": m.result != "MISMATCH"})
         return out
 
     def _check_names(self, c: Case) -> PlanChange:

@@ -152,6 +152,9 @@ T: dict[str, dict[str, str]] = {
                      "1–2 minute baad wahi photo dobara bhejein."},
     "retake": {EN: "I could not read the photo clearly. Please take it again in good light, with the whole document flat.",
                HI: "Photo saaf nahi padh paaya. Kripya roshni mein, poora kagaz seedha rakh kar dobara photo bhejein."},
+    "review_name": {
+        EN: "Please check the full names on {doc} ('{other}') and Aadhaar ('{aadhaar}'). A short form or spelling variant may be involved. Send a clear document showing the same full name, or ask the JanAI Café to review both originals.",
+        HI: "Apne {doc} ('{other}') aur Aadhaar ('{aadhaar}') par poora naam milayein. Naam chhota likha ho sakta hai ya spelling alag ho sakti hai. Ek hi poore naam wala saaf kagaz bhejein ya JanAI Café par dono kagaz dikhayein."},
     "fix_name": {EN: "❌ The name on your {doc} ('{other}') does not match your Aadhaar ('{aadhaar}').\n"
                      "👉 Please get the {doc} corrected (Panchayat / circle office or the office that issued it) "
                      "and send a photo of the corrected one.",
@@ -164,6 +167,8 @@ T: dict[str, dict[str, str]] = {
                   HI: "❌ Zameen '{other}' ke naam darj hai, '{aadhaar}' ke naam nahi.\n"
                       "👉 Pehle circle office mein mutation / varasat se zameen apne naam karwaayein, phir naye "
                       "kagaz ki photo bhejein."},
+    "review_gate": {EN: "We need a document with the full matching name before we can continue.",
+                    HI: "Aage badhne ke liye poore milte naam wala kagaz chahiye."},
     "gate": {EN: "⏸ We can't move to the next step until the corrected document is sent.",
              HI: "⏸ Sahi kagaz aane tak hum agle kadam par nahi badh sakte."},
     "verified": {EN: "✅ All your documents are read and the names match.",

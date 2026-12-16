@@ -81,9 +81,9 @@ Ramesh (2 acres irrigated, ₹40,000 savings, kachcha house, Ranchi) messages Gh
 
 | Check | Result (synthetic, in-sample) |
 |---|---|
-| Unit + integration tests | `py -m pytest -q` → **409 passed**, 1 skipped (Postgres test runs when `TEST_DATABASE_URL` is set) |
+| Unit + integration tests | `py -m pytest -q` → **476 passed** with isolated PostgreSQL 16 and pgvector (one skips if `TEST_DATABASE_URL` is unset) |
 | Scheme rules benchmark | **48/48** scenarios (every PMAY-G exclusion, deprivation, boundaries, unknown fields, AAY, non-JH, state written as "Jharkhand" / "झारखंड" / missing) |
-| Name match | 34/40 exact; **0 real mismatches passed as a match** (near names go to a person) |
+| Name match | **40/40** synthetic compatibility labels. 22 cleared the name check, 4 compatible pairs required review and all 14 mismatches were blocked. [How to interpret the scores](docs/DEMO_CHECKS.md#name-comparison-and-document-clearance) |
 | Fault injection | **30/30** (10 × 3 kinds at seeded random points); **0** actions executed without a current approval |
 | Cost per case (measured) | One full 11-turn journey on Gemini 3.5 Flash-Lite: 5,792 tokens in, 451 out = **$0.0029** at the published price ([docs/UNIT_COST.json](docs/UNIT_COST.json)) |
 | Earlier live Gemini run | Understanding 28/30 · document reading 10/11 · scheme answers from the right source 15/15 — misses and history in [docs/AI_QUALITY.md](docs/AI_QUALITY.md) |
