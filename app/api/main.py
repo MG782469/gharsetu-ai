@@ -22,7 +22,7 @@ import segno
 
 from app.domain.credential import Issuer, issue as issue_credential, verify as verify_credential
 from app.agents.roster import EVENT_AGENT, agent_activity
-from app.agents.graph import build_graph, run_turn
+from app.agents.graph import build_graph, run_turn, valid_button
 from app.ai import llm as llm_mod
 from app.ai.llm import GeminiPool
 from app.ai.metrics import Metrics
@@ -58,10 +58,17 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
     llm = llm or GeminiPool(s.gemini_keys, s.GEMINI_MODEL, s.GEMINI_EMBED_MODEL, metrics=metrics)
     llm_mod.METRICS_SINK = metrics
     svc = CaseService(repo, files, clock, salt=s.PHONE_SALT)
-    meta = MetaClient(s.WHATSAPP_TOKEN, s.WHATSAPP_PHONE_NUMBER_ID, http=http) if s.WHATSAPP_MODE == "live" else None
+    meta = None
+    if s.WHATSAPP_MODE == "live" and all((s.WHATSAPP_TOKEN, s.WHATSAPP_PHONE_NUMBER_ID, s.WHATSAPP_APP_SECRET)):
+        try:
+            meta = MetaClient(s.WHATSAPP_TOKEN, s.WHATSAPP_PHONE_NUMBER_ID, http=http, version=s.WHATSAPP_GRAPH_VERSION)
+        except ValueError:
+            log.error("Invalid WhatsApp Graph version. WhatsApp disabled.")
     created_at = time.monotonic()
     mic_limit = RateLimiter(12)
     limiter = RateLimiter(s.RATE_LIMIT_PER_MIN)
+    # Keep a separate, bounded allowance for short guided answers.
+    guided = RateLimiter(min(24, max(1, s.RATE_LIMIT_PER_MIN)))
     answered: dict[str, dict] = {}           # "sid:msg_id" -> response, so a resend after a dropped reply gets it again
     def push(case_id: str, reply: dict) -> None:
         case = repo.get_case(case_id)
@@ -213,7 +220,9 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
         response.headers["Cache-Control"] = "no-store"
         response.headers["X-App-Uptime-Seconds"] = str(int(time.monotonic() - created_at))
         return {"ok": True, "storage": s.storage_backend, "llm_keys": len(s.gemini_keys), "model": s.GEMINI_MODEL,
-                "voice": voice_mode(s), "whatsapp": s.WHATSAPP_MODE}
+                "voice": voice_mode(s), "whatsapp": s.WHATSAPP_MODE,
+                "whatsapp_config": ("off" if s.WHATSAPP_MODE != "live" else
+                                    "configured" if meta and s.WHATSAPP_VERIFY_TOKEN else "incomplete")}
 
     def mic_options(form):
         profile = str(form.get("voice_profile", "auto"))
@@ -254,6 +263,8 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
         result = {"profile": profile}
         if isinstance(heard, tuple):
             heard, result["hindi_alternative"] = heard
+            from app.voice.review import location_hint
+            result["location_hint"] = location_hint(heard, result["hindi_alternative"])
         return JSONResponse(dict(result, heard=heard), headers={"Cache-Control": "no-store"})
 
     @app.post("/api/channel/inbound")
@@ -261,13 +272,22 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
         sid = request.headers.get("X-Session-Id", "").strip()
         if not sid or len(sid) > 100:
             raise HTTPException(400, "X-Session-Id header required")
-        if not limiter.allow(f"web:{sid}"):
-            return JSONResponse({"replies": [{"type": "text", "kind": "rate_limited", "text": RATE_LIMIT_HI}]}, 429)
+        def throttle(short_answer=False):
+            key = f"web:{sid}"
+            wait = guided.retry_after(key) if short_answer else limiter.retry_after(key)
+            if wait:
+                return JSONResponse({"replies": [{"type": "text", "kind": "rate_limited", "text": RATE_LIMIT_HI}]},
+                                    429, headers={"Retry-After": str(wait), "Cache-Control": "no-store"})
+            return None
+
         ctype = request.headers.get("content-type", "")
         length = request.headers.get("content-length", "")
         if length.isdigit() and int(length) > MAX_UPLOAD + 64 * 1024:
             raise HTTPException(413, "file too large")
         if ctype.startswith("multipart/"):
+            limited = throttle()
+            if limited is not None:
+                return limited
             try:
                 form = await request.form()
             except Exception:
@@ -289,6 +309,11 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
             button, text = body.get("button_id"), body.get("text") or ""
             if (button is not None and not isinstance(button, str)) or not isinstance(text, str):
                 raise HTTPException(400, "text and button_id must be strings")
+            short_answer = bool(button and not text and len(button) < 160 and
+                                button.startswith(("fact:", "confirm:", "consent:")) and valid_button(button))
+            limited = throttle(short_answer)
+            if limited is not None:
+                return limited
             text = text[:1000]
             if not button and not text.strip():
                 raise HTTPException(400, "text or button_id required")
@@ -358,21 +383,27 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
                 if out.case_id:
                     wa_numbers[out.case_id] = ib.from_id
                 for reply in out.replies:
-                    meta.send(ib.from_id, reply)
+                    if meta.send(ib.from_id, reply) is False:
+                        break
             except Exception:
                 log.exception("whatsapp turn failed")
 
     @app.post("/webhook/whatsapp")
     async def wa_inbound(request: Request, background: BackgroundTasks):
-        if s.WHATSAPP_MODE != "live" or meta is None:
+        if s.WHATSAPP_MODE != "live":
             raise HTTPException(404)
+        if meta is None:
+            raise HTTPException(503, "WhatsApp configuration incomplete")
         raw = await request.body()
         if not verify_signature(s.WHATSAPP_APP_SECRET, raw, request.headers.get("X-Hub-Signature-256")):
             raise HTTPException(403)
         payload = json.loads(raw or b"{}")
         senders = {m.from_id for m in parse_inbound(payload)}
-        if any(not limiter.allow(f"wa:{x}") for x in senders):
-            return {"ok": True, "rate_limited": True}
+        for sender in senders:
+            delay = limiter.retry_after(f"wa:{sender}")
+            if delay:
+                return JSONResponse({"ok": False, "rate_limited": True}, 429,
+                                    headers={"Retry-After": str(delay)})
         background.add_task(handle_whatsapp, payload)
         return {"ok": True}
 
@@ -652,7 +683,7 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
     def page(name: str):
         f = STATIC / name
         # no-cache: the browser revalidates (ETag), so a redeploy shows at once instead of a stale page
-        return FileResponse(f, headers={"Cache-Control": "no-cache"}) if f.exists() else \
+        return FileResponse(f, headers={"Cache-Control": "no-cache", "X-GharSetu-Page": name}) if f.exists() else \
             HTMLResponse(f"<p>{name} not built yet</p>", 404)
 
     @app.head("/")

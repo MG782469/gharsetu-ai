@@ -11,6 +11,8 @@ Tech4Bharat · Theme: Real Estate & Land · **PS 1.1 "Rural families cannot turn
 | Try it | `/chat` (family, WhatsApp-look) · `/dashboard` (JanAI Café worker) · `/` (60-second tour) |
 
 > Demo · Simulated WhatsApp channel · Synthetic data only.
+
+[Browser walkthrough, voice review, startup measurement and WhatsApp setup](docs/DEMO_CHECKS.md)
 > Every government, bank or portal action is **SIMULATED — no government, bank or portal system contacted**.
 
 ![Landing](docs/screenshots/landing.jpg)
@@ -79,7 +81,7 @@ Ramesh (2 acres irrigated, ₹40,000 savings, kachcha house, Ranchi) messages Gh
 
 | Check | Result (synthetic, in-sample) |
 |---|---|
-| Unit + integration tests | `py -m pytest -q` → **397 passed**, 1 skipped (Postgres test runs when `TEST_DATABASE_URL` is set) |
+| Unit + integration tests | `py -m pytest -q` → **409 passed**, 1 skipped (Postgres test runs when `TEST_DATABASE_URL` is set) |
 | Scheme rules benchmark | **48/48** scenarios (every PMAY-G exclusion, deprivation, boundaries, unknown fields, AAY, non-JH, state written as "Jharkhand" / "झारखंड" / missing) |
 | Name match | 34/40 exact; **0 real mismatches passed as a match** (near names go to a person) |
 | Fault injection | **30/30** (10 × 3 kinds at seeded random points); **0** actions executed without a current approval |

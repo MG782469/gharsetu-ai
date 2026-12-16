@@ -115,9 +115,13 @@
       }).join('') + '</div>';
     }
     if (m.kind==='voice_preview' && m.data?.hindi_alternative) {
-      btns += '<div class="btns"><button data-pick="hindi_alternative" data-source="'+esc(m.id)+'">Hindi · '+
-        esc(m.data.hindi_alternative)+'</button><button data-pick="heard" data-source="'+esc(m.id)+'">Hinglish · '+
-        esc(m.data.heard)+'</button></div>';
+      const hint=m.data.location_hint;
+      const order=hint==='heard'?['heard','hindi_alternative']:['hindi_alternative','heard'];
+      btns+='<div class="btns">'+order.map(key=>{
+        const label=key==='heard'?'Hinglish':'Hindi';
+        const mark=key===hint?(lang==='hi'?'Zyada jaankari · ':'More location details · '):'';
+        return '<button data-pick="'+key+'" data-source="'+esc(m.id)+'">'+mark+label+' · '+esc(m.data[key])+'</button>';
+      }).join('')+'</div>';
     }
     if (m.voiceSource && !m.retried) {
       const label = m.retryProfile === 'hindi' ? 'Gnani · Hindi' : 'Gnani · Hindi + English';
@@ -184,7 +188,7 @@
       }
       if (r.type === 'audio') { m.audio = r.url; m.kind = 'audio'; }
       if (i === replies.length - 1 && trace) m.trace = trace;
-      if (r.data?.heard) add({dir:'in', kind:'transcript', text:(lang === 'hi' ? 'Maine suna: ' : 'I heard: ') + r.data.heard});
+      if (r.data?.heard && !r.data.hindi_alternative) add({dir:'in', kind:'transcript', text:(lang === 'hi' ? 'Maine suna: ' : 'I heard: ') + r.data.heard});
       if (r.kind === 'voice_preview' && r.data?.heard) {
         if (r.data.hindi_alternative) {
           m.text=lang==='hi'?'Gaon, tehsil aur number jaanchein. Ek jawab chunein, phir sudhaar kar bhejein.':
@@ -227,12 +231,17 @@
   function retryLater(ms) {  // 4 s, 8 s, 16 s … up to a minute
     clearTimeout(retryTimer);
     const wait = ms || retryMs; retryMs = Math.min(60000, retryMs * 2);
-    $('status').textContent = ui('reconnect'); $('status').className = 'off';
+    const sec=Math.ceil(wait/1000);
+    $('status').textContent = queue[0]?.retryAt ?
+      (lang==='hi' ? 'Sandesh surakshit · '+sec+'s baad phir koshish' : 'Queued · retry in '+sec+'s') : ui('reconnect');
+    $('status').className = 'off';
     retryTimer = setTimeout(() => { retryTimer = null; flush(); }, wait);
   }
 
   async function flush() {
-    if (flushing || !navigator.onLine || !queue.length) return;
+    if (flushing || !navigator.onLine || !queue.length || retryTimer) return;
+    const delay = (queue[0].retryAt || 0) - Date.now();
+    if (delay > 0) {retryLater(Math.min(delay,60000));return;}
     flushing = true;
     try {
       while (queue.length && navigator.onLine) {
@@ -283,7 +292,12 @@
         if (res.status === 429 || res.status >= 500 || (res.ok && !Array.isArray(j?.replies))) {  // not handled yet: stays in the queue, sent again shortly
           update(q.qid, { status: 'pending' });
           toast(res.status === 429 ? ui('busy429') : ui('busy5xx'));
-          retryLater(res.status === 429 ? 30000 : 0); break;
+          if (res.status === 429) {
+            const seconds=Number(res.headers.get('Retry-After'));
+            const wait=(Number.isFinite(seconds)&&seconds>0 ? Math.min(60,seconds) : 30)*1000+200;
+            q.retryAt=Date.now()+wait;save();retryLater(wait);
+          } else retryLater(0);
+          break;
         }
         queue.shift(); save(); retryMs = 4000; setStatus();
         update(q.qid, { status: res.ok ? 'read' : 'failed' });
@@ -485,6 +499,7 @@
   });
   function newCase() { localStorage.removeItem('gs_story'); localStorage.removeItem('gs_seen_' + sid);
     delete text.dataset.voiceDraft; text.value = ""; setAction();
+    clearTimeout(retryTimer);retryTimer=null;retryMs=4000;
     window.dispatchEvent(new Event('gs-new-case')); sid = uid(); localStorage.setItem(LS.sid, sid); hist = []; queue = []; save(); redraw(); }
   $('btnNew').addEventListener('click', () => {
     closeMenu();
@@ -508,7 +523,7 @@
   window.addEventListener('offline', setStatus);
   let polling = false, pollAgain = false;
   async function poll() {
-    if (!navigator.onLine || document.hidden) return;
+    if (!navigator.onLine || document.hidden || !hist.length) return;
     if (polling) { pollAgain = true; return; }
     polling = true;
     const originalSid = sid;
@@ -528,8 +543,16 @@
       if (pollAgain) { pollAgain = false; poll(); }
     }
   }
-  setInterval(poll, 10000);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+  // Stop keeping an abandoned demo awake. Resume immediately on interaction.
+  let lastActivity=Date.now();
+  function resumePoll() {
+    const idle=Date.now()-lastActivity>180000;
+    lastActivity=Date.now();
+    if (idle) poll();
+  }
+  for (const event of ['pointerdown','keydown','focus']) window.addEventListener(event,resumePoll);
+  setInterval(()=>{if (Date.now()-lastActivity<=180000) poll();},10000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { lastActivity=Date.now();poll(); } });
   window.addEventListener('online', poll);
   window.addEventListener('storage', e => { if (e.key === LS.sid && e.newValue !== sid) location.reload(); });
 
