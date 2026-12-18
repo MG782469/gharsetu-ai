@@ -128,12 +128,8 @@
     if (m.kind==='choose_scheme' && m.data?.cards) return schemeList(m);
     const d = m.data || {};
     if (m.img) return `<img class="photo" src="${m.img}" alt="photo">` + (m.text ? `<div>${fmt(m.text)}</div>` : '');
-    if ((m.audio || m.localVoice) && m.dir==='in' && replyForAudio(m)) {
-      return `<button type="button" class="reply-play" data-reply-play="${esc(m.id)}" aria-pressed="false">${lang==='hi'?'▶ Jawab sunao':'▶ Play reply'}</button>
-        ${m.audio ? `<details class="reply-original"><summary>${lang==='hi'?'Asli audio':'Original audio'}</summary>
-        <audio controls preload="none" src="${esc(m.audio)}"></audio></details>` : ''}`;
-    }
-    if (m.audio) return `<audio controls preload="none" src="${esc(m.audio)}"></audio>`;
+    if (m.audio) return `<audio controls preload="none" data-note="${esc(m.id)}" src="${esc(m.audio)}"></audio>`;
+    if (m.localVoice) return `<button type="button" class="reply-play" data-reply-play="${esc(m.id)}" aria-pressed="false">${lang==='hi'?'▶ Sunao':'▶ Play reply'}</button>`;
     if (m.kind === 'passport' && d.passport) {
       const p = d.passport;
       const lines = p.checks.map(([label, ok], i) => `<li>${ok ? '✅' : '⏳'} ${esc(lang === 'hi' ? label : label==='Bina yojana ka faisla' ? 'No scheme selected' : CHECK_EN[i] || label)}</li>`).join('')
@@ -279,7 +275,7 @@
     }
     const turn = uid();
     replies.forEach((r, i) => {
-      const m = { dir: 'in', turn, readout:r.readout, readLang:r.readout_lang, kind: r.kind, text: r.text, buttons: r.buttons, data: r.data };
+      const m = { dir: 'in', turn, readRef:request?.msg_id, readout:r.readout, readLang:r.readout_lang, kind: r.kind, text: r.text, buttons: r.buttons, data: r.data };
       if (request?.kind === 'audio' && !r.data?.hindi_alternative && !request.retryId && ['voice_preview','voice_failed'].includes(r.kind)) {
         m.voiceSource=request.qid;
         m.retryProfile = request.profile === 'hindi' || (request.profile === 'auto' && lang==='hi') ? 'codemix' : 'hindi';
@@ -559,7 +555,7 @@
     for (const btn of log.querySelectorAll('[data-reply-play]')) {
       const playing = active && reading?.replyId === btn.dataset.replyPlay;
       btn.setAttribute('aria-pressed',String(playing));
-      btn.textContent = playing ? (lang==='hi'?'■ Roko':'■ Stop') : (lang==='hi'?'▶ Jawab sunao':'▶ Play reply');
+      btn.textContent = playing ? (lang==='hi'?'■ Roko':'■ Stop') : (lang==='hi'?'▶ Sunao':'▶ Play reply');
     }
     listenButton.setAttribute('aria-pressed',String(active));
     listenButton.querySelector('span').textContent = active ? (lang==='hi'?'Roko':'Stop') : ui('chips')[0];
@@ -569,27 +565,40 @@
     reading = null;
     clearTimeout(current?.timer);
     current?.detach?.();
+    current?.controller?.abort();
+    if (current?.objectUrl) URL.revokeObjectURL(current.objectUrl);
     if (current?.voice) window.speechSynthesis?.cancel();
-    if (current?.audio) { current.audio.pause(); current.audio.removeAttribute('src'); }
+    if (current?.audio) {
+      const a=current.audio;
+      a.onended=a.onerror=a.onplaying=a.onwaiting=a.onpause=null;
+      a.pause();
+      if (!a.isConnected) a.removeAttribute('src');
+    }
     log.querySelectorAll('audio').forEach(el => { if (!el.paused) el.pause(); });
     busySpeech(false);
   }
   busySpeech(false);
   log.addEventListener('play', e => {
     if (e.target.tagName !== 'AUDIO') return;
-    if (reading) {
-      const active = reading; reading = null;
-      clearTimeout(active.timer);
-      active.detach?.();
+    if (reading && reading.audio!==e.target) {
+      const active=reading; reading=null;
+      clearTimeout(active.timer); active.detach?.(); active.controller?.abort();
+      if (active.objectUrl) URL.revokeObjectURL(active.objectUrl);
       if (active.voice) window.speechSynthesis?.cancel();
-      active.audio?.pause(); busySpeech(false);
+      if (active.audio) {
+        const a=active.audio;
+        a.onended=a.onerror=a.onplaying=a.onwaiting=a.onpause=null;
+        a.pause();
+      }
+      busySpeech(false);
     }
     log.querySelectorAll('audio').forEach(el => { if (el !== e.target) el.pause(); });
   },true);
   window.addEventListener('pagehide',stopSpeech);
   // Some devices report an empty voice list until the first voiceschanged event.
   window.speechSynthesis?.getVoices?.();
-  function say(value, clip, locale=lang, englishFallback='', replyId=null) {
+  let speechCache=null;
+  function say(value, clip, locale=lang, englishFallback='', replyId=null, ref=null) {
     if (reading) { stopSpeech(); return; }
     stopSpeech();
     const clean = String(value || '').replace(/(?:Source:\s*)?https?:\/\/\S+/gi,'')
@@ -597,7 +606,53 @@
     if (!clean) { toast(lang==='hi'?'Abhi koi jawab nahi':'No reply yet'); return; }
     const state = reading = {replyId};
     busySpeech(true);
-    const fail = () => { if (reading===state) { stopSpeech(); toast(ui('noTts')); } };
+    const unavailable = () => {
+      if (reading!==state) return;
+      stopSpeech();
+      toast(lang==='hi'?'Audio nahi chala. Sunao dobara dabayein.':'Audio unavailable. Tap Read aloud to retry.');
+    };
+    // No arbitrary text is sent. Ask only for a previously returned reply in this session.
+    async function remotePart(part) {
+      if (reading!==state) return;
+      clearTimeout(state.timer);
+      try {
+        if (speechCache?.ref!==ref || speechCache.sid!==sid) speechCache={sid,ref,parts:[]};
+        const cache=speechCache;
+        if (!cache.parts[part]) {
+          state.controller=new AbortController();
+          state.timer=setTimeout(unavailable,55000);
+          const res=await fetch('/api/channel/readout',{method:'POST',signal:state.controller.signal,
+            headers:{'Content-Type':'application/json','X-Session-Id':sid},body:JSON.stringify({msg_id:ref,part})});
+          if (!res.ok || !res.headers.get('content-type')?.startsWith('audio/')) return unavailable();
+          const blob=await res.blob();
+          if (reading!==state) return;
+          cache.count=Number(res.headers.get('X-Speech-Parts'))||1;
+          cache.parts[part]=blob;
+        }
+        clearTimeout(state.timer);
+        const url=state.objectUrl=URL.createObjectURL(cache.parts[part]);
+        const a=state.audio=new Audio(url);
+        a.onplaying=()=>{ if (reading===state) clearTimeout(state.timer); else a.pause(); };
+        a.onerror=unavailable;
+        a.onended=()=>{
+          if (reading!==state || state.audio!==a) return;
+          URL.revokeObjectURL(url); state.objectUrl=null;
+          if (part+1<cache.count) remotePart(part+1); else stopSpeech();
+        };
+        state.timer=setTimeout(unavailable,15000);
+        await a.play();
+      } catch { unavailable(); }
+    }
+    const fail = () => {
+      if (reading!==state || state.remote) return;
+      if (!ref) return unavailable();
+      state.remote=true;
+      if (state.voice) {
+        state.voice.onstart=state.voice.onend=state.voice.onerror=null;
+        window.speechSynthesis?.cancel();
+      }
+      remotePart(0);
+    };
     const speakLocally = (wait=true) => {
       if (reading!==state) return;
       const synth = window.speechSynthesis;
@@ -614,6 +669,7 @@
         return;
       }
       const voicesAvailable=synth.getVoices();
+      if (ref && !englishFallback && !voicesAvailable.some(v=>v.lang?.toLowerCase().split(/[-_]/)[0]===locale)) return fail();
       const useEnglish = englishFallback && voicesAvailable.some(v=>/^en[-_]/i.test(v.lang))
         && !voicesAvailable.some(v=>/^hi(?:[-_]|$)/i.test(v.lang));
       if (useEnglish) {
@@ -641,29 +697,42 @@
           const voices = synth.getVoices().filter(v=>v.lang?.toLowerCase().split(/[-_]/)[0]===language);
           const preferred = voices.find(v=>v.lang.replace('_','-').toLowerCase()===u.lang.toLowerCase()) || voices[0];
           if (preferred) u.voice = preferred;
-          u.onend = next;
+          u.onend = () => { if (state.voice===u && !state.remote) next(); };
           u.onerror = fail;
-          state.timer = setTimeout(fail, 30000);
+          state.timer = setTimeout(fail, 4500);
+          u.onstart = () => {
+            if (reading!==state || state.voice!==u || state.remote) return;
+            clearTimeout(state.timer);
+            state.timer=setTimeout(fail,30000);
+          };
           if (synth.paused) synth.resume();
           synth.speak(u);
         } catch { fail(); }
       }
       next();
     };
+    if (ref && speechCache?.sid===sid && speechCache.ref===ref && speechCache.parts[0]) return fail();
     if (!clip) return speakLocally();
     try {
-      const player = state.audio = new Audio(clip);
+      const native=replyId && document.getElementById('m-'+replyId)?.querySelector('audio');
+      const player = state.audio = native || new Audio(clip);
+      if (native && native.ended) native.currentTime=0;
+      if (native) player.onpause=()=>{
+        if (reading===state && state.audio===player && !player.ended && player.paused && !player.error) stopSpeech();
+      };
       const fallback = () => {
         if (reading!==state || state.audio!==player) return;
-        clearTimeout(state.timer); state.audio=null; player.pause(); speakLocally();
+        clearTimeout(state.timer);
+        player.onplaying=player.onwaiting=player.onerror=player.onpause=player.onended=null;
+        state.audio=null; player.pause(); speakLocally();
       };
-      player.onplaying = () => { if (state.audio===player) clearTimeout(state.timer); else player.pause(); };
+      player.onplaying = () => { if (reading===state && state.audio===player) clearTimeout(state.timer); else player.pause(); };
       player.onwaiting = () => {
-        if (state.audio===player) { clearTimeout(state.timer); state.timer=setTimeout(fallback,4500); }
+        if (state.audio===player) { clearTimeout(state.timer); state.timer=setTimeout(fallback,16000); }
       };
       player.onended = () => { if (reading===state && state.audio===player) stopSpeech(); };
       player.onerror = fallback;
-      state.timer = setTimeout(fallback,4500);
+      state.timer = setTimeout(fallback,16000);
       player.play()?.catch(fallback);
     } catch { speakLocally(); }
   }
@@ -675,8 +744,8 @@
     if (!last) return toast(lang==='hi'?'Abhi koi jawab nahi':'No reply yet');
     const group = last.turn ? hist.filter(m=>m.turn===last.turn && m.dir==='in') : [last];
     const main = primaryReply(group) || last;
-    const clip = group.find(m=>m.kind==='audio' && m.audio)?.audio;
-    readReply(main,clip);
+    const note = group.find(m=>m.kind==='audio' && (m.audio || m.localVoice));
+    readReply(main,note?.audio,note?.id);
   }
 
   function primaryReply(group) {
@@ -700,10 +769,10 @@
     // Older chats saved only the Roman Hindi error, sometimes with a stale audio clip.
     if (main.kind==='voice_failed' && /^Awaaz sunai nahi di/i.test(main.text || '')) {
       return say('मुझे आपकी आवाज़ नहीं सुनाई दी। माइक के पास फिर से बोलिए, या संदेश लिखकर भेजिए।',
-        main.data?.voice_reason ? clip : null, 'hi', 'I could not hear you. Please speak closer to the microphone or type your message.',replyId);
+        main.data?.voice_reason ? clip : null, 'hi', 'I could not hear you. Please speak closer to the microphone or type your message.',replyId,main.readRef);
     }
     const message = main.readout || main.data?.heard || (lang==='hi' && main.data?.tts_hi) || main.text;
-    say(message,clip,main.readLang || lang,'',replyId);
+    say(message,clip,main.readLang || lang,'',replyId,main.readRef);
   }
 
   async function familyQR(button) {
@@ -757,7 +826,6 @@
       const main=note && replyForAudio(note);
       if (!main) return toast(lang==='hi'?'Asli audio chalaayein':'Use original audio');
       if (reading) stopSpeech();
-      // Use Sunao's browser speech path directly, even when a server clip exists.
       return readReply(main,null,id);
     }
     if (b.hasAttribute('data-family-qr')) { familyQR(b); return; }
@@ -816,7 +884,7 @@
     showTrace = !showTrace; localStorage.setItem(LS.trace, showTrace ? '1' : '0');
     toast(showTrace ? ui('traceOn') : ui('traceOff')); redraw();
   });
-  function newCase() { stopSpeech(); localStorage.removeItem('gs_story'); localStorage.removeItem('gs_seen_' + sid);
+  function newCase() { stopSpeech(); speechCache=null; localStorage.removeItem('gs_story'); localStorage.removeItem('gs_seen_' + sid);
     delete text.dataset.voiceDraft; text.value = ""; setAction();
     clearTimeout(retryTimer);retryTimer=null;retryMs=4000;
     window.dispatchEvent(new Event('gs-new-case')); sid = uid(); localStorage.setItem(LS.sid, sid); hist = []; queue = []; save(); redraw(); }

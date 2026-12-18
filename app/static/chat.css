@@ -46,7 +46,7 @@
 .meta{display:flex;justify-content:flex-end;gap:4px;font-size:11.5px;color:var(--wa-meta);margin-top:2px;white-space:nowrap}
 .tick.read{color:#53BDEB}
 .msg img.photo{max-width:230px;border-radius:7px;display:block}
-.msg audio{width:240px;height:38px}
+.msg audio{display:block;width:240px;max-width:100%;height:42px}
 .msg a{color:var(--wa-link);word-break:break-all}
 .btns{display:flex;flex-direction:column;margin:7px -9px -5px;border-top:1px solid var(--wa-line)}
 .btns button{background:none;border:0;border-bottom:1px solid var(--wa-line);color:var(--wa-link);font:600 15px/1.3 system-ui,sans-serif;padding:11px 8px;cursor:pointer;min-height:44px}
@@ -168,8 +168,6 @@ footer#composer{display:flex;align-items:flex-end;gap:6px;padding:6px 7px 9px}
 #chips.hidden,#chips[hidden]{display:none}
 .reply-play{display:block;width:100%;min-width:150px;min-height:42px;padding:7px 14px;border:1px solid #acd8ce;border-radius:22px;background:#e5f7f1;color:#075e54;font:600 14px system-ui;cursor:pointer}
 .reply-play[aria-pressed=true]{background:#075e54;color:white}
-.reply-original summary{padding:6px 4px 2px;font-size:13px;color:#48645d;cursor:pointer}
-.reply-original audio{max-width:100%}
 .msg:has(.scheme-list){width:96%;max-width:96%;padding:11px;box-sizing:border-box}
 .scheme-list{white-space:normal;overflow-wrap:anywhere;line-height:1.4;color:#1a3834;font-size:14px}
 .scheme-list strong{display:block;font-size:17px;font-weight:750;color:#064e45}

@@ -67,6 +67,7 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
             log.error("Invalid WhatsApp Graph version. WhatsApp disabled.")
     created_at = time.monotonic()
     mic_limit = RateLimiter(12)
+    readout_limit = RateLimiter(18)
     limiter = RateLimiter(s.RATE_LIMIT_PER_MIN)
     # Keep a separate, bounded allowance for short guided answers.
     guided = RateLimiter(min(24, max(1, s.RATE_LIMIT_PER_MIN)))
@@ -340,6 +341,40 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
             while len(answered) > 500:
                 answered.pop(next(iter(answered)))
         return resp
+
+    @app.post("/api/channel/readout")
+    async def readout(request: Request):
+        # Only replay the server's own answer for this case. Never accept speech text from the client.
+        sid = request.headers.get("X-Session-Id", "").strip()
+        body = await json_object(request)
+        mid, part = body.get("msg_id"), body.get("part", 0)
+        if not sid or len(sid) > 100 or not isinstance(mid, str) or not 0 < len(mid) <= 100 or type(part) is not int or part < 0:
+            raise HTTPException(400, "Invalid reply reference")
+        sender = scoped_sender(sid)
+        saved = answered.get(f"{sender}:{mid}")
+        if not saved or not saved.get("case_id"):
+            raise HTTPException(404, "Reply unavailable")
+        case = await asyncio.to_thread(repo.get_case_by_phone, svc.case_key("web", sender))
+        if not case or case.id != saved["case_id"] or not case.consent_at:
+            raise HTTPException(404, "Reply unavailable")
+        rows = saved["replies"]
+        if any(r["kind"] in {"voice_preview", "consent", "erased", "scan_review"} for r in rows):
+            raise HTTPException(404, "Use local speech for this message")
+        from app.voice.readout import speech_parts
+        parts = speech_parts(next((r["readout"] for r in rows if r.get("readout")), ""))
+        if part >= len(parts):
+            raise HTTPException(404, "Reply unavailable")
+        wait = readout_limit.retry_after(case.id)
+        if wait:
+            raise HTTPException(429, "Retry later", headers={"Retry-After": str(wait)})
+        try:
+            wav = await asyncio.to_thread(speak, parts[part], s)
+        except Exception:
+            wav = None
+        if not wav:
+            raise HTTPException(503, "Speech unavailable")
+        return Response(wav, media_type="audio/wav",
+                        headers={"Cache-Control": "private, no-store", "X-Speech-Parts": str(len(parts))})
 
     @app.get("/api/channel/poll")
     def poll(request: Request):
