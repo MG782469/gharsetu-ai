@@ -131,6 +131,7 @@
     busy = true; b.disabled = true;
     try {
       const r = await api(`/api/role/cases/${encodeURIComponent(cid)}/act`, { method: 'POST', json: { action } }, role);
+      if (role !== current) return;
       if (r.open) window.open(r.open, '_blank', 'noopener');
       if (r.short_url) {
         appendMsg(`<div class="qrcard"><div class="card-title">${icon('qr', 'i i-sm')} Signed Housing Readiness Passport</div>
@@ -140,7 +141,10 @@
       if (r.message) toast(r.message);
       if (!['passport', 'open_dashboard'].includes(action)) { setFamilyDot(true); markStory(action); }
     } catch (err) { toast(err.status === 403 ? 'This phone cannot do that.' : err.message); }
-    finally { busy = false; lastSig = ''; refresh(true); }
+    finally {
+      busy = false; b.disabled = false;
+      if (role === current && action !== 'passport') { lastSig = ''; refresh(true); }
+    }
   });
 
   /* mason: stage photo from camera / gallery, or one of the synthetic demo photos */

@@ -1,0 +1,565 @@
+{
+  "S-AP": {
+    "state": "AP",
+    "region": "Andhra Pradesh",
+    "hindi": "आंध्र प्रदेश",
+    "name": "NTR Rural Housing",
+    "kind": "legacy",
+    "fit": "Existing beneficiary with a pending payment",
+    "hi": "Pehle se chuni family ki kisht baaki hai",
+    "benefit": "Pending releases in 2025–26 budget, fresh intake unconfirmed",
+    "office": "District Housing Office",
+    "source": "https://apfinance.gov.in/...Bud%40et25-26/documents/Volume-VII-1.pdf#page=162",
+    "reviewed": "2026-12-19",
+    "hiBenefit": "2025–26 budget mein purana bhugtan. Naye aavedan ki pushti nahi"
+  },
+  "S-AR": {
+    "state": "AR",
+    "region": "Arunachal Pradesh",
+    "hindi": "अरुणाचल प्रदेश",
+    "name": "Apon Ghar",
+    "kind": "credit",
+    "fit": "Permanent state employee seeking a home loan",
+    "hi": "Rajya ke permanent employee ko home loan chahiye",
+    "benefit": "SBI home loan interest support",
+    "office": "SBI / employing department",
+    "source": "https://ahvdd.arunachal.gov.in/pdf/eBook/Government%20Scheme%20Handbook.pdf#page=130",
+    "reviewed": "2026-12-19",
+    "hiBenefit": "SBI home loan ke byaaj mein madad"
+  },
+  "S-AS": {
+    "state": "AS",
+    "region": "Assam",
+    "hindi": "असम",
+    "name": "Mukhya Mantri Awaas Yojana Gramin",
+    "kind": "rural",
+    "fit": "Rural household left out of PMAY-G",
+    "hi": "PMAY-G se chhoota gramin parivaar",
+    "benefit": "State rural housing support",
+    "office": "Panchayat / Rural Development",
+    "source": "https://parliamentaryaffairs.assam.gov.in/sites/default/files/public_utility/honble_governor_address_2024_english.pdf#page=16",
+    "reviewed": "2026-12-19",
+    "hiBenefit": "Rajya se gramin aawas sahayata"
+  },
+  "S-BR": {
+    "state": "BR",
+    "region": "Bihar",
+    "hindi": "बिहार",
+    "name": "Mukhyamantri Gramin Awas Sahayata",
+    "kind": "repair",
+    "fit": "SC/ST/EBC household with unfinished Indira Awas sanctioned before April 2010",
+    "hi": "April 2010 se pehle Indira Awas mila, ghar adhoora, SC/ST/EBC parivaar",
+    "benefit": "₹50,000 for completion",
+    "office": "Block Rural Development Office",
+    "source": "https://vidhansabha.bihar.gov.in/pdf/proceeding/18th%20Assembly/18th_1st/05.12.2025.pdf#page=39",
+    "reviewed": "2026-12-19",
+    "hiBenefit": "Adhoora ghar poora karne ke liye ₹50,000"
+  },
+  "S-CG": {
+    "state": "CG",
+    "region": "Chhattisgarh",
+    "hindi": "छत्तीसगढ़",
+    "name": "Gramin Awas Nyay Yojana",
+    "kind": "legacy",
+    "fit": "Rural housing enquiry about the 2023 state programme",
+    "hi": "2023 ki gramin awas yojana ki jaankari",
+    "benefit": "Historical launch only, check current replacement",
+    "office": "Panchayat / Block Office",
+    "source": "https://newsonair.gov.in/hi/%E0%A4%AA%E0%A5%8D%E0%A4%B0%E0%A4%A6%E0%A5%87%E0%A4%B6-%E0%A4%AE%E0%A5%87%E0%A4%82-%E0%A4%9B%E0%A4%A4%E0%A5%8D%E0%A4%A4%E0%A5%80%E0%A4%B8%E0%A4%97%E0%A4%A2%E0%A4%BC-%E0%A4%97/",
+    "reviewed": "2026-12-19",
+    "hiBenefit": "Purani ghoshna. Maujooda vikalp jaanchein"
+  },
+  "S-GA": {
+    "state": "GA",
+    "region": "Goa",
+    "hindi": "गोवा",
+    "name": "Rajiv Awaas Yojana",
+    "kind": "general",
+    "fit": "Resident needing construction or repair assistance",
+    "hi": "Ghar banana ya marammat karna hai",
+    "benefit": "Construction or repairs, confirm current rates",
+    "office": "Directorate of Panchayats",
+    "source": "https://www.dpse.goa.gov.in/Explanatory-Memorandum-2024-25.pdf#page=159",
+    "reviewed": "2026-12-19",
+    "hiBenefit": "Nirmaan ya marammat, dar dobara jaanchein"
+  },
+  "S-GJ": {
+    "state": "GJ",
+    "region": "Gujarat",
+    "hindi": "गुजरात",
+    "name": "Dr Ambedkar Avas BCK-51",
+    "kind": "urban",
+    "fit": "Urban applicant under Scheduled Caste Welfare, income limit ₹6 lakh",
+    "hi": "Shehri SC welfare applicant, aay seema ₹6 lakh",
+    "benefit": "Published subsidy ₹45,000, verify revision",
+    "office": "Scheduled Caste Welfare Office",
+    "source": "https://sje.gujarat.gov.in/DSCW/schemes/1596?lang=English",
+    "reviewed": "2026-12-19",
+    "hiBenefit": "Prakashit madad ₹45,000, nayi dar jaanchein"
+  },
+  "S-HR": {
+    "state": "HR",
+    "region": "Haryana",
+    "hindi": "हरियाणा",
+    "name": "MMGAY 2.0",
+    "kind": "plot",
+    "fit": "Rural household seeking a residential plot",
+    "hi": "Gaon mein rehne ke liye plot chahiye",
+    "benefit": "Residential plot, not a building grant",
+    "office": "Housing for All / Panchayat",
+    "source": "https://haryanaassembly.gov.in/hrauploads/committee-reports-doc/THE%20WELFARE%20OF%20SCHEDULED%20CASTES%2C%20SCHEDULED%20TRIBES%20AND%20BACKWARD%20CLASSES/1775033751-5_2.pdf#page=84",
+    "reviewed": "2026-12-19",
+    "hiBenefit": "Rehne ka plot, ghar banane ka paisa nahi"
+  },
+  "S-HP": {
+    "state": "HP",
+    "region": "Himachal Pradesh",
+    "hindi": "हिमाचल प्रदेश",
+    "name": "Mukhya Mantri Awas Yojana",
+    "kind": "legacy",
+    "fit": "Rural poor family needing housing",
+    "hi": "Gramin gareeb parivaar ko ghar chahiye",
+    "benefit": "Earlier evaluation, confirm successor and intake",
+    "office": "Block Development Office",
+    "source": "https://planning.hp.gov.in/plg_evaluation/MMAY.pdf#page=76",
+    "reviewed": "2026-12-19",
+    "hiBenefit": "Purana mulyankan. Nayi yojana aur aavedan jaanchein"
+  },
+  "AAY": {
+    "state": "JH",
+    "region": "Jharkhand",
+    "hindi": "झारखंड",
+    "name": "Abua Awas Yojana",
+    "kind": "rural",
+    "fit": "Kutcha or no house, check prior housing benefits",
+    "hi": "Kachcha ghar ya beghar, pehle mile laabh ki jaanch",
+    "benefit": "₹2,00,000 for eligible households, three rooms and kitchen",
+    "office": "Block / District Office",
+    "source": "https://cm.jharkhand.gov.in/sites/default/files/press-release/2024-11/Press_Release_3-18-10-2023%2528English%2529.pdf#page=2",
+    "evidence": {
+      "apply": {
+        "en": "Check your Gram Sabha waiting-list entry and ask the block or district office about the current application window.",
+        "hi": "Gram Sabha ki pratiksha suchi dekhein. Block ya zila daftar se aavedan ki tareekh poochhein.",
+        "source": "https://www.myscheme.gov.in/schemes/aay"
+      },
+      "payment": {
+        "en": "Jharkhand state assistance. Confirm the current instalment order and bank transfer details at the block office.",
+        "hi": "Jharkhand sarkar madad deti hai. Kisht aur khate ka niyam block se confirm karein.",
+        "source": "https://cm.jharkhand.gov.in/sites/default/files/press-release/2024-11/Press_Release_3-18-10-2023%2528English%2529.pdf#page=2"
+      },
+      "documents": {
+        "en": "Check Aadhaar, bank passbook, job card, address proof and applicable caste certificate with the block office.",
+        "hi": "Aadhaar, passbook, job card, pata aur laagu jaati praman patra ki list block mein jaanchein.",
+        "source": "https://www.myscheme.gov.in/schemes/aay"
+      },
+      "eligibility": {
+        "en": "Check kutcha or houseless status. Prior PMAY-R, IAY or Birsa Awas assistance excludes a repeat benefit.",
+        "hi": "Kachcha ghar ya beghar sthiti jaanchein. PMAY-R, IAY ya Birsa Awas ka pehle laabh mil chuka hai toh dobara nahi.",
+        "source": "https://www.myscheme.gov.in/schemes/aay"
+      },
+      "size": {
+        "en": "Three rooms and a kitchen, about 31 square metres.",
+        "hi": "Teen kamre aur rasoi, kareeb 31 varg metre.",
+        "source": "https://www.myscheme.gov.in/schemes/aay"
+      }
+    },
+    "reviewed": "2026-12-19",
+    "hiBenefit": "₹2,00,000 tak, teen kamre aur rasoi"
+  },
+  "S-KA": {
+    "state": "KA",
+    "region": "Karnataka",
+    "hindi": "कर्नाटक",
+    "name": "Basava Vasathi Yojane",
+    "kind": "rural",
+    "fit": "Rural poor family needing a house",
+    "hi": "Gramin gareeb parivaar ko ghar chahiye",
+    "benefit": "Rural housing construction",
+    "office": "Gram Panchayat / RGHCL",
+    "source": "https://cdn.s3waas.gov.in/s386b122d4358357d834a87ce618a55de0/uploads/2026/06/17823856169513.pdf#page=1",
+    "reviewed": "2026-12-19",
+    "hiBenefit": "Gaon mein ghar ka nirmaan"
+  },
+  "S-KL": {
+    "state": "KL",
+    "region": "Kerala",
+    "hindi": "केरल",
+    "name": "LIFE Mission",
+    "kind": "general",
+    "fit": "Homeless household with or without land",
+    "hi": "Beghar parivaar, zameen ho ya na ho",
+    "benefit": "Housing or rehabilitation by category",
+    "office": "Local self-government office",
+    "source": "https://lsgd.kerala.gov.in/en/priority-projects-initiatives/life/",
+    "reviewed": "2026-12-19",
+    "hiBenefit": "Shreni ke hisaab se ghar ya punarvaas"
+  },
+  "S-MP": {
+    "state": "MP",
+    "region": "Madhya Pradesh",
+    "hindi": "मध्य प्रदेश",
+    "name": "Mukhyamantri Awasiya Bhu Adhikar",
+    "kind": "plot",
+    "fit": "Eligible family seeking land in a village habitation area",
+    "hi": "Gaon ke abadi kshetra mein rehne ka plot chahiye",
+    "benefit": "Residential plot rights",
+    "office": "Revenue Office / Panchayat",
+    "source": "https://cmhelpline.mp.gov.in/KnowYourEntitleDetail.aspx?Schemeid=973&pointvalue=2&status=ByVibhag",
+    "reviewed": "2026-12-19",
+    "hiBenefit": "Rehne ke plot ka adhikar"
+  },
+  "S-MH": {
+    "state": "MH",
+    "region": "Maharashtra",
+    "hindi": "महाराष्ट्र",
+    "name": "Ramai Awas Yojana",
+    "kind": "general",
+    "fit": "SC or Neo-Buddhist, 15 years residence, plot or temporary house, no previous housing benefit",
+    "hi": "SC ya Neo-Buddhist, 15 saal niwas, plot ya asthayi ghar, pehle laabh nahi",
+    "benefit": "Check annual family limits ₹1.20 lakh rural / ₹3 lakh urban and SECC priority exclusions",
+    "office": "Social Justice Department",
+    "source": "https://sjsa.maharashtra.gov.in/en/scheme/ramai-awas-yojana-rural-urban/",
+    "reviewed": "2026-12-19",
+    "hiBenefit": "Saalana seema gaon mein ₹1.20 lakh, shehar mein ₹3 lakh. SECC ki shartein jaanchein"
+  },
+  "S-MN": {
+    "state": "MN",
+    "region": "Manipur",
+    "hindi": "मणिपुर",
+    "name": "Permanent housing for displaced families",
+    "kind": "disaster",
+    "fit": "Displaced household whose house burnt down",
+    "hi": "Ghar jalne se visthapit parivaar",
+    "benefit": "Reconstruction for identified displaced families",
+    "office": "District relief administration",
+    "source": "https://manipur.gov.in/wp-content/uploads/2024/07/Budget-Speech-July-2024_english.pdf#page=4",
+    "reviewed": "2026-12-19",
+    "hiBenefit": "Chune hue visthapit parivaaron ke ghar ka punarnirman"
+  },
+  "S-ML": {
+    "state": "ML",
+    "region": "Meghalaya",
+    "hindi": "मेघालय",
+    "name": "Chief Minister Housing Assistance Programme",
+    "kind": "general",
+    "fit": "Weaker section needing roofing or low income family needing housing",
+    "hi": "EWS ko chhat ya kam aay wale parivaar ko ghar chahiye",
+    "benefit": "Roofing materials or dwelling, category specific",
+    "office": "Housing Department",
+    "source": "https://meghalaya.gov.in/schemes/content/37229",
+    "reviewed": "2026-12-19",
+    "hiBenefit": "Shreni ke hisaab se chhat ka samaan ya ghar"
+  },
+  "S-MZ": {
+    "state": "MZ",
+    "region": "Mizoram",
+    "hindi": "मिजोरम",
+    "name": "Rural Housing Scheme",
+    "kind": "repair",
+    "fit": "Rural family needing a better roof",
+    "hi": "Gaon mein chhat sudharni hai",
+    "benefit": "Roof sheets for rural households",
+    "office": "Rural Development Office",
+    "source": "https://rd.mizoram.gov.in/page/rural-housing-scheme",
+    "reviewed": "2026-12-19",
+    "hiBenefit": "Gaon mein chhat ki chaadarein"
+  },
+  "S-NL": {
+    "state": "NL",
+    "region": "Nagaland",
+    "hindi": "नागालैंड",
+    "name": "SDRF house damage relief",
+    "kind": "disaster",
+    "fit": "Authorised home damaged in a qualifying disaster",
+    "hi": "Aapda se manyata prapt ghar ko nuksan",
+    "benefit": "Disaster relief subject to damage assessment",
+    "office": "District disaster authority",
+    "source": "https://www.nsdma.nagaland.gov.in/storage/pages/content/drupal-final-irs-nsdma-2023.pdf#page=94",
+    "reviewed": "2026-12-19",
+    "hiBenefit": "Nuksaan ki jaanch ke baad aapda sahayata"
+  },
+  "S-OD": {
+    "state": "OD",
+    "region": "Odisha",
+    "hindi": "ओडिशा",
+    "name": "Antyodaya Gruha Jojana",
+    "kind": "rural",
+    "fit": "Eligible kutcha or houseless family in a listed group, or special disaster or relocation case",
+    "hi": "Suchi mein shaamil beghar ya kachche ghar ka parivaar, aapda ya punarvas ka khaas case",
+    "benefit": "New dwelling subject to guideline sections 4.1 and 4.2",
+    "office": "Block Rural Housing Office",
+    "source": "https://rh.odisha.gov.in/guidelines/Antyodaya_Gruha_Jojana_Guideline.pdf#page=3",
+    "reviewed": "2026-12-19",
+    "hiBenefit": "Niyam 4.1 aur 4.2 ke mutabik naya ghar"
+  },
+  "S-PB": {
+    "state": "PB",
+    "region": "Punjab",
+    "hindi": "पंजाब",
+    "name": "Mera Ghar Mere Naam",
+    "kind": "title",
+    "fit": "Existing home inside a Lal Dora area",
+    "hi": "Lal Dora mein maujood ghar",
+    "benefit": "Property rights, no construction grant",
+    "office": "Revenue Office",
+    "source": "https://www.india.gov.in/category/governance-planning/subcategory/governance/details/website-of-mera-ghar-mere-naam-punjab",
+    "reviewed": "2026-12-19",
+    "hiBenefit": "Sampatti ka adhikar, nirmaan ke paise nahi"
+  },
+  "S-RJ": {
+    "state": "RJ",
+    "region": "Rajasthan",
+    "hindi": "राजस्थान",
+    "name": "Mukhyamantri Jan Awas Yojana",
+    "kind": "urban",
+    "fit": "Urban EWS or low income applicant seeking a project unit",
+    "hi": "Shehar mein EWS ya kam aay par project mein ghar chahiye",
+    "benefit": "Affordable project housing, confirm open projects",
+    "office": "Urban Local Body",
+    "source": "https://www.lsg.urban.rajasthan.gov.in/content/dam/raj/udh/udh%20department/pdf/Rajnivesh/chief-minister-Jan-awas-yojana-2015_Rajasthan.pdf#page=55",
+    "reviewed": "2026-12-19",
+    "hiBenefit": "Saste aawas ki khuli pariyojana jaanchein"
+  },
+  "S-SK": {
+    "state": "SK",
+    "region": "Sikkim",
+    "hindi": "सिक्किम",
+    "name": "Sikkim Garib Awaas Yojana",
+    "kind": "rural",
+    "fit": "Rural poor family needing a permanent dwelling",
+    "hi": "Gaon mein gareeb parivaar ko pakka ghar chahiye",
+    "benefit": "House allotment, confirm current selection",
+    "office": "Rural Development Office",
+    "source": "https://www.sikkim.gov.in/scheme/schemecontent?schemeid=30103",
+    "reviewed": "2026-12-19",
+    "hiBenefit": "Ghar ka aavantan, abhi ki suchi jaanchein"
+  },
+  "S-TN": {
+    "state": "TN",
+    "region": "Tamil Nadu",
+    "hindi": "तमिलनाडु",
+    "name": "Kalaignarin Kanavu Illam",
+    "kind": "rural",
+    "fit": "Rural hut household on the survey list",
+    "hi": "Survey suchi mein gramin jhopdi wala parivaar",
+    "benefit": "Phase one unit cost ₹3.50 lakh, not a promised payout. DBT",
+    "office": "Rural Development / Panchayat",
+    "source": "https://tnrd.tn.gov.in/rdweb_newsite/project/reports/Public/public_page_table_content_details_view.php?page_id=Ng%3D%3D&tabular_content_id=MjY5",
+    "reviewed": "2026-12-19",
+    "hiBenefit": "Pehle charan ki unit lagat ₹3.50 lakh. Yeh pakka bhugtan nahi hai",
+    "evidence": {
+      "payment": {
+        "en": "Direct transfer. Confirm the approved component and timing locally.",
+        "hi": "Seedha khate mein. Manzoor rakam aur samay daftar se jaanchein.",
+        "source": "https://tnrd.tn.gov.in/rdweb_newsite/project/reports/Public/public_page_table_content_details_view.php?page_id=Ng%3D%3D&tabular_content_id=MjY5"
+      }
+    }
+  },
+  "S-TS": {
+    "state": "TS",
+    "region": "Telangana",
+    "hindi": "तेलंगाना",
+    "name": "Indiramma Indlu",
+    "kind": "general",
+    "fit": "Economically weaker household without permanent housing, check plot category",
+    "hi": "Kam aay, pakka ghar nahi, plot ki shreni dekhein",
+    "benefit": "Published ₹5 lakh construction support for eligible families",
+    "office": "Indiramma Indlu / District Housing Office",
+    "source": "https://mulugu.telangana.gov.in/scheme/indiramma-indlu/",
+    "evidence": {
+      "apply": {
+        "en": "Check your plot category with the district office or visit https://indirammaindlu.telangana.gov.in/",
+        "hi": "Plot ki shreni zila daftar ya https://indirammaindlu.telangana.gov.in/ par dekhein.",
+        "source": "https://mulugu.telangana.gov.in/scheme/indiramma-indlu/"
+      }
+    },
+    "reviewed": "2026-12-19",
+    "hiBenefit": "Paatra parivaaron ke liye prakashit madad ₹5 lakh"
+  },
+  "S-TR": {
+    "state": "TR",
+    "region": "Tripura",
+    "hindi": "त्रिपुरा",
+    "name": "State disaster house damage relief",
+    "kind": "disaster",
+    "fit": "Home damaged in a notified natural disaster",
+    "hi": "Suchit prakritik aapda mein ghar ko nuksan",
+    "benefit": "Interim relief pending damage assessment",
+    "office": "Revenue / District disaster authority",
+    "source": "https://tdma.tripura.gov.in/sites/default/files/2025-08/Extending%20interim%20relief%20pending%20final%20assessment%20and%20assistance%20as%20per%20SDRF%20%281%29.pdf#page=1",
+    "reviewed": "2026-12-19",
+    "hiBenefit": "Nuksaan ki jaanch tak antarim madad"
+  },
+  "S-UP": {
+    "state": "UP",
+    "region": "Uttar Pradesh",
+    "hindi": "उत्तर प्रदेश",
+    "name": "Mukhyamantri Awas Yojana Gramin",
+    "kind": "rural",
+    "fit": "Rural poor household affected by disaster or special hardship",
+    "hi": "Aapda ya khaas dikkat se prabhavit gramin gareeb parivaar",
+    "benefit": "Housing support, check updated selection list",
+    "office": "Block Office",
+    "source": "https://cdn.s3waas.gov.in/s392c8c96e4c37100777c7190b76d28233/uploads/2019/08/2019080936.pdf#page=1",
+    "reviewed": "2026-12-19",
+    "hiBenefit": "Aawas sahayata, nayi suchi jaanchein"
+  },
+  "S-UK": {
+    "state": "UK",
+    "region": "Uttarakhand",
+    "hindi": "उत्तराखंड",
+    "name": "Atal Awas Yojana",
+    "kind": "rural",
+    "fit": "Homeless rural SC/ST family with land, annual income up to ₹48,000 and no earlier housing benefit",
+    "hi": "Gramin SC/ST beghar parivaar, zameen hai, saalana aay ₹48,000 tak, pehle laabh nahi",
+    "benefit": "₹1.20 lakh plains or ₹1.30 lakh hills in three bank instalments",
+    "office": "Village Development Officer",
+    "source": "https://tribalwelfare.uk.gov.in/page/atal-awas-yojana",
+    "evidence": {
+      "documents": {
+        "en": "Form, caste and income certificates, photograph, Aadhaar, linked bank details and land proof.",
+        "hi": "Form, jaati aur aay praman, photo, Aadhaar, linked khata aur zameen ka saboot.",
+        "source": "https://tribalwelfare.uk.gov.in/page/atal-awas-yojana"
+      },
+      "apply": {
+        "en": "Submit to the village development officer. The block forwards verified files to district social welfare.",
+        "hi": "Gram vikas adhikari ko form dein. Block se file zila samaj kalyan daftar jaati hai.",
+        "source": "https://tribalwelfare.uk.gov.in/page/atal-awas-yojana"
+      },
+      "payment": {
+        "en": "Three bank instalments. Confirm timing with the local office.",
+        "hi": "Bank mein teen kisht. Samay daftar se jaanchein.",
+        "source": "https://tribalwelfare.uk.gov.in/page/atal-awas-yojana"
+      }
+    },
+    "reviewed": "2026-12-19",
+    "hiBenefit": "Maidan mein ₹1.20 lakh ya pahaad mein ₹1.30 lakh, bank mein teen kisht"
+  },
+  "S-WB": {
+    "state": "WB",
+    "region": "West Bengal",
+    "hindi": "पश्चिम बंगाल",
+    "name": "Banglar Bari Gramin",
+    "kind": "rural",
+    "fit": "Rural household needing housing, confirm survey inclusion",
+    "hi": "Gaon mein ghar chahiye, survey list jaanchein",
+    "benefit": "State-funded rural housing",
+    "office": "Panchayat / Block Office",
+    "source": "https://wb.gov.in/pdf/report_card/WBGovRC_English.pdf#page=8",
+    "reviewed": "2026-12-19",
+    "hiBenefit": "Rajya ki gramin aawas madad"
+  },
+  "JANMAN": {
+    "state": "IN",
+    "region": "India",
+    "hindi": "भारत",
+    "name": "PM-JANMAN housing",
+    "kind": "targeted",
+    "fit": "Listed PVTG household without a pucca home",
+    "hi": "Suchi mein PVTG parivaar, pakka ghar nahi",
+    "benefit": "₹2 lakh unit assistance via the rural housing programme",
+    "office": "Gram Panchayat / Block Office",
+    "source": "https://www.rhodisha.gov.in/guidelines/PM_JANMAN_Guidelines.pdf#page=2",
+    "evidence": {
+      "apply": {
+        "en": "Ask the Panchayat to check the listed PVTG household survey. Confirm the current intake with the block.",
+        "hi": "Panchayat mein PVTG list jaanchein aur block se aavedan khula hai ya nahi poochhein.",
+        "source": "https://adivaani.tribal.gov.in/access/housing/pmjanman"
+      },
+      "documents": {
+        "en": "Indicative only. Check Aadhaar, community listing, passbook and housing certificate with the Panchayat.",
+        "hi": "Panchayat se Aadhaar, PVTG list, passbook aur ghar ke praman ki pushti karein.",
+        "source": "https://adivaani.tribal.gov.in/access/housing/pmjanman"
+      },
+      "payment": {
+        "en": "PM-JANMAN housing uses the rural housing route. Confirm site checks and staged bank payments with the block. Do not add a second PMAY-G benefit.",
+        "hi": "Gramin awas ke zariye madad hai. Plot jaanch aur bank kisht block se confirm karein. PMAY-G ki rakam dobara na jodein.",
+        "source": "https://adivaani.tribal.gov.in/access/housing/pmjanman"
+      }
+    },
+    "reviewed": "2026-12-19",
+    "hiBenefit": "₹2 lakh ki awas madad"
+  },
+  "BLC": {
+    "state": "IN",
+    "region": "India",
+    "hindi": "भारत",
+    "name": "PMAY-U 2.0 BLC",
+    "kind": "urban",
+    "fit": "Urban EWS family with land, annual income up to ₹3 lakh, new construction only",
+    "hi": "Shehri EWS parivaar, apna plot, saalana aay ₹3 lakh tak, sirf naya ghar",
+    "benefit": "Up to ₹2.5 lakh, verify state share",
+    "office": "Municipality / PMAY-U portal",
+    "source": "https://pmaymis.gov.in/pmaymis2_2024/EligiblityCheck.aspx",
+    "evidence": {
+      "payment": {
+        "en": "Central support is released by DBT in 40%, 40%, 20% stages after progress checks. Confirm the state contribution locally.",
+        "hi": "Kendra ka hissa progress ki jaanch par 40%, 40%, 20% mein DBT se khate mein aata hai. Rajya ka hissa alag se jaanchein.",
+        "source": "https://pmaymis.gov.in/PMAYMIS2_2024/PmayBLC.aspx"
+      },
+      "apply": {
+        "en": "Apply through your municipality, CSC or unified PMAY-U portal. BLC covers a new 30–45 m² carpet-area home, not renovation.",
+        "hi": "Municipality, CSC ya PMAY-U portal se aavedan karein. BLC 30–45 m² carpet area ke naye ghar ke liye hai.",
+        "source": "https://pmaymis.gov.in/PMAYMIS2_2024/PmayBLC.aspx"
+      },
+      "documents": {
+        "en": "Check Aadhaar, bank details, eligibility undertaking and ownership proof with the municipality.",
+        "hi": "Aadhaar, khata, eligibility declaration aur zameen ke kagaz municipality mein jaanchein.",
+        "source": "https://www.pmaymis.gov.in/PMAYMIS2_2024/faq.html"
+      }
+    },
+    "reviewed": "2026-12-19",
+    "hiBenefit": "₹2.5 lakh tak, rajya ka hissa jaanchein"
+  },
+  "PMAY-G": {
+    "state": "IN",
+    "region": "India",
+    "hindi": "भारत",
+    "name": "PMAY-G",
+    "kind": "rural",
+    "fit": "Rural household without adequate permanent housing",
+    "hi": "Gaon mein pakka ghar nahi",
+    "benefit": "₹1,20,000 in plains, ₹1,30,000 in eligible hill and North Eastern regions",
+    "office": "Gram Panchayat / Block Office",
+    "source": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2288998&lang=1&reg=48",
+    "evidence": {
+      "payment": {
+        "en": "Centre and state funding goes to the verified beneficiary account by direct transfer in stages. Ask the block office for your sanctioned schedule.",
+        "hi": "Kendra aur rajya ki madad verified bank khate mein kishton mein aati hai. Apni kisht ka schedule block office se poochhein.",
+        "source": "https://www.dord.gov.in/static/uploads/2024/02/PMAYG_Guidelines_English.pdf"
+      },
+      "list": {
+        "en": "Ask the Gram Panchayat to check your survey entry, Gram Sabha decision and waiting list. If omitted, request the reason and file a written objection with the designated grievance officer. Keep the receipt and escalate to block or district if unresolved.",
+        "hi": "Gram Panchayat se survey entry, Gram Sabha ka faisla aur suchi jaanchein. Naam chhoot gaya toh wajah poochhein, shikayat adhikari ko likhit aapatti dein aur receipt rakhein. Hal na ho toh block ya zila daftar jaayein.",
+        "source": "https://www.dord.gov.in/static/uploads/2024/02/PMAYG_Guidelines_English.pdf#page=107"
+      },
+      "apply": {
+        "en": "Check the survey and selection list at the Gram Panchayat. Gram Sabha verifies the list. The block handles registration and sanctions for selected households.",
+        "hi": "Gram Panchayat mein survey aur list dekhein. Gram Sabha jaanch karti hai. Chune parivaar ka registration aur manzoori block se hoti hai.",
+        "source": "https://www.dord.gov.in/static/uploads/2024/02/PMAYG_Guidelines_English.pdf"
+      },
+      "documents": {
+        "en": "Prepare Aadhaar, bank passbook and job card. Ask the Panchayat for the local checklist.",
+        "hi": "Aadhaar, bank passbook aur job card taiyaar rakhein. Sthaniya list Panchayat se lein.",
+        "source": "https://www.myscheme.gov.in/schemes/pmay-g"
+      },
+      "delay": {
+        "en": "Take your registration reference and bank entry to the block office. Ask which stage, account check or payment is pending. If unresolved, ask for the designated district grievance officer.",
+        "hi": "Registration number aur passbook block office le jaayein. Stage, khata aur kisht ki jaanch karayein. Hal na ho toh zila shikayat adhikari se milein.",
+        "source": "https://www.dord.gov.in/static/uploads/2024/02/PMAYG_Guidelines_English.pdf#page=107"
+      },
+      "eligibility": {
+        "en": "House condition, rooms, land, assets, taxes and individual earnings affect screening. Survey verification is required.",
+        "hi": "Ghar, kamre, zameen, sampatti, tax aur sadasya ki aay ki jaanch hoti hai. Survey zaroori hai.",
+        "source": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2080091"
+      },
+      "income": {
+        "en": "The income exclusion applies if any member earns more than ₹15,000 a month. Total family income alone cannot establish this.",
+        "hi": "Kisi ek sadasya ki mahine ki kamai ₹15,000 se zyada ho toh exclusion hai. Sirf kul aay se yeh tay nahi hota.",
+        "source": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2080091"
+      }
+    },
+    "reviewed": "2026-12-19",
+    "hiBenefit": "Maidani ilaake mein ₹1,20,000, laagu pahaadi aur North East ilaakon mein ₹1,30,000"
+  }
+}

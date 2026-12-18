@@ -36,7 +36,7 @@ EVENT_AGENT: dict[str, str] = {
     "COST_PLANNED": "cost", "FUNDING_PLANNED": "finance", "FUNDING_CHOSEN": "finance",
     "INSTALMENT_REPORTED": "finance", "BLOCKER_RAISED": "recovery", "REPLANNED": "recovery",
     "FOLLOWUP_SENT": "recovery", "PHOTO_FLAGGED": "document", "PHOTO_ACCEPTED": "document",
-    "PASSPORT_SIGNED": "supervisor", "LOAN_SANCTIONED": "finance",
+    "PRIVATE_BUILD_STARTED": "supervisor", "PASSPORT_SIGNED": "supervisor", "LOAN_SANCTIONED": "finance",
 }
 
 

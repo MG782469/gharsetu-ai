@@ -77,7 +77,7 @@
     if (m.audio) return `<audio controls preload="none" src="${esc(m.audio)}"></audio>`;
     if (m.kind === 'passport' && d.passport) {
       const p = d.passport;
-      const lines = p.checks.map(([label, ok], i) => `<li>${ok ? '✅' : '⏳'} ${esc(lang === 'hi' ? label : CHECK_EN[i] || label)}</li>`).join('')
+      const lines = p.checks.map(([label, ok], i) => `<li>${ok ? '✅' : '⏳'} ${esc(lang === 'hi' ? label : label==='Bina yojana ka faisla' ? 'No scheme selected' : CHECK_EN[i] || label)}</li>`).join('')
         + p.open_blockers.map((b) => `<li>⚠️ ${esc(b.reason_hi)}</li>`).join('')
         + p.scheme_status.map((s) => `<li>📋 ${esc(s.scheme)}: ${esc(lang === 'hi' ? s.status_hi : ({POTENTIAL_MATCH:'Possible match',UNVERIFIED:'Checks pending',LIKELY_EXCLUDED:'Likely excluded'})[s.status] || s.status)}</li>`).join('');
       return `<div class="card-title">🏠 Housing Readiness Passport</div>
@@ -86,6 +86,8 @@
         ${p.max_gap_inr ? `<div>💰 ${ui('gap')}: <b>${inr(p.max_gap_inr)}</b> (assumption)</div>` : ''}
         ${lang === 'hi' ? `<div>👉 <b>${ui('nextStep')}:</b> ${esc(p.next_step_hi)}</div>` : ''}
         <div class="foot">${esc(p.footnote)}</div>
+        <button class="speak" data-family-qr>${lang==='hi'?'Naya passport QR':'Get latest passport QR'}</button>
+        <div aria-live="polite"></div>
         <button class="speak" data-say="${esc(lang === 'hi' ? d.tts_hi || m.text : m.text)}">${ui('readAloud')}</button>`;
     }
     if (m.kind === 'funding' && d.rows) {
@@ -174,6 +176,11 @@
     }
   }
   function showReplies(replies, trace, request) {
+    if (replies.some(r => ['choose_scheme','scheme_chosen'].includes(r.kind))) {
+      for (const m of hist) if (!m.expired && m.buttons?.some(b => b.id.startsWith('scheme:'))) {
+        m.expired = true; render(m);
+      }
+    }
     if (replies.some(r => ['scan_review','document','retake','doc_busy'].includes(r.kind))) {
       for (const old of hist) if (old.kind === 'scan_review' && !old.chosen && !old.expired) {
         old.expired = true; render(old);
@@ -441,10 +448,50 @@
     speechSynthesis.speak(u);
   }
 
+  async function familyQR(button) {
+    const session = sid, box = button.nextElementSibling, hi = lang === 'hi';
+    button.disabled = true;
+    box.textContent = hi ? 'QR ban raha hai…' : 'Preparing QR…';
+    try {
+      const response = await fetch('/api/channel/passport', {
+        method:'POST', headers:{'X-Session-Id':session}, cache:'no-store'
+      });
+      if (!response.ok) throw Error();
+      const r = await response.json();
+      if (session !== sid || !box.isConnected) return;
+      const url = new URL(r.short_url);
+      if (!['http:', 'https:'].includes(url.protocol)) throw Error();
+      const img = new Image();
+      img.alt = 'Housing Readiness Passport QR';
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(r.qr_svg.replace(/^<svg(?![^>]*xmlns=)/,'<svg xmlns="http://www.w3.org/2000/svg"'));
+      img.style = 'width:210px;max-width:100%;display:block;background:white';
+      const open = document.createElement('a'), download = document.createElement('a');
+      open.href = url.href; open.target = '_blank'; open.rel = 'noopener noreferrer';
+      open.textContent = hi ? 'Jaanchein' : 'Verify';
+      download.href = img.src; download.download = 'GharSetu-v'+r.case_version+'.svg';
+      download.textContent = hi ? 'QR save karein' : 'Save QR';
+      const share = document.createElement('button');
+      share.className = 'speak'; share.textContent = hi ? 'Share karein' : 'Share link';
+      share.onclick = async () => {
+        try {
+          if (navigator.share) return await navigator.share({url:url.href});
+          await navigator.clipboard.writeText(url.href);
+          toast(hi ? 'Link copy hua' : 'Link copied');
+        } catch (err) { if (err.name !== 'AbortError') window.prompt('Copy link', url.href); }
+      };
+      box.replaceChildren('v'+r.case_version+' · '+(hi ? 'Link wala koi bhi passport dekh sakta hai. Sirf bharosemand logon ko dein.' :
+        'Anyone with this link can view the signed snapshot. Share only with trusted people.'),img,open,' · ',download,' ',share);
+      box.scrollIntoView({block:'nearest'});
+    } catch {
+      box.textContent = hi ? 'Case aur sahmati jaanch kar phir koshish karein.' : 'Check your case and consent, then retry.';
+    } finally { button.disabled = false; }
+  }
+
   /* ---------- clicks ---------- */
   log.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
+    if (b.hasAttribute('data-family-qr')) { familyQR(b); return; }
     if (b.dataset.say !== undefined) { say(b.dataset.say || b.closest('.msg').innerText); return; }
     if (b.dataset.pick) {
       const row=hist.find(x=>x.id===b.dataset.source);

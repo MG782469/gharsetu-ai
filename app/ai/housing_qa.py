@@ -1,0 +1,121 @@
+"""Retrieve scheme-specific evidence first. Render only source-backed passages."""
+import re
+from app.domain.catalog import CATALOG, mention
+from app.domain.states import state_code
+from app.ai import rag
+
+CHANGE = {"change scheme","switch scheme","yojana badlo","yojna badlo","योजना बदलें"}
+TOPICS = {
+    "income":r"income (?:limit|cap|threshold)|salary limit|aay seema|आय सीमा",
+    "size":r"how many rooms|kitne kamre|कितने कमरे|floor area|house size",
+    "delay":r"delay|late\b|stuck|pending payment|not received|nahi (?:aayi|mili)|ruk gay|देरी|किस्त नहीं",
+    "list":r"\blist\b|rejected|rejection|appeal|complain|grievance|excluded from|not included|suchi|shikayat|सूची|शिकायत|नाम नहीं",
+    "documents":r"document|paper|proof|certificate|kagaz|kaagaz|dastave|दस्तावेज|कागज",
+    "apply":r"apply|application|register|office|where to go|kahan ja|aavedan|avedan|आवेदन|दफ्तर|कहाँ जाना",
+    "amount":r"how much|money|grant|benefit|assistance|subsidy|amount|paisa|paise|kitn[aiye]|rakam|राशि|पैस|कितन|लाभ",
+    "payment":r"where .*?(get|from|receive)|who pays|disburs|payment|bank|instal+ment|dbt|kisht|kist|kaha[n]? se|kaise mile|किस्त|खात|कहाँ से|कहां से|कैसे मिले",
+    "eligibility":r"eligible|eligibility|qualify|criteria|who can|exclusion|kaun|patrata|paatrata|पात्र|योग्य|कौन",
+}
+COMPARE = r"compare|comparison|difference|versus|\bvs\b|farq|antar|तुलना|अंतर"
+ASK = r"[?？]|^(how|when|where|what|can i|why|which|who|is there|tell me|kya|kaise|kab|kitn.|कब|कैसे|क्या|कितन)|batao|chahiye|milega|milenge|मिलेग"
+COST = r"construction cost|house cost|build cost|ghar ka kharch|निर्माण खर्च|estimate my"
+
+
+def topics(q):
+    requested = [key for key, pattern in TOPICS.items() if re.search(pattern, q)]
+    if "amount" in requested and ("size" in requested or "income" in requested):
+        requested.remove("amount")
+    return requested
+
+
+def is_question(text, case):
+    q = (text or "").lower().strip()
+    if not q or re.search(COST,q) or q.rstrip(" ?") in {"what next","my status","what is my status","ab kya","what is next"}:
+        return False
+    if q in CHANGE or re.search(COMPARE,q):
+        return True
+    context = case.scheme_choice or mention(q) or re.search(r"yojana|yojna|scheme|pmay|योजना|beneficiar",q)
+    if context and topics(q) and not any(ch.isdigit() for ch in q) and q not in {"documents","my documents","bank","paper"}:
+        if re.search(r"kab|kaise|kaha|kya|नहीं|कब|कहाँ|कैसे|payment status|beneficiary list|apply online|documents needed",q):
+            return True
+    return bool(context and (re.search(ASK,q) or re.search(r"beneficiary list|documents required|amount of|income limit|eligibility criteria|kisht kab",q)))
+
+
+def answer(c, question, english):
+    q = question.strip().lower()
+    ids = mention(q)
+    compare = re.search(COMPARE,q)
+    if not ids and re.search(r"\bpmay\b",q):
+        ids = ["BLC" if c.scheme_choice == "BLC" else "PMAY-G"]
+    if compare and len(ids) < 2:
+        local = "AAY" if state_code(c.facts.state) == "JH" else "S-" + str(state_code(c.facts.state))
+        for k in (c.scheme_choice,"PMAY-G",local):
+            if k in CATALOG and k not in ids and len(ids)<2:
+                ids.append(k)
+    if not ids and c.scheme_choice in CATALOG:
+        ids = [c.scheme_choice]
+    if not ids and c.scheme_choice=="SELF":
+        return {"kind":"scheme_info","draft_hi":"No scheme selected. Your budget includes ₹0 grant. Type change scheme to explore options." if english else "Bina yojana budget mein ₹0 madad hai. Vikalp dekhne ke liye yojana badlo likhein.","citations":[]}
+    if not ids:
+        return {"kind":"scheme_info", "draft_hi":"Which scheme do you mean? Please use its name." if english else "Kaunsi yojana? Kripya naam likhein.", "citations":[]}
+    parts, citations = [], []
+    for key in ids[:2]:
+        d = CATALOG[key]
+        lang = "en" if english else "hi"
+        passages = dict(d.get("evidence",{}))
+        passages["amount"] = dict(en=d["benefit"],hi=d["hiBenefit"],source=d["source"])
+        passages["fit"] = dict(en=d["fit"],hi=d["hi"],source=d["source"])
+        if "eligibility" not in passages:
+            passages["eligibility"] = passages["fit"]
+        requested = ["fit","amount"] if compare else topics(q)
+        if re.search(r"last date|deadline|closing date|अंतिम तिथि|aakhri tarikh",q):
+            requested=["deadline"]
+        if "eligibility" in requested and "amount" in requested and re.search("income|salary|आय",q):
+            requested.remove("amount")
+        if "income" in requested and "income" not in passages and key in {"BLC","S-UK","S-GJ"}:
+            passages["income"]=passages["fit"]
+        if "amount" in requested and "payment" not in requested and "payment" in passages:
+            requested.append("payment")
+        if not requested and re.search(r"^(what is this scheme|what is pmay|what is abua)|kya hai$|क्या है$|overview",q):
+            requested = ["fit","amount"]
+        found = [passages[t] for t in requested if t in passages]
+        # For open questions require lexical evidence beyond the scheme name.
+        if not requested:
+            tokens = set(re.findall(r"[a-z]{4,}",q)) - set("what where does this pmay under scheme yojana about when will have from with that name tell more eligibility abua awas housing".split())
+            scored = []
+            for p in rag.load_corpus():
+                if p["scheme"] != key or "older 13" in p["text"]:
+                    continue
+                score = len(tokens & set(re.findall(r"[a-z]{4,}",p["text"].lower())))
+                if score >= 2:
+                    scored.append((score,p))
+            if scored:
+                p = max(scored,key=lambda x:x[0])[1]
+                found.append(dict(en=p["text"],hi=p["text"],source=p["source_url"]))
+        lines = [d["name"]]
+        if d["state"]!="IN" and state_code(c.facts.state) not in (None,d["state"]):
+            lines.append(("Different state: " if english else "Doosra rajya: ")+d["region"])
+        if d["kind"]=="legacy":
+            lines.append("Historical listing. Confirm intake." if english else "Purani listing. Abhi jaanchein.")
+        if compare:
+            from app.domain.rules.engine import screen_all
+            for result in screen_all(c.facts):
+                if result.scheme==key and result.hits:
+                    lines.extend(h.text_en if english else h.text_hi for h in result.hits[:2])
+        links = []
+        for p in found:
+            lines.append(p[lang])
+            if p["source"] not in links:
+                links.append(p["source"])
+            citations.append({"title":d["name"],"text":p[lang],"source_url":p["source"]})
+        unknown_amount = "amount" in requested and "₹" not in d["benefit"] and not compare
+        if unknown_amount:
+            lines.append("No verified cash amount for this case." if english else "Is case ki nakad rakam ki pushti nahi hai.")
+        if not found or unknown_amount or any(t not in passages for t in requested):
+            lines.append(("I cannot confirm all these details. Check with " if english else "Saari jaankari verify nahi hui. Yahan poochhein — ")+d["office"]+".")
+            if not links:
+                links.append(d["source"])
+        if "amount" in requested or compare:
+            lines.append("Check eligibility and current sanction before budgeting." if english else "Budget se pehle eligibility aur manzoori jaanchein.")
+        parts.append("\n".join(lines+["Source: "+url for url in links]))
+    return {"kind":"scheme_info","draft_hi":"\n\n".join(parts),"citations":citations,"question":question}

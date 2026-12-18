@@ -22,6 +22,8 @@ from app.domain.names import name_match
 from app.domain.passport import Passport, build_passport
 from app.domain.plan import PlanChange, clear_blocker, complete, initial_plan, make_blocker, raise_blocker
 from app.domain.readiness_pack import ReadinessPack, build_pack
+from app.domain.catalog import eligible_choice, selected_results, CORE, HILLS
+from app.domain.states import state_code
 from app.domain.rules.engine import ScreeningResult, screen_all
 from app.domain.states import STATE_CODES, state_code  # noqa: F401  (STATE_CODES re-exported)
 from app.storage.repo import dumps
@@ -159,7 +161,7 @@ class CaseService:
                 raise appr.AlreadyExecuted(action, case.version)
         elif self.done_versions(case.id, action):
             raise appr.AlreadyExecuted(action, case.version)
-        if action == REVIEW and (not self.review_ready(case) or self._apply_ready(case)):
+        if action == REVIEW and (case.scheme_choice not in CORE or not self.review_ready(case) or self._apply_ready(case)):
             raise NotReady(action)
         if action == APPLY and not self._apply_ready(case):
             raise NotReady(action)
@@ -248,8 +250,9 @@ class CaseService:
             for t in c.tasks:
                 if t.key == "scheme_screening":
                     t.status = TaskStatus.TODO
-        if c.scheme_choice and not any(r.scheme == c.scheme_choice and r.status != "LIKELY_EXCLUDED"
-                                       for r in screen_all(c.facts)):
+        if c.scheme_choice and not eligible_choice(c.facts, c.scheme_choice):
+            for k in ("_stage","_process","_checking","_await"):
+                c.facts_pending.pop(k,None)
             c.scheme_choice = None
             c.funding_choice = None
             for task in c.tasks:
@@ -409,9 +412,17 @@ class CaseService:
     def choose_scheme(self, case_id: str, scheme: str) -> PlanChange:
         c = self._load(case_id)
         v = c.version
-        if scheme not in {r.scheme for r in screen_all(c.facts) if r.status != "LIKELY_EXCLUDED"}:
+        if not eligible_choice(c.facts, scheme):
             raise ValueError(f"scheme {scheme} not available for this case")
         if c.scheme_choice != scheme:
+            if self._status(c, "apply") == TaskStatus.DONE:
+                raise ValueError("Start a new case after submission")
+            for k in ("_stage","_process","_checking","_await"):
+                c.facts_pending.pop(k,None)
+            c.delay_stage = None
+            for t in c.tasks:
+                if t.key == "funding_plan" and t.status == TaskStatus.DONE:
+                    t.status = TaskStatus.TODO
             c.funding_choice = None  # other instalments: the money choices are made again
         c.scheme_choice = scheme
         self._complete_if_ready(c, "choose_scheme")
@@ -443,11 +454,10 @@ class CaseService:
         """Savings, stage costs and scheme instalments, or None. No scheme is assumed before the family picks one."""
         est = self.cost(case)
         own = case.facts.investable_inr if case.facts.investable_inr is not None else case.facts.savings_inr
-        if case.facts_pending.get("_reconfirm_contribution") or not est or own is None or not case.scheme_choice or not any(
-                r.scheme == case.scheme_choice and r.status != "LIKELY_EXCLUDED" for r in screen_all(case.facts)):
+        if case.facts_pending.get("_reconfirm_contribution") or not est or own is None or not eligible_choice(case.facts, case.scheme_choice):
             return None
         return (own, [s.cost_inr for s in est.stages],
-                scheme_inflows(case.scheme_choice, delay_stage=case.delay_stage))
+                scheme_inflows(case.scheme_choice, delay_stage=case.delay_stage, high_region=state_code(case.facts.state) in HILLS))
 
     def base_cash(self, case: Case) -> CashPlan | None:
         """The plan before any funding choice: where the family's own money runs out."""
@@ -484,6 +494,15 @@ class CaseService:
         ch = raise_blocker(c.tasks, target, make_blocker(BlockerType.FUNDING_GAP, evidence), now)
         self._apply_change(c, ch)
         return ch
+
+    def begin_private_build(self, case_id, version):
+        c = self._load(case_id)
+        if c.scheme_choice != "SELF" or version != c.version or not self.review_ready(c):
+            return False
+        self._complete_if_ready(c, "apply")
+        self._event(c.id, "PRIVATE_BUILD_STARTED", {"version": version}, actor="family")
+        self._commit(c, version)
+        return True
 
     def plan_funding(self, case_id: str) -> CashPlan:
         c = self._load(case_id)
@@ -708,11 +727,11 @@ class CaseService:
     # ---------- views ----------
     def passport(self, case_id: str) -> Passport:
         c = self._load(case_id)
-        return build_passport(c, screen_all(c.facts), self.cash(c), self.repo.events(case_id, 30))
+        return build_passport(c, selected_results(c,screen_all(c.facts)), self.cash(c), self.repo.events(case_id, 30))
 
     def pack(self, case_id: str) -> ReadinessPack:
         c = self._load(case_id)
-        return build_pack(c, screen_all(c.facts), self.cost(c), self.cash(c))
+        return build_pack(c, selected_results(c,screen_all(c.facts)), self.cost(c), self.cash(c))
 
     def impact(self) -> dict:
         cases = self.visible_cases()
