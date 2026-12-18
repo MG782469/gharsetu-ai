@@ -10,7 +10,7 @@ Every number on a slide carries its label: official (source + date), synthetic, 
 4. **Solution in one picture** — the 5 steps: Samjhe · Jaanche · Pakde · Plan kare · Poochhe.
 5. **Live architecture** — the README diagram; "AI reads and phrases; code decides".
 6. **The agentic loop** — goal → 14-task plan with owners → blocker → corrective task → paused dependents → re-plan diff → follow-ups over days.
-7. **Demo screens** — chat passport, mismatch blocker, cash table (₹35,000 gap at stage 3, assumption), approval + SIMULATED receipt, dashboard fault + toast.
+7. **Demo screens** — chat passport, mismatch blocker, cash table (₹1,37,500 peak gap before family labour, sample village case), approval + SIMULATED receipt, dashboard fault + toast.
 8. **Trust & claims** — potential match, never eligible; citations; version-bound approvals; consent first; phone hash; simulated labels.
 9. **Proof** — 309 tests; rules 48/48; names: 0 real mismatches passed; faults 30/30 with 0 unsafe executions; live Gemini 28/30 · 10/11 · 15/15 (synthetic, in-sample; see AI_QUALITY.md).
 10. **Business model & jobs** — free for families; JanAI Café / CSC "Ghar Saathi" operators; payers to validate: CSR/NGO per-operator subscription, banks/HFCs/SHG federations per complete readiness pack (hypotheses).

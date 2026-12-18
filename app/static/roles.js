@@ -49,6 +49,7 @@
   function setFamilyDot(on) { familyNew = on; $('switchDot').hidden = !on; }
 
   function choose(role) {
+    window.GSChat?.stopSpeech?.();
     current = roles.some((r) => r.role === role) ? role : 'family';
     localStorage.setItem('gs_phone', current);
     clearInterval(timer); lastSig = '';

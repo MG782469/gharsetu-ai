@@ -74,6 +74,8 @@ def walkthrough(page, base, retry=False):
         button.wait_for()
         assert step("@" + button.get_attribute("data-bid"))["replies"][0]["kind"] == "receipt"
 
+    assert page.locator('.side-actions a[href="/"]').inner_text().strip()=="Dashboard"
+    assert "JanAI Cafe Dashboard" in page.locator('.side-actions a[href="/dashboard"]').inner_text()
     if retry:
         check_retry(page)
     else:
@@ -81,14 +83,37 @@ def walkthrough(page, base, retry=False):
     for item in (
         "@consent:yes",
         "I am Ramesh Lal from Bero village, Ranchi district, Jharkhand. "
-        "Our family earns Rs 9000 per month and has Rs 40000 in savings.",
-        "@confirm:yes", "40000", "@confirm:yes", "@qa:options", "@qa:back", "@scheme:PMAY-G", "aadhaar_sample.png",
+        "Our family earns Rs 9000 per month and has Rs 50000 in savings.",
+        "@confirm:yes", "40000", "@confirm:yes", "@scheme:PMAY-G", "aadhaar_sample.png",
         "land_record_mismatch.png", "pan_sample.png", "land_record_corrected.png",
         "What should I do if my name is not included in the PMAY-G beneficiary list?",
-        "@cost:start", "Sundarpur, Ranchi", "834006", "1", "expenses 6000",
+        "What should I do in order to increase the housing readiness?",
+        "@cost:start", "Sundarpur, Ranchi", "834006", "@cost:village", "@cost:250", "1", "expenses 6000",
         "@confirm:yes", "@fund:own_labour", "@fund:terms", "@fund:shg_loan_12",
     ):
+        if item == "@scheme:PMAY-G":
+            deck=page.locator(".scheme-list").last
+            deck.wait_for()
+            assert deck.locator("article").count()==4
+            assert deck.locator('[data-bid="scheme:SELF"]').is_enabled()
+            assert deck.locator('[data-bid="scheme:BLC"]').is_disabled()
+            assert not deck.locator('[data-bid="qa:options"]').count()
+            compare=deck.locator('[data-compare]').first
+            compare.click()
+            deck.locator("select").select_option(label="Abua Awas Yojana")
+            assert "Abua Awas Yojana" in deck.locator("table").inner_text()
+            assert deck.evaluate("e=>e.scrollWidth<=e.clientWidth+1")
+            compare.click()
         data = step(item)
+        if item=="1":
+            detail=data["replies"][0]["data"]
+            assert (detail["rate_inr"],detail["total_inr"])==(1190,297500)
+        if "housing readiness" in item:
+            assert data["replies"][0]["kind"]=="case_answer"
+            assert "Housing readiness" in data["replies"][0]["text"]
+        if item=="@fund:own_labour":
+            assert "Estimated labour saving" in data["replies"][0]["text"]
+            page.locator("#log strong").filter(has_text="Estimated labour saving").last.wait_for()
         if "beneficiary list" in item:
             assert data["replies"][0]["kind"] == "scheme_info"
             assert "Panchayat" in data["replies"][0]["text"]
@@ -114,6 +139,15 @@ def walkthrough(page, base, retry=False):
     page.get_by_text("Pending decision", exact=True).first.wait_for()
     bank("passport")
     page.locator("#roleExtra .qrcard a").last.wait_for()
+    signed_url = page.locator("#roleExtra .qrcard a").last.get_attribute("href")
+    verify = page.context.browser.new_page()
+    verify.set_viewport_size(page.viewport_size)
+    verify.goto(signed_url, wait_until="domcontentloaded")
+    verify.locator(".v-ok").wait_for(timeout=8000)
+    assert verify.locator(".checks li").count() == 5
+    assert verify.evaluate("document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth")
+    print("PASS  signed QR opens in one viewport", flush=True)
+    verify.close()
     bank("sanction_loan")
     phone("family")
     assert step("status")["replies"][0]["data"]["passport"]["readiness_pct"] == 100

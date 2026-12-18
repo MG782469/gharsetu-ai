@@ -35,6 +35,8 @@ class Facts:
     investable_inr: int | None = None              # what the family says it can put into the house
     site_address: str | None = None                # exact place for the cost estimate (village / town, district)
     pincode: str | None = None
+    place_kind: str | None = None
+    floor_sqft: int | None = None
 
     def merge(self, other: "Facts") -> "Facts":
         updates = {f.name: getattr(other, f.name) for f in fields(other) if getattr(other, f.name) is not None}

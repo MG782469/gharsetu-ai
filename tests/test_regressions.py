@@ -296,7 +296,7 @@ def _flow_graph(tmp_path):
 def _intake_flow(g, who):
     say(g, button="consent:yes", who=who)
     say(g, "Sundarpur, Ranchi, Jharkhand", who=who)
-    for amount in ("9000", "40000", "60000"):
+    for amount in ("9000", "70000", "60000"):
         say(g, amount, who=who)
         out = say(g, button="confirm:yes", who=who)
     return out
@@ -346,16 +346,18 @@ def test_cost_estimate_uses_pincode_and_floors_and_explains_itself(tmp_path):
     out = say(g, "How do I apply? Who checks the list?", who="e1")
     assert any(r["kind"] == "scheme_info" and "Source:" in r["text"] for r in out.replies)
     say(g, button="cost:start", who="e1")
-    say(g, "Andheri, Mumbai", who="e1")
+    say(g, "Andheri, Mumbai, Maharashtra", who="e1")
     say(g, "400053", who="e1")
+    say(g,"city",who="e1")
+    say(g,"250 sq ft",who="e1")
     out = say(g, "2", who="e1")
     cost = next(r for r in out.replies if r["kind"] == "cost")
-    assert cost["data"]["floors"] == 2 and cost["data"]["region_factor"] == 1.35
+    assert cost["data"]["floors"] == 2 and cost["data"]["rate_inr"] == 1950
     t = cost["text"]
-    assert "PIN 400053: ×1.35" in t and "Extra floors: +8%" in t and "not a quotation" in t
+    assert "Maharashtra · city" in t and "Extra floors: +8%" in t and "not a quotation" in t
     assert out.replies[-1]["kind"] == "any_query"
     rural = svc.cost(svc.repo.get_case(case(svc, "e1").id))
-    assert rural.total_inr == round(500 * 620 * 1.35 * 1.08 / 100) * 100
+    assert rural.total_inr == round(500 * 1950 * 1.08 / 100) * 100
 
 
 def test_excluded_scheme_cannot_be_chosen(tmp_path):

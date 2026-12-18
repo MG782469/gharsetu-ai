@@ -93,7 +93,7 @@ def test_no_scheme_no_application(env):
     for sample in (b"AADHAAR",b"LAND2",b"PANCARD"):
         say(g,image=sample)
     say(g,button="cost:start")
-    for value in ("Sundarpur, Ranchi","834006","1"):
+    for value in ("Sundarpur, Ranchi","834006","gaon","250","1"):
         out=say(g,value)
     assert "No grant counted" in texts(out)
     assert any(r["kind"]=="private_ready" for r in out.replies),texts(out)

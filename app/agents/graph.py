@@ -9,13 +9,16 @@ from __future__ import annotations
 
 import json
 import logging
+import re
+import secrets
+from app.ai import dialogue
 from dataclasses import asdict, dataclass, field
 from typing import Callable, TypedDict
 
 from langgraph.graph import END, StateGraph
 
 from app.ai import fallbacks, housing_qa
-from app.domain.catalog import CATALOG, CORE, NAMES, local_options, eligible_choice, mention
+from app.domain.catalog import CATALOG, CORE, NAMES, local_options, eligible_choice, mention, housing_cards
 from app.agents import journey as J
 from app.agents.roster import agent_name
 from app.domain.places import parcel_request
@@ -89,9 +92,9 @@ def valid_button(bid: str | None) -> bool:
         houses = "|".join(map(re.escape, HOUSE_HI))
         funds = "|".join(map(re.escape, FUND_BUTTON_TITLE))
         _BUTTON_PATTERNS = re.compile(
-            rf"(consent|confirm|erase):(yes|no)|fact:({facts}):(yes|no)|scheme:(PMAY-G|AAY|SELF|JANMAN|BLC|S-[A-Z]{{2}})|private:[0-9]{{1,12}}|qa:(options|compare|back|amount|apply|docs|compare:(JANMAN|BLC|S-[A-Z]{{2}}))"
+            rf"(consent|confirm|erase):(yes|no)|fact:({facts}):(yes|no)|scheme:(PMAY-G|AAY|SELF|JANMAN|BLC|S-[A-Z]{{2}})|private:[0-9]{{1,12}}|qa:(continue|editplace|editmoney|accept-[0-9a-f]{{12}}|cancel-[0-9a-f]{{12}}|options|compare|back|amount|apply|docs|compare:(JANMAN|BLC|S-[A-Z]{{2}}))"
             rf"|scan:(yes|no):[a-f0-9]{{16}}|house:({houses})(:[1-9])?|funding:plan|fund:({funds}|shg_loan_12|terms)(:v[0-9]{{1,12}})?|(approve|reject):({actions}):\d{{1,6}}"
-            rf"|progress:instalment:[1-5]:(yes|no)|status(:\w+)?|script:(deva|latn)|lang:(en|hi)|cost:(start|skip)|qa:ask")
+            rf"|progress:instalment:[1-5]:(yes|no)|status(:\w+)?|script:(deva|latn)|lang:(en|hi)|cost:(start|skip|village|town|city|250|400|600)|qa:ask")
     return bool(bid) and bool(_BUTTON_PATTERNS.fullmatch(bid))
 
 
@@ -107,6 +110,7 @@ FUND_BUTTON_TITLE = {"reschedule_stage": "Kaam rok kar jodein", "shg_loan": "SHG
 
 
 VOICE_HI = {
+    "filter": "Shor kam karne ka option band karke dobara bolein.",
     "silent": "Awaaz sunai nahi di. Phone munh ke paas rakh kar dobara bolein, ya likh kar bhejein.",
     "too_long": "Voice note 30 second se chhota bhejein — ek baar mein ek baat.",
     "too_short": "Voice note bahut chhota tha. Thoda ruk kar poori baat bolein, ya likh kar bhejein.",
@@ -238,6 +242,12 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
 
     def ask(c, field: str) -> dict:
         svc.set_pending(c.id, _ask=field)
+        if field in ("place_kind","floor_sqft"):
+            keys = ("village","town","city") if field=="place_kind" else ("250","400","600")
+            names = ("Village","Town","City") if J.lang_of(c)==J.EN else ("Gaon","Kasba","Shehar")
+            titles = names if field=="place_kind" else [k+" sq ft" for k in keys]
+            return _r("question", J.t(J.lang_of(c),"q_"+field),
+                      [{"id":"cost:"+k,"title":title} for k,title in zip(keys,titles)], field=field)
         return _r("question", J.t(J.lang_of(c), "q_" + field), field=field)
 
     def directory(c, L):
@@ -286,9 +296,20 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
             lines.append(f"   Source: {r.citation.split(' — ')[-1].split(',')[0]}")
         lines.append(J.t(L, "authority"))
         out = [_r("scheme", "\n".join(lines), statuses={r.scheme: r.status for r in results})]
+        if c.channel == "web":
+            cards = housing_cards(c.facts, results, L == J.EN)
+            for card in cards:
+                match = next((r for r in results if r.scheme == card["key"]), None)
+                if match and card["selectable"]:
+                    card["pending"] = ", ".join(J.FIELD_LABEL[L].get(f, f.replace("_", " ")) for f in match.unknown_fields)
+            buttons = [{"id":"scheme:"+d["key"], "title":d["name"]} for d in cards if d["selectable"]]
+            buttons.append({"id":"scheme:SELF", "title":"No Yojna Selected" if L==J.EN else "Bina yojana"})
+            svc.set_pending(c.id, _ask="scheme")
+            out.append(_r("choose_scheme", J.t(L, "choose_scheme")+"\n"+" / ".join(d["name"] for d in cards),
+                          buttons, cards=cards, current=c.scheme_choice, authority=J.t(L, "authority")))
+            return out
         options = [r for r in results if r.status != "LIKELY_EXCLUDED"]
         if options:
-            svc.set_pending(c.id, _ask="scheme")
             out.append(_r("choose_scheme", J.t(L, "choose_scheme"),
                           [{"id": f"scheme:{r.scheme}", "title": r.scheme} for r in options[:3]]))
         else:
@@ -341,23 +362,15 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
 
     def cost_reply(c) -> list[dict]:
         """The estimate for the exact place, with the reasons behind the number, then an invitation to ask."""
-        from app.domain.cost import EXTRA_FLOOR_STRUCTURE, LABOUR_SHARE, RATE_TABLE, WAGE_PER_DAY_INR, region_factor
+        from app.domain.cost import building_quote, explain_quote
         L = J.lang_of(c)
         f = c.facts
-        floors = max(1, min(5, int(f.desired_floors or 1)))
+        floors = f.desired_floors
+        q = building_quote(f,floors)
         est = svc.plan_cost(c.id, "g_plus", floors=floors)
         c = svc.repo.get_case(c.id)
-        factor, why = region_factor(f.pincode)
-        per = RATE_TABLE["g_plus"]["default_area"]
-        lines = [J.t(L, "cost_title", total=format_inr(est.total_inr), floors=floors, place=f.site_address or "-",
-                     pin=f.pincode or "-"), J.t(L, "cost_why"),
-                 J.t(L, "why_area", area=est.area_sqft, per=per),
-                 J.t(L, "why_rate", rate=RATE_TABLE["g_plus"]["rate"]),
-                 J.t(L, "why_region", pin=f.pincode or "-", f=f"{factor:.2f}", why=why)]
-        if floors > 1:
-            lines.append(J.t(L, "why_floors", pct=round(EXTRA_FLOOR_STRUCTURE * 100 * (floors - 1))))
-        days = sum(st.labour_days for st in est.stages)
-        lines.append(J.t(L, "why_labour", pct=round(LABOUR_SHARE * 100), days=days, wage=WAGE_PER_DAY_INR))
+        lines = [J.t(L,"cost_title",total=format_inr(est.total_inr),floors=floors,place=f.site_address,pin=f.pincode),
+                 J.t(L,"cost_why"),explain_quote(q,L==J.EN)]
         lines.append(J.t(L, "cost_stages", stages=", ".join(f"{st.index}) {format_inr(st.cost_inr)}" for st in est.stages)))
         own = f.investable_inr if f.investable_inr is not None else (f.savings_inr or 0)
         sel = next((r for r in svc.screening(c.id) if r.scheme == c.scheme_choice and r.status != "LIKELY_EXCLUDED"), None)
@@ -384,7 +397,8 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
         if c.scheme_choice not in CORE and c.scheme_choice:
             lines.append(("No grant counted. This is a standalone house budget." if L == J.EN else "Is budget mein sarkari madad ₹0 maani hai."))
         return [_r("cost", "\n".join(lines), total_inr=est.total_inr, floors=floors, pincode=f.pincode,
-                   region_factor=factor, gap_inr=max(0, gap)),
+                   region_factor=q.factor, region=q.state, rate_inr=q.rate, place_kind=q.place, area_sqft=est.area_sqft,
+                   low_inr=q.low, high_inr=q.high, rate_source=q.source, gap_inr=max(0, gap)),
                 *money_prompts(svc.repo.get_case(c.id)), _r("any_query", J.t(L, "any_query"))]
 
     def check_question(c, field):
@@ -455,6 +469,10 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
         value = getattr(facts, field)
         if field == "pincode":
             return isinstance(value, str) and len(value) == 6 and value.isascii() and value.isdigit() and not value.startswith("0")
+        if field=="place_kind":
+            return value in ("village","town","city")
+        if field=="floor_sqft":
+            return type(value) is int and 100 <= value <= 10000
         if field == "desired_floors":
             return type(value) is int and 1 <= value <= 5
         return bool(value and value.strip(" -"))
@@ -464,6 +482,8 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
         L = J.lang_of(c)
         pend = c.facts_pending
         # 1. where, and the family's money
+        if pend.get("_redo_budget"):
+            return [ask(c,pend["_redo_budget"])]
         for f in J.INTAKE:
             if f == "state" and (c.facts.state or not c.facts.build_location):
                 continue
@@ -477,6 +497,9 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
                     return [ask(c, field)]
             return cost_reply(c)
         # 2. scheme suggestions, then the family's choice
+        if c.scheme_choice and svc._status(c,"scheme_screening")==TaskStatus.TODO and not pend.get("_process"):
+            svc.run_screening(c.id,final=True)
+            c=svc.repo.get_case(c.id)
         if not c.scheme_choice or pend.get("_ask")=="scheme":
             if pend.get("_ask") == "scheme" and "scheme_shown" in emitted:
                 return []
@@ -550,7 +573,7 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
             titles = {"own_labour": "Family labour", "shg_loan": "Request SHG loan", "reschedule_stage": "Pause and save"}
             lines = ["Estimated options. No loan has been sanctioned by choosing an option."]
             for o in opts:
-                detail = ""
+                detail = " · gap reduced by " + format_inr(o["effect_inr"]) if o["key"]=="own_labour" else ""
                 if o["key"] == "shg_loan":
                     detail = f" {format_inr(o['loan_inr'])}, about {format_inr(o['emi_inr'])}/month for 6 months at 12% per year (flat)"
                     if o.get("emi_hard"):
@@ -567,6 +590,8 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
             after = ("kami poori ho jaayegi" if o["resolves"] else
                      f"phir bhi {format_inr(o['remaining_gap_inr'])} kam" if o["effect_inr"] else "paisa nahi aata, sirf samay milta hai")
             warn = " ⚠️ EMI aamdani ke hisaab se bhaari" if o.get("emi_hard") else ""
+            if o["key"]=="own_labour":
+                after = f"kami {format_inr(o['effect_inr'])} ghategi, {after}"
             lines.append(f"• {o['title_hi']} — {after}{warn}")
             if o["key"] == "shg_loan":
                 lines.append(budget_note(c, o["loan_inr"]))
@@ -575,10 +600,28 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
         return _r("funding_options", "\n".join(lines),
                   [{"id": "fund:terms" if o["key"] == "shg_loan" else f"fund:{o['key']}", "title": FUND_BUTTON_TITLE[o["key"]]} for o in opts])
 
+    def valid_budget(c, values):
+        savings=values.get("savings_inr",c.facts.savings_inr)
+        amount=values.get("investable_inr")
+        if any(type(n) is not int or not 0 <= n <= 10**8 for n in (savings,amount) if n is not None):
+            return False
+        return amount is None or (savings is not None and (amount<savings or amount==savings==0))
+
+    def retry_budget(c):
+        svc.set_pending(c.id, facts=None, _redo_budget="savings_inr")
+        text=("Invalid input. Investment must be less than savings. Use whole rupees, no negatives. Enter savings again, then investment. Zero savings means no contribution."
+              if J.lang_of(c)==J.EN else "Galat rakam. Nivesh bachat se kam ho. Poore rupaye likhein, minus nahi. Pehle bachat phir nivesh dobara bataayein. Bachat 0 toh yogdaan 0.")
+        return [_r("invalid_budget",text),ask(c,"savings_inr")]
+
     def store_facts(c, facts: dict, source: str) -> list[dict]:
         L = J.lang_of(c)
+        if not valid_budget(c, facts):
+            return retry_budget(c)
+        if facts.get("savings_inr")==0:
+            # No amount can be withdrawn. Confirm zero alongside savings instead of asking twice.
+            facts={**facts,"investable_inr":0}
         immediate = {k: v for k, v in facts.items() if k not in READBACK_FIELDS}
-        pending = {k: v for k, v in facts.items() if k in READBACK_FIELDS and getattr(c.facts, k) != v}
+        pending = {k: v for k, v in facts.items() if k in READBACK_FIELDS and (getattr(c.facts, k) != v or c.facts_pending.get("_redo_budget")==k or (k=="investable_inr" and facts.get("savings_inr")==0))}
         from app.domain.places import possible_typo
         prior = c.facts.build_location
         check_spelling = possible_typo(prior, immediate.get("build_location"))
@@ -655,12 +698,16 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
         # Keep its numbers out of the general purpose language model.
         if parcel_request(text) is not None:
             return {"understanding": None, "events": events + ["understand: local parcel question"]}
-        if housing_qa.is_question(text,c):
+        if dialogue.intercept(text,c) or c.facts_pending.get("_editing"):
             return {"understanding":None, "events":events+["scheme question: local retrieval"]}
         # Skip remote interpretation only for commands or unambiguous guided answers.
         raw = (text or "").strip()
+        if len(re.findall(r"\d",raw))>50:
+            return {"understanding":None,"events":events+["excess digits"]}
         asked = c.facts_pending.get("_ask")
         number = raw.replace(",", "").isascii() and raw.replace(",", "").isdigit()
+        if asked in ("place_kind","floor_sqft"):
+            return {"understanding":None,"events":events+["cost input"]}
         if (raw.lower() in {"my status", "mera status", "status"} or
                 (number and len(raw) <= 12 and asked in (*J.MONEY_FIELDS, "pincode", "desired_floors", "rooms",
                                                          "land_acres_irrigated", "land_acres_unirrigated")) or
@@ -701,11 +748,13 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
                  "cost": "cost", "qa": "qa", "lang": "lang"}.get(prefix, "help")
         elif ib.kind == "image":
             r = "document"
+        elif len(re.findall(r"\d",ib.text or ""))>50:
+            r="facts"
         elif parcel_request(ib.text) is not None:
             r = "facts"
-        elif housing_qa.is_question(ib.text,c):
+        elif dialogue.intercept(ib.text,c) or c.facts_pending.get("_editing"):
             r = "qa"
-        elif c.facts_pending.get("_ask")=="scheme" and ((ib.text or "").lower().strip() in {"self funded","self-funded","no scheme","bina yojana","बिना योजना"} or mention(ib.text or "")):
+        elif c.facts_pending.get("_ask")=="scheme" and ((ib.text or "").lower().strip() in {"self funded","self-funded","no scheme","no yojna selected","no yojana selected","bina yojana","बिना योजना"} or mention(ib.text or "")):
             r = "scheme"
         else:
             pend = c.facts_pending
@@ -788,7 +837,14 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
         L = J.lang_of(c)
         if not yes:
             return {"results": [_r("readback_no", J.t(L, "readback_no"))] + next_prompts(case(state), set())}
+        if not valid_budget(c,pending):
+            return {"results":retry_budget(c)}
         svc.update_facts(c.id, Facts.from_dict(pending), "chat_confirmed")
+        if c.facts_pending.get("_redo_budget"):
+            if "investable_inr" in pending:
+                svc.set_pending(c.id,_redo_budget=None,_ask=None)
+            elif "savings_inr" in pending:
+                svc.set_pending(c.id,_redo_budget="investable_inr")
         return {"results": [_r("stored", J.t(L, "stored"))] + next_prompts(case(state), set())}
 
     def facts(state: TurnState):
@@ -808,6 +864,8 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
             return {"results": store_facts(c, {f: q[2] if ans == "yes" else q[3]}, "button")}
         got = {k: v for k, v in (u.facts.to_dict() if u else {}).items() if v is not None}
         asked = c.facts_pending.get("_ask")
+        if len(re.findall(r"\d",ib.text or ""))>50:
+            return {"results":retry_budget(c) if asked in ("savings_inr","investable_inr") else [_r("error","Please enter a shorter value.")]}
         village = parcel_request(ib.text)
         if village is not None:
             L = J.lang_of(c)
@@ -827,6 +885,14 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
         said_type = any(w in (ib.text or "").lower() for w in ("sinchit", "irrigat", "barani", "सिंचित"))
         if asked in LAND_HI and not said_type and set(got) & set(LAND_HI) == {LAND_OTHER[asked]}:
             got[asked] = got.pop(LAND_OTHER[asked])  # bare "1 acre" answers the land question just asked
+        raw=(ib.text or "").strip().lower()
+        if asked in ("savings_inr","investable_inr") or re.search(r"savings?|invest|bachat|nivesh",raw):
+            if re.search(r"\d(?!(?:k|lac|lakhs?|hazaar|hazar|hajar|thousand|crore|rs|inr)\b)[a-z]|\d\s*[/+%]\s*\d*",raw):
+                return {"results":retry_budget(c)}
+            if re.search(r"[-−–]\s*₹?\s*\d|minus|negative|\d+\.\d+(?!\d)(?!\s*(?:lakh|lac|k\b|hazaar|thousand))|\d{10,}",raw):
+                return {"results":retry_budget(c)}
+            if asked in ("savings_inr","investable_inr") and re.fullmatch(r"[₹\d, .]+",raw) and not re.fullmatch(r"₹?\s*(?:\d+|\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})+,\d{3})",raw):
+                return {"results":retry_budget(c)}
         direct = fallbacks.answer_for(asked, ib.text)
         labelled = fallbacks.labelled_intake(ib.text)
         # An LLM may repeat stale context or supply a default floor and a "-" PIN.
@@ -862,6 +928,10 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
                 got = {asked: QUESTIONS[asked][2]}
             elif no:
                 got = {asked: QUESTIONS[asked][3]}
+        if asked in ("savings_inr","investable_inr") and not got:
+            return {"results":retry_budget(c)}
+        if c.facts_pending.get("_redo_budget")=="savings_inr" and "investable_inr" in got and "savings_inr" not in got:
+            return {"results":retry_budget(c)}
         if not got:
             return {"results": next_prompts(c, set())}
         return {"results": store_facts(c, got, "chat")}
@@ -964,7 +1034,7 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
                 return {"results":[_r("private_start","Tracking started. Send a foundation photo." if L==J.EN else "Tracking shuru. Neev ki photo bhejein.")]}
             return {"results":[_r("error","Refresh My status to check your current plan.")]}
         if ib.kind != "button":
-            if (ib.text or "").strip().lower() in {"self funded","self-funded","no scheme","bina yojana","बिना योजना"}:
+            if (ib.text or "").strip().lower() in {"self funded","self-funded","no scheme","no yojna selected","no yojana selected","bina yojana","बिना योजना"}:
                 chosen="SELF"
             elif mention(ib.text or ""):
                 chosen=mention(ib.text)[0]
@@ -982,7 +1052,7 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
             if chosen!="SELF":
                 text += ("Explore only. Verify eligibility and intake with " if L==J.EN else "Pehle jaanch karayein — ")+CATALOG[chosen]["office"]
                 text += (". Ask about this option here. The document checklist below is for a separate home budget, not an official application." if L==J.EN else ". Yahin sawaal poochhein. Neeche ke kagaz ghar ke alag budget ke liye hain, sarkari aavedan ke liye nahi.")
-            return {"results":[_r("scheme_chosen",text,change)] + next_prompts(case(state),set())}
+            return {"results":[_r("scheme_chosen",text,change,scheme_name=NAMES[chosen])] + next_prompts(case(state),set())}
         return {"results": [_r("scheme_chosen", J.t(L, "scheme_chosen", s=J.SCHEME_NAME.get(chosen, chosen)),change)]
                 + next_prompts(case(state), set())}
 
@@ -990,25 +1060,92 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
         """A doubt about the scheme or the process: answered from the cited official texts, never from memory."""
         L = J.lang_of(c)
         pend = c.facts_pending
-        if pend.get("_stage")=="cost_done" and svc.cost(c) and not housing_qa.is_question(question,c) and any(w in question.lower() for w in ("cost","kharch","estimate","price","rate")):
-            est=svc.cost(c)
-            return [_r("cost_summary",f"🧱 {format_inr(est.total_inr)} — "+", ".join(f"{st.index}) {format_inr(st.cost_inr)}" for st in est.stages))]
-        info=housing_qa.answer(c,question,L==J.EN)
-        if pend.get("_await") or pend.get("facts"):
-            return [info,_r("resume","Your earlier confirmation is still pending." if L==J.EN else "Pehle wali pushti abhi baaki hai.")]
-        if pend.get("_ask")=="scheme":
-            return [info,_r("resume","Return to your options when ready." if L==J.EN else "Taiyaar hon toh vikalp dekhein.",
-                            [{"id":"qa:back","title":"All choices" if L==J.EN else "Sab vikalp"}])]
-        if pend.get("_stage")=="cost_done" and not pend.get("_ask"):
-            return [info,_r("resume",J.t(L,"any_query"),[{"id":"status","title":"My status" if L==J.EN else "Mera status"}])]
-        return [info]+next_prompts(c,set())
+        types={d.doc_type for d in c.documents}
+        missing=[J.doc_name(L,d) for d in docs_required(c) if d not in types]
+        info=dialogue.respond(c,svc,llm,question,L==J.EN,missing)
+        if not (pend.get("_await") or pend.get("facts") or pend.get("_editing")):
+            info["buttons"]=[{"id":"qa:continue","title":"Continue plan" if L==J.EN else "Aage badhein"}]
+        return [info]
 
     def qa(state: TurnState):
-        ib, c = state["inbound"], case(state)
-        if ib.button_id == "qa:back" or (ib.text or "").lower().strip() in housing_qa.CHANGE:
-            if (svc._status(c,"apply")==TaskStatus.DONE or c.facts_pending.get("_await")
-                    or c.facts_pending.get("facts") or not all(getattr(c.facts,f) is not None for f in J.INTAKE)):
-                return {"results":[_r("resume","Finish the pending step or start a new case.")]}
+        ib,c=state["inbound"],case(state)
+        en=J.lang_of(c)==J.EN
+        raw=(ib.text or "").strip()
+        bid=ib.button_id or ""
+        pend=c.facts_pending
+        def reply(kind,text,buttons=None):
+            return {"results":[_r(kind,text,buttons)]}
+        def tr(a,b):
+            return a if en else b
+        def propose(kind,value,label):
+            token=secrets.token_hex(6)
+            svc.set_pending(c.id,_editing={"kind":kind,"value":value,"token":token,"version":c.version})
+            return reply("edit_preview",label+tr("\nThis replaces pending answers and resets affected funding choices. Confirm?","\nPurane pending jawaab aur sambandhit paise ka plan reset hoga. Pushti karein?"),
+                         [{"id":"qa:accept-"+token,"title":tr("Confirm change","Badlaav karein")},
+                          {"id":"qa:cancel-"+token,"title":tr("Cancel","Radd karein")}])
+        editing=pend.get("_editing") or {}
+        change=dialogue.edit(raw,c)
+        if bid=="qa:editplace":
+            change=("place","")
+        if bid=="qa:back":
+            change=("switch",None)
+        if bid=="qa:continue":
+            if pend.get("facts") or pend.get("_await") or editing:
+                return reply("resume",tr("Please use the pending confirmation above.","Upar ki pushti ka jawaab dein."))
+            return {"results":next_prompts(c,set())}
+        if editing.get("token") and not bid and raw.lower().strip(".! ") in {"yes","haan","ha","हाँ","confirm","yes confirm","no","cancel","nahi","नहीं"}:
+            bid=("qa:cancel-" if raw.lower().strip(".! ") in {"no","cancel","nahi","नहीं"} else "qa:accept-")+editing["token"]
+        if bid.startswith(("qa:accept-","qa:cancel-")):
+            if editing.get("token")!=bid.split("-")[-1] or editing.get("version")!=c.version:
+                if editing.get("version")!=c.version:
+                    svc.set_pending(c.id,_editing=None)
+                return reply("error",tr("That change expired. Ask again.","Purana badlaav expire hua. Phir poochhein."))
+            if bid.startswith("qa:cancel-"):
+                svc.set_pending(c.id,_editing=None)
+                return reply("resume",tr("Original plan kept.","Purana plan rakha hai."))
+            if svc._status(c,"apply")==TaskStatus.DONE:
+                return reply("resume","Start a new family case for a different plan.")
+            kind,value=editing["kind"],editing["value"]
+            if kind=="switch" and not eligible_choice(c.facts,value):
+                return reply("error",tr("This option is unavailable.","Yeh vikalp uplabdh nahi hai."))
+            svc.set_pending(c.id,_editing=None,facts=None,_await=None,_ask=None,_checking=None)
+            if kind=="place":
+                reviews.discard(c.id)
+                svc.update_facts(c.id,Facts(**value),"confirmed_move")
+            else:
+                svc.choose_scheme(c.id,value)
+            return {"results":[_r("plan_changed",tr("Updated · ","Badlaav hua · ")+(value["build_location"] if kind=="place" else NAMES[value]))]+next_prompts(case(state),set())}
+        if editing.get("kind")=="location_input" and raw.lower().strip() in {"cancel","stop","nahi","no"}:
+            svc.set_pending(c.id,_editing=None)
+            return reply("resume",tr("Original plan kept.","Purana plan rakha hai."))
+        if editing.get("kind")=="location_input" and not change and not dialogue.intercept(raw,c) and raw:
+            change=("place",raw)
+        if change or bid=="qa:editmoney":
+            if svc._status(c,"apply")==TaskStatus.DONE:
+                return reply("resume",tr("This submitted case is locked. Use More options → New family case for another plan. You can still compare schemes here.","Jama case lock hai. Doosre plan ke liye More options → New family case chunein. Tulna yahin kar sakte hain."))
+            if bid=="qa:editmoney":
+                svc.set_pending(c.id,_redo_budget="savings_inr",facts=None,_await=None,_editing=None)
+                return {"results":[ask(c,"savings_inr")]}
+            kind,value=change
+            if kind=="place":
+                fields=fallbacks.answer_for("build_location",value) if value else {}
+                if not fields.get("state"):
+                    svc.set_pending(c.id,_editing={"kind":"location_input"})
+                    return reply("location_input",tr("Enter the new village or town, district and state together.","Naya gaon ya shehar, zila aur rajya ek saath bataayein."))
+                return propose("place",fields,tr("New location · ","Nayi jagah · ")+fields["build_location"]+
+                               tr("\nRecheck schemes, land papers and cost for the new site.","\nNayi jagah ke liye yojana, zameen ke kagaz aur lagat dobara jaanchein."))
+            if value:
+                if not eligible_choice(c.facts,value):
+                    return reply("error",tr("This route does not match the current location or known criteria. ","Maujooda jagah ya shartein match nahi karti. ")+CATALOG[value]["fit" if en else "hi"])
+                if value==c.scheme_choice:
+                    return reply("resume",NAMES[value]+tr(" is already selected."," pehle se chuni hai."))
+                return propose("switch",value,tr("Switch to ","Nayi yojana ")+NAMES[value])
+            if not all(getattr(c.facts,f) is not None for f in J.INTAKE) or pend.get("facts") or pend.get("_await"):
+                choices=[r.scheme for r in svc.screening(c.id) if r.status!="LIKELY_EXCLUDED"]+list(local_options(c.facts))+["SELF"]
+                return reply("scheme_options",tr("Type switch to followed by the scheme name. ","Switch to likhkar yojana ka naam dein. ")+" / ".join(NAMES[k] for k in choices))
+            svc.set_pending(c.id,_editing=None)
+            return {"results":scheme_recommendation(c,svc.screening(c.id))}
+        if ib.button_id == "qa:options" and c.channel=="web" and c.facts_pending.get("_ask")=="scheme":
             return {"results":scheme_recommendation(c,svc.screening(c.id))}
         if ib.button_id == "qa:options":
             return {"results": directory(c,J.lang_of(c)) if c.facts_pending.get("_ask")=="scheme" else next_prompts(c,set())}
@@ -1046,8 +1183,18 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
 
     def cost(state: TurnState):
         ib, c, u = state["inbound"], case(state), state.get("understanding")
+        if (ib.button_id or "").startswith("house:"):
+            # Old clients may still send a fixed-price house shortcut.
+            svc.set_pending(c.id, _stage="cost_asked")
+            return {"results":next_prompts(case(state),set())}
         if ib.kind != "button" or (ib.button_id or "").startswith("cost:"):
-            # the guided estimate: exact place, PIN code, floors -> a number with its reasons
+            if ib.button_id and ib.button_id not in ("cost:start","cost:skip"):
+                field=c.facts_pending.get("_ask")
+                value=ib.button_id.split(":")[-1]
+                direct=fallbacks.answer_for(field,value) if field in ("place_kind","floor_sqft") else {}
+                if not direct or c.facts_pending.get("_stage")!="cost_asked":
+                    return {"results":[_r("error","Use the latest estimate question. / Naya sawaal dekhein.")]}
+                return {"results":store_facts(c,direct,"chat")}
             if ib.button_id == "cost:skip":
                 return {"results": [_r("any_query", J.t(J.lang_of(c), "any_query"))]}
             stage = c.facts_pending.get("_stage")
@@ -1055,27 +1202,7 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
                 svc.set_pending(c.id, _stage="cost_asked")
                 return {"results": next_prompts(case(state), set())}
             return {"results": qa_answer(c, ib.text or "cost")}
-        if ib.kind == "button":
-            parts = (ib.button_id or "").split(":")
-            house, floors = parts[1], int(parts[2]) if len(parts) > 2 else 1
-        else:
-            asked = u.house_type if u and u.house_type in HOUSE_HI else None  # the AI may name a type we do not cost
-            house = asked or c.house_type or ("aay_3_room_kitchen" if c.scheme_choice == "AAY" else "2_room_basic")
-            try:
-                floors = min(5, max(1, int(u.floors))) if house == "multi_floor" and u and u.floors else (
-                    c.floors if house == "multi_floor" else 1)
-            except (TypeError, ValueError):
-                floors = 1
-        est = svc.plan_cost(c.id, house, floors=floors)
-        title = HOUSE_HI[house] + (f" ({floors} manzil)" if house == "multi_floor" else "")
-        lines = [f"🧱 {title}: kul kharcha lagbhag *{format_inr(est.total_inr)}* "
-                 f"({est.label}, quotation nahi)."]
-        lines += [f"{s.index}. {s.name_hi}: {format_inr(s.cost_inr)}" for s in est.stages]
-        if house == "multi_floor":
-            lines.append("Yojana ki madad ek basic ghar ke liye hai. Kai log pehle 2 kamre ka ghar banaakar "
-                         "baad mein upar badhaate hain — 'do kamre ka ghar' likh kar dekhein.")
-            return {"results": [_r("cost", "\n".join(lines), total_inr=est.total_inr)]}
-        return {"results": [_r("cost", "\n".join(lines), total_inr=est.total_inr)] + next_prompts(case(state), set())}
+        return {"results":next_prompts(c,set())}
 
     def funding(state: TurnState):
         ib, c = state["inbound"], case(state)
@@ -1105,6 +1232,7 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
                 months = 12 if key == "shg_loan_12" else 6
                 if months == 12:
                     key = "shg_loan"
+                prior = svc.funding_state(c)
                 ch = svc.choose_funding(c.id, key, months=months, expected_version=c.version)
             except ValueError:
                 return {"results": [_r("need_cost", "This option is no longer available. Check the current plan." if J.lang_of(c) == J.EN
@@ -1119,6 +1247,22 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
                     note += f" SHG request {format_inr(plan.loan_inr)} · about {format_inr(plan.loan_emi_inr)}/month."
             if plan and plan.pending_gap_inr is not None:
                 note = pending_money(plan, J.lang_of(c2))
+            if key=="own_labour" and plan:
+                from app.domain.cashflow import labour_saving
+                saving = sum(labour_saving(st.cost_inr) for st in svc.cost(c2).stages)
+                before = prior["pending_gap_inr"] if prior["pending_gap_inr"] is not None else prior["gap_inr"]
+                after = plan.pending_gap_inr if plan.pending_gap_inr is not None else plan.max_shortfall_inr
+                equation = f"{format_inr(before)} − {format_inr(before-after)} = {format_inr(after)}"
+                if J.lang_of(c2)==J.EN:
+                    note = f"Family labour · assumed 50% of labour at each stage.\nEstimated labour saving {format_inr(saving)}\nPrevious gap − reduction = remaining gap\n{equation}"
+                    if saving != before-after:
+                        note += "\nOnly savings up to the peak shortfall reduce that gap. Later savings reduce total cost."
+                else:
+                    note = f"Parivaar har stage ki aadhi mazdoori karega (andaaza).\nKul mazdoori ki bachat {format_inr(saving)}\nPehle ki kami − kami mein ghatav = baaki kami\n{equation}"
+                    if saving != before-after:
+                        note += "\nBaad ki bachat pehle ki kami nahi ghataati."
+                if plan.pending_gap_inr is not None:
+                    note += "\n" + pending_money(plan,J.lang_of(c2))
             if plan and plan.max_shortfall_inr:
                 more = funding_options_reply(c2)
                 return {"results": [_r("funding_chosen", note)] + ([more] if more else next_prompts(c2, set()))}
@@ -1263,7 +1407,8 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
         if state.get("route") == "voice_off":
             return {"results": [_r("voice_off", texts["mock"])]}
         reason = state.get("voice_reason", "service")
-        return {"results": [_r("voice_failed", texts.get(reason, texts["service"]))]}
+        return {"results": [_r("voice_failed", texts.get(reason, texts["service"]),
+                                   voice_reason=reason if reason in texts else "service")]}
 
     def recover(state: TurnState):
         c = case(state)
@@ -1303,11 +1448,18 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
                 replies[0]["data"]["location_hint"] = location_hint(inbound.text, inbound.hindi_alternative)
                 replies[0]["data"]["hindi_alternative"] = inbound.hindi_alternative[:500]
                 replies[0]["data"]["villages"] = village_readings(inbound.text[:500], inbound.hindi_alternative[:500])
+        from app.voice.readout import spoken_turn
+        hi = J.lang_of(c)==J.HI
+        spoken = spoken_turn(replies,hi) if inbound.channel=="web" else ""
+        if spoken and replies:
+            replies[0]["readout"] = spoken
+            replies[0]["readout_lang"] = "hi" if hi else "en"
         speak_reply = (inbound.kind == "audio" and not inbound.preview_voice) or (
             inbound.reviewed_voice and c.consent_at and not any(r["kind"] == "erased" for r in replies))
         if tts and speak_reply and replies:
             try:
-                url = tts(c.id, " ".join(r["text"] for r in replies)[:900])
+                content = spoken or " ".join(r["text"] for r in replies)
+                url = None if spoken and len(content)>900 else tts(c.id, content[:900])
                 if url:
                     replies.append({"type": "audio", "url": url, "kind": "voice_reply"})
             except Exception as exc:  # voice out is a nice-to-have; text already answers

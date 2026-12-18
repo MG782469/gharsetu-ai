@@ -28,7 +28,6 @@ header nav button.reset{color:var(--bad);border-color:#F2C4CF;background:#fff}he
 .tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;box-shadow:var(--sh);position:relative;overflow:hidden}
 .tile::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(var(--gold),var(--saffron))}
 .tile b{display:block;font-size:26px;letter-spacing:-.02em;color:var(--maroon-d);font-variant-numeric:tabular-nums}.tile span{color:var(--mut);font-size:12.5px}
-.ops{display:flex;flex-wrap:wrap;gap:6px 16px;padding:10px 22px 0;font-size:12.5px;color:var(--mut)}.ops b{color:var(--ink)}
 .tiles .lbl{grid-column:1/-1;font-size:12px;color:var(--mut);margin-top:-4px}
 .wrap{display:grid;grid-template-columns:300px 1fr;gap:16px;padding:16px 22px 40px}
 .list{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;align-self:start;box-shadow:var(--sh);position:sticky;top:80px;max-height:calc(100vh - 100px);overflow-y:auto}
@@ -75,7 +74,7 @@ tr.gap td{color:var(--bad);font-weight:700}
 .empty{color:var(--mut);padding:48px;text-align:center}
 a.cite{color:var(--leaf);font-size:12.5px}
 @media (max-width:1100px){.tiles{grid-template-columns:repeat(4,1fr)}.wrap{grid-template-columns:1fr}.list{position:static;max-height:none}.grid{grid-template-columns:1fr}}
-@media (max-width:640px){header{padding:8px 12px;flex-wrap:wrap;gap:4px 8px}header .brand{white-space:nowrap}header .brand small{display:none}header nav{width:100%;flex-wrap:wrap}header nav a,header nav button{white-space:nowrap;padding:6px 10px}.tiles{grid-template-columns:repeat(2,1fr);padding:14px 12px 0}.wrap{padding:12px}.ops{padding:8px 12px 0}}
+@media (max-width:640px){header{padding:8px 12px;flex-wrap:wrap;gap:4px 8px}header .brand{white-space:nowrap}header .brand small{display:none}header nav{width:100%;flex-wrap:wrap}header nav a,header nav button{white-space:nowrap;padding:6px 10px}.tiles{grid-template-columns:repeat(2,1fr);padding:14px 12px 0}.wrap{padding:12px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -91,12 +90,11 @@ a.cite{color:var(--leaf);font-size:12.5px}
 </header>
 <div class="banner">Demo · Synthetic data only · Har sarkari / bank kaam <b>SIMULATED</b> hai: koi asli portal, daftar ya bank system nahi chhua jaata</div>
 <section class="tiles" id="tiles"></section>
-<section class="ops" id="ops"></section>
 <div class="wrap">
   <aside class="list"><h3><span>Cases</span><span id="count"></span></h3><div id="cases"></div></aside>
   <main id="main"><div class="card empty">Baayein se case chunein. Naya case banane ke liye <a href="/chat" target="_blank">family chat</a> kholein.</div></main>
 </div>
-<script src="/static/dashboard.js?v=20"></script>
+<script src="/static/dashboard.js?v=21"></script>
 <script>
 document.getElementById('resetAll').addEventListener('click', async () => {
   if (!confirm('Demo reset: Ramesh aur Sunita ke demo cases shuru se banenge, aur is browser ka chat mit jayega. Doosre logon ke chat nahi mitenge. Aage badhein?')) return;

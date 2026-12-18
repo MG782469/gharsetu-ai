@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Noto+Sans+Devanagari:wght@400;600&display=swap">
 <link rel="stylesheet" href="/static/gs.css?v=3">
-<link rel="stylesheet" href="/static/chat.css?v=8">
+<link rel="stylesheet" href="/static/chat.css?v=12">
 </head>
 <body class="chatpage">
 <a class="skip" href="#text">Skip to the message box</a>
@@ -26,7 +26,11 @@
           <a role="menuitem" href="/mic-check"><svg class="i"><use href="/static/icons.svg#mic"/></svg>Microphone check</a>
           <button role="menuitem" id="btnTrace" type="button"><svg class="i"><use href="/static/icons.svg#search"/></svg>Show agent trace</button>
           <button role="menuitem" id="btnNew" type="button"><svg class="i"><use href="/static/icons.svg#chat"/></svg>New family case</button>
-          <a role="menuitem" href="/dashboard" target="_blank" rel="noopener"><svg class="i"><use href="/static/icons.svg#dash"/></svg>JanAI Café dashboard</a>
+          <button role="menuitem" type="button" data-plan="qa:back">Change scheme</button>
+          <button role="menuitem" type="button" data-plan="qa:editplace">Change location</button>
+          <button role="menuitem" type="button" data-plan="qa:editmoney">Update savings and investment</button>
+          <a role="menuitem" href="/">Dashboard</a>
+          <a role="menuitem" href="/dashboard" target="_blank" rel="noopener"><svg class="i"><use href="/static/icons.svg#dash"/></svg>JanAI Cafe Dashboard (for monitoring/simulation)</a>
           <button role="menuitem" type="button" data-reset="1" class="danger"><svg class="i"><use href="/static/icons.svg#refresh"/></svg>Demo reset</button>
         </div>
       </div>
@@ -40,10 +44,10 @@
     <main id="log" aria-live="polite" aria-label="Family chat"></main>
     <main id="roleLog" aria-live="polite" aria-label="Role phone" hidden></main>
     <div class="chips" id="chips">
+      <button type="button" data-speak="1"><svg class="i i-sm"><use href="/static/icons.svg#volume"/></svg><span>Read aloud</span></button>
       <button type="button" data-send="my status"><svg class="i i-sm"><use href="/static/icons.svg#clipboard"/></svg><span>My status</span></button>
       <button type="button" data-docs="1"><svg class="i i-sm"><use href="/static/icons.svg#file"/></svg><span>Documents</span></button>
       <button type="button" data-send="house cost"><svg class="i i-sm"><use href="/static/icons.svg#rupee"/></svg><span>House cost</span></button>
-      <button type="button" data-speak="1"><svg class="i i-sm"><use href="/static/icons.svg#volume"/></svg><span>Read aloud</span></button>
     </div>
     <footer id="composer">
       <div class="bar" id="bar">
@@ -64,7 +68,8 @@
 
     <div class="side-actions">
       <a class="btn btn-ghost btn-sm" href="/mic-check">Test microphone</a>
-      <a class="btn btn-ghost btn-sm" href="/dashboard" target="_blank" rel="noopener"><svg class="i i-sm"><use href="/static/icons.svg#dash"/></svg>Dashboard</a>
+      <a class="btn btn-ghost btn-sm" href="/">Dashboard</a>
+      <a class="btn btn-ghost btn-sm" href="/dashboard" target="_blank" rel="noopener"><svg class="i i-sm"><use href="/static/icons.svg#dash"/></svg>JanAI Cafe Dashboard (for monitoring/simulation)</a>
       <a class="btn btn-ghost btn-sm" href="/verify" target="_blank" rel="noopener"><svg class="i i-sm"><use href="/static/icons.svg#qr"/></svg>Passport verify</a>
       <button class="btn btn-danger btn-sm" type="button" data-reset="1"><svg class="i i-sm"><use href="/static/icons.svg#refresh"/></svg>Demo reset</button>
     </div>
@@ -77,7 +82,7 @@
   </aside>
 </div>
 <script src="/static/voice.js?v=4"></script>
-<script src="/static/chat.js?v=17"></script>
-<script src="/static/roles.js?v=6"></script>
+<script src="/static/chat.js?v=22"></script>
+<script src="/static/roles.js?v=7"></script>
 </body>
 </html>

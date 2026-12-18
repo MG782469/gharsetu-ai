@@ -29,6 +29,74 @@ code{word-break:break-all;font-size:12.5px;background:var(--sand-100);padding:2p
 textarea{width:100%;height:96px;font:13px ui-monospace,Consolas,monospace;border:1.5px solid var(--line);border-radius:12px;padding:10px;margin:8px 0 10px;background:#fff;color:var(--ink)}
 textarea:focus{border-color:var(--maroon-500);outline:0}
 .stack>*+*{margin-top:14px}
+
+/* Flexible cards. Let the page grow for large accessibility fonts or long credentials. */
+body{margin:0;line-height:1.3}
+main.stack{max-width:990px;margin:clamp(12px,5vh,64px) auto 0;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);grid-template-rows:auto auto 1fr;gap:14px;align-items:start}
+.stack>*{margin:0;min-width:0}
+.pass{grid-row:1/4;overflow:visible}
+.pass .ph{padding:14px 18px;border-radius:16px 16px 0 0}
+.pass .ph svg{flex:none;width:32px;height:32px}
+.pass .body,.stack .card-pad{padding:16px}
+#out{overflow-wrap:anywhere}
+#out p{margin:6px 0}
+.score{margin:12px 0 4px}.big{font-size:42px}
+.checks{margin:8px 0}.checks li{padding:5px 0;font-size:14px}
+.kvs,.note{margin-top:8px}.kvs{font-size:14px;gap:4px 8px;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+.kvs span:nth-child(even){text-align:right}
+.verdict{padding:8px 10px;font-size:16px}
+.input-row{display:flex;align-items:stretch;gap:8px;margin-top:8px}
+textarea#code{font-size:16px;min-width:0;flex:1;width:0;height:46px;resize:none;margin:0;line-height:1.35;padding:10px 8px}
+.input-row button{padding:8px 14px;min-height:44px;font-size:14px;white-space:nowrap}
+.info{font-size:14px}.info p{margin:6px 0}.info code{font-size:11px;overflow-wrap:anywhere}
+.stamp{font-size:12px;color:var(--ink-3)}
+@media(max-width:760px){
+ .topbar .wrap{min-height:48px;padding:0 12px}
+ main.stack{display:flex;flex-direction:column;align-items:stretch;margin:10px auto;padding:0 10px;max-width:540px;gap:8px}
+ .stack .card-pad,.pass .body,.pass .ph{padding:10px 12px}
+ .pass .ph b{font-size:16px}.pass .ph small{font-size:12px}
+ .pass .ph svg{display:none}.info{font-size:13px}
+ .checks li{padding:3px 0;font-size:13px;gap:7px}
+ .checks li svg{width:15px;height:15px}
+ .kvs{font-size:13px}.note,.stamp{font-size:12px}
+ .score{margin:6px 0}.big{font-size:32px}
+ .score>div:first-child{display:flex;align-items:center;gap:8px;font-size:13px}
+ .meter{height:7px}.verdict{font-size:14px;padding:6px}
+ .input-row{margin-top:4px}.input-row button{padding:6px 12px}
+}
+@media(max-height:740px){
+ main.stack{margin:6px auto;gap:6px}
+ .topbar .wrap{min-height:44px}.pass .ph{padding:7px 12px}
+ .stack .card-pad,.pass .body{padding:8px 10px}
+ .score,.checks,.info p{margin:4px 0}.checks li{padding:2px 0}
+ .kvs,.note{margin-top:4px;line-height:1.2}
+ .verdict svg{width:16px;height:16px}
+}
+@media(max-width:760px) and (max-height:675px){
+ .pass .ph small,.brand small,.pass .ph svg{display:none}
+ .brand svg{height:26px;width:26px}.topbar .wrap{min-height:40px}
+ .pass .ph b{font-size:14px}.info code{font-size:10px}
+ .input-row{margin:0}.score .big{font-size:26px}
+ .kvs{gap:2px 6px}.stack .eyebrow{font-size:11px;letter-spacing:.04em}
+}
+@media(max-width:760px) and (max-height:740px){
+ .kvs{grid-template-columns:auto 1fr;font-size:12px}
+ .stamp{font-size:11px}
+ .pass:has(.checks)~.info p{display:none}
+ .pass:has(.checks)~.info b{display:none}
+ .pass:has(.checks)~.info{padding:4px 10px;font-size:12px}
+ .pass:has(.checks)~.info code{padding:0}
+ .pass:has(.checks)~.card-pad label{position:absolute;clip-path:inset(50%)}
+ .pass:has(.checks)~.card-pad .input-row{margin:0}
+}
+@media(max-width:350px) and (max-height:630px){
+ main.stack{gap:3px;margin:3px auto;padding:0 5px}
+ .kvs,.checks li,.note{font-size:12px;line-height:1.14}
+ .pass .body,.stack .card-pad{padding:5px 8px}
+ .pass .ph{padding:4px 8px}
+ .checks li{padding:1px 0}
+ .verdict{font-size:13px;padding:4px}
+}
 </style>
 </head>
 <body>
@@ -42,16 +110,16 @@ textarea:focus{border-color:var(--maroon-500);outline:0}
     <div class="body" id="out">Jaanch ho rahi hai…</div>
   </section>
   <section class="card card-pad">
-    <div class="eyebrow">Yeh kya hai</div>
-    <p style="margin:6px 0 0">Yeh passport GharSetu ki Ed25519 key se signed hai. Ek bhi sankhya badli to signature toot jaata hai. Yeh sirf taiyaari ki checklist hai: <b>yojana ki paatrata, manzoori ya loan approval nahi</b>.</p>
-    <p class="muted" style="margin:10px 0 0">Issuer: <code id="did">…</code></p>
+    <label class="eyebrow" for="code">Passport link ya code</label>
+    <div class="input-row"><textarea id="code" rows="1" placeholder="Link ya code" spellcheck="false"></textarea>
+    <button class="btn btn-primary" id="go" type="button">Verify karein</button></div>
   </section>
-  <section class="card card-pad">
-    <label class="eyebrow" for="code">QR ke bina? Passport ka link ya code chipkaayein</label>
-    <textarea id="code"></textarea>
-    <button class="btn btn-primary" id="go" type="button"><svg class="i" aria-hidden="true"><use href="/static/icons.svg#shield"/></svg>Verify karein</button>
+  <section class="card card-pad info">
+    <b>Signature kya batata hai?</b>
+    <p>Ed25519 se pata chalta hai ki issue hone ke baad data badla ya nahi. Yeh loan ya yojana ki manzoori nahi hai.</p>
+    <div>Issuer <code id="did">…</code></div>
   </section>
-  <p class="muted" style="font-size:13px">Demo · synthetic data only.</p>
+  <div class="stamp">Demo · synthetic data only</div>
 </main>
 <script>
 (function () {
@@ -65,22 +133,22 @@ textarea:focus{border-color:var(--maroon-500);outline:0}
   function decode(raw) { try { return decodeURIComponent(raw); } catch { return ''; } }
   async function check(jws) {
     const id = ++requestId;
-    if (!jws) { out.innerHTML = '<p class="muted" style="margin:0">Passport ka QR scan karein ya code neeche chipkaayein.</p>'; return; }
+    if (!jws) { out.innerHTML = '<p class="muted" style="margin:0">QR scan karein ya passport link ya code paste karein.</p>'; return; }
     out.textContent = 'Jaanch ho rahi hai…';
     const r = await fetch('/api/credential/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jws }) }).then(x => x.ok ? x.json() : null).catch(() => null);
     if (id !== requestId) return;
     if (!r) return offline();
     if (!r.valid) { out.innerHTML = `<div class="verdict v-bad"><svg aria-hidden="true"><use href="/static/icons.svg#alert"/></svg> Passport sahi nahi</div><p>${esc(r.reason_hi || r.reason)}</p>`; return; }
     const v = r.credential, s = v.credentialSubject;
-    out.innerHTML = `<div class="verdict ${r.current ? 'v-ok' : 'v-warn'}"><svg aria-hidden="true"><use href="/static/icons.svg#shield"/></svg>${r.current ? 'Asli passport, aaj tak ka' : 'Asli passport, lekin case iske baad badla hai. Naya passport maangein.'}</div>
-      <div class="score"><div><div class="big">${esc(s.readinessPercent)}%</div><div class="muted">taiyaari (readiness)</div></div><div class="meter"><i style="width:${Number(s.readinessPercent) || 0}%"></i></div></div>
+    out.innerHTML = `<div class="verdict ${r.current ? 'v-ok' : 'v-warn'}"><svg aria-hidden="true"><use href="/static/icons.svg#shield"/></svg>${r.current ? 'Signature valid · Case current' : 'Signature valid · Purana case. Naya QR maangein.'}</div>
+      <div class="score"><div><div class="big">${esc(s.readinessPercent)}%</div><div class="muted">taiyaari</div></div><div class="meter"><i style="width:${Number(s.readinessPercent) || 0}%"></i></div></div>
       <ul class="checks">${(s.checks || []).map((c) => `<li>${c.done ? '<svg class="y" aria-label="ho gaya"><use href="/static/icons.svg#check"/></svg>' : '<svg class="n" aria-label="baaki"><use href="/static/icons.svg#clipboard"/></svg>'}${esc(c.check)}</li>`).join('')}</ul>
       <div class="kvs">${(s.schemes || []).map((x) => `<span>${esc(x.scheme)}</span><span>${esc(STATUS[x.status] || x.status)}</span>`).join('')}
-        <span>Khuli rukawatein</span><span>${esc(s.openBlockers)}</span><span>Sabse bada stage gap</span><span>${inr(s.largestStageGapInr)}</span></div>
-      <p class="note">${esc(s.note)}</p>
-      <div class="muted" style="font-size:13px">Case version ${esc(s.caseVersion)} · ${esc(day(v.validFrom))} se ${esc(day(v.validUntil))} tak maanya</div>`;
+        <span>Khuli rukawatein</span><span>${esc(s.openBlockers)}</span><span>Max stage gap</span><span>${inr(s.largestStageGapInr)}</span></div>
+      <p class="note" lang="en">${esc(s.note)}</p>
+      <div class="muted" style="font-size:12px">v${esc(s.caseVersion)} · ${esc(day(v.validFrom))} – ${esc(day(v.validUntil))}</div>`;
   }
-  const day = (iso) => { const d = new Date(iso); return isNaN(d) ? iso : d.toLocaleDateString('hi-IN', { day: 'numeric', month: 'long', year: 'numeric' }); };
+  const day = (iso) => { const d = new Date(iso); return isNaN(d) ? iso : d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }); };
   const NOT_FOUND = '<div class="verdict v-bad"><svg aria-hidden="true"><use href="/static/icons.svg#alert"/></svg> Yeh passport code nahi mila</div><p>Code dobara dekhein, ya family se naya QR maangein.</p>';
   async function byShortCode(code) {
     out.textContent = 'Jaanch ho rahi hai…';
@@ -104,6 +172,9 @@ textarea:focus{border-color:var(--maroon-500);outline:0}
     return check(jws);
   }
   document.getElementById('go').onclick = () => checkPasted(document.getElementById('code').value);
+  document.getElementById('code').onkeydown = e => {
+    if(e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); document.getElementById('go').click(); }
+  };
   const m = location.pathname.match(/^\/v\/([A-Za-z0-9_-]+)$/);
   if (m) byShortCode(m[1]);  // short QR link: fetch the signed code from the issuer, then check its signature
   else check(decode(location.hash.slice(1)));

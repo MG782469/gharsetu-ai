@@ -86,7 +86,7 @@ def _intake(g, who="u1"):
     say(g, "namaste", who=who)
     say(g, button="consent:yes", who=who)
     say(g, "Sundarpur, Ranchi, Jharkhand", who=who)
-    for amount in ("9000", "40000", "40000"):
+    for amount in ("9000", "50000", "40000"):
         say(g, amount, who=who)
         out = say(g, button="confirm:yes", who=who)
     return out
@@ -96,7 +96,8 @@ def _ramesh_until_funding(svc, g, verified=True):
     """New flow up to the money plan, then the version-bound approval gate (it still guards every action)."""
     out = _intake(g)
     if verified:
-        from tests.fixtures_facts import RAMESH
+        from tests.fixtures_facts import ramesh
+        RAMESH = ramesh(savings_inr=50000)
         svc.update_facts(case(svc).id, RAMESH, "test_screening_answers")
     assert "POTENTIAL_MATCH" in json.dumps(out.results) or "UNVERIFIED" in json.dumps(out.results)
     assert any(b["id"] == "scheme:PMAY-G" for r in out.replies for b in r.get("buttons", []))
@@ -110,8 +111,10 @@ def _ramesh_until_funding(svc, g, verified=True):
     say(g, button="cost:start")
     say(g, "Sundarpur, Ranchi")
     say(g, "834006")
+    say(g,"village")
+    say(g,"250")
     out = say(g, "1")
-    assert "1,55,000" in texts(out)
+    assert "2,97,500" in texts(out)
     assert svc.passport(case(svc).id).readiness_pct == 80  # a plan that runs out of money is not "ready"
     terms = next(b["id"] for r in out.replies for b in r.get("buttons", []) if b["id"].startswith("fund:terms:v"))
     assert say(g, button="fund:shg_loan").replies[0]["kind"] == "need_cost"
