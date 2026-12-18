@@ -22,6 +22,11 @@ with sync_playwright() as pw:
       getVoices:()=>[{lang:'en-US'},{lang:'hi-IN'},{lang:'en-IN'}],
       speak:u=>{window.lastU=u;calls.push([u.voice.lang,u.text])},cancel:()=>window.cancels++}});
     window.SpeechSynthesisUtterance=class{constructor(s){this.text=s}};
+    HTMLMediaElement.prototype.play=function(){
+      window.played=this.getAttribute("src");window.clip=this;
+      if (!window.success) return Promise.reject(Error("expired"));
+      this.onplaying?.();return Promise.resolve();
+    };
     window.Audio=class{
       constructor(url){this.url=url}
       play(){window.played=this.url;window.clip=this;
@@ -51,29 +56,11 @@ with sync_playwright() as pw:
     page.evaluate("clip.onended()")
     assert button.get_attribute("aria-pressed") == "false"
     assert "Gnani" not in page.locator("body").inner_text()
-    old = page.locator('[data-reply-play="oldAudio"]')
-    white = page.locator('[data-reply-play="c"]')
-    assert page.locator('[data-reply-play]').count() == 2
+    assert page.locator('#log audio[controls]').count()==3
+    assert not page.locator('.reply-original,[data-reply-play]').count()
     assert page.locator('audio[src="/mine.wav"]').is_visible()
-    page.evaluate("window.played=null")
-    page.set_viewport_size({"width":360,"height":760})
-    old.click()
-    assert page.evaluate('calls.at(-1)') == ["en-IN","Older response"]
-    white.click()
-    assert page.evaluate('calls.at(-1)') == ["hi-IN","घर की लागत 100 रुपये"]
-    assert old.get_attribute('aria-pressed')=='false'
-    assert white.get_attribute('aria-pressed')=='true'
-    assert page.evaluate('played') is None
-    white.click()
-    assert button.get_attribute('aria-pressed')=='false'
-    white.click()
-    page.evaluate("lastU.onend()")
-    assert white.get_attribute('aria-pressed')=='false'
-    white.click()
-    button.click()
-    assert white.get_attribute('aria-pressed')=='false'
-    page.locator('.reply-original summary').last.click()
     assert page.locator('audio[src="/test.wav"]').is_visible()
+    page.set_viewport_size({"width":360,"height":760})
     heard = "मेरा घर गाँव में है।"
     page.route("**/api/channel/inbound", lambda route: route.fulfill(json={"replies":[
         dict(kind="voice_preview", text="Check the words below.", data={"heard":heard},
@@ -96,7 +83,7 @@ with sync_playwright() as pw:
     page.evaluate("window.success=true")
     page.press("#text","Enter")
     page.wait_for_function("window.played==='/answer.wav'")
-    assert page.locator('[data-reply-play]').last.get_attribute("aria-pressed")=="true"
+    assert page.locator('audio[src="/answer.wav"]').is_visible() and button.inner_text().strip()=="Roko"
     page.evaluate("clip.onended()")
     assert button.inner_text().strip()=="Sunao"
     page.evaluate("window.played=null")
@@ -114,6 +101,38 @@ with sync_playwright() as pw:
     button.click()
     assert page.evaluate("calls.at(-1)[0]")=="en-IN"
     assert "I could not hear" in page.evaluate("calls.at(-1)[1]")
+    # A typed turn has no clip and must not autoplay or reuse a previous answer.
+    button.click()
+    requests=[]
+    def speak(route):
+        requests.append(route.request.post_data_json)
+        route.fulfill(body=b"voice",content_type="audio/wav",headers={"X-Speech-Parts":"1"})
+    page.route("**/api/channel/readout", speak)
+    page.route("**/api/channel/inbound", lambda route:route.fulfill(json={"replies":[
+        dict(kind="scheme_info", text="Scheme details", readout="योजना की जानकारी", readout_lang="hi"),
+        dict(kind="any_query", text="Anything else?")]}))
+    page.evaluate("GSChat.sendText('scheme question')")
+    page.get_by_text("Anything else?",exact=False).last.wait_for()
+    page.wait_for_function("document.querySelector('#log').innerText.includes('Scheme details')")
+    assert not requests and button.inner_text().strip()=="Sunao"
+    button.click()
+    page.wait_for_function("window.played?.startsWith('blob:')")
+    assert len(requests)==1 and requests[0]["msg_id"]==page.evaluate("JSON.parse(localStorage.gs_hist).at(-2).readRef")
+    page.evaluate("clip.onended()")
+    button.click()
+    assert len(requests)==1
+    page.evaluate("clip.onended()")
+    # A browser may accept speak() but never start speaking.
+    page.evaluate("() => { window.played=null; speechSynthesis.getVoices=()=>[{lang:'hi-IN'}]; speechSynthesis.speak=()=>{} }")
+    page.evaluate("GSChat.sendText('next question')")
+    page.wait_for_function("JSON.parse(localStorage.gs_hist).filter(m=>m.text==='Scheme details').length===2")
+    button.click()
+    page.wait_for_function("window.played?.startsWith('blob:')", timeout=8000)
+    assert len(requests)==2 and requests[1]["msg_id"]!=requests[0]["msg_id"]
+    page.evaluate("clip.onended()")
+    page.evaluate("speechSynthesis.getVoices=()=>[{lang:'en-IN'}]")
+    page.unroute("**/api/channel/readout")
+    page.route("**/api/channel/readout",lambda route:route.fulfill(status=503))
     # Local speech when the server has no clip. A blocked autoplay must leave replay available.
     page.route("**/api/channel/inbound", lambda route: route.fulfill(json={"replies":[
         dict(kind="question", text="Savings?", readout="Your savings?", readout_lang="en")]}))
@@ -121,7 +140,8 @@ with sync_playwright() as pw:
     page.fill("#text","confirmed voice")
     page.evaluate("document.querySelector('#text').dataset.voiceDraft='1'")
     page.press("#text","Enter")
-    page.wait_for_function("document.querySelectorAll('[data-reply-play]').length===4")
+    page.wait_for_function("document.querySelectorAll('[data-reply-play]').length===1")
+    page.wait_for_function("document.querySelector('[data-speak]').getAttribute('aria-pressed')==='false'")
     page.evaluate("() => {window.speechSynthesis.speak=u=>window.replayed=u.text}")
     page.locator('[data-reply-play]').last.click()
     assert page.evaluate("window.replayed")=="Your savings?"

@@ -73,6 +73,19 @@ def spoken_card(r, hi):
     if kind == "voice_preview":
         return d.get("heard","")
     text = re.sub(r"(?i)(?:source\s*[:：]?\s*)?https?://\S+", "", r.get("text",""))
+    text = re.sub(r"(?<=[^\W\d_])\s*/\s*(?=[^\W\d_])", " या " if hi else " or ", text)
+    if hi and kind == "case_answer":
+        for before, after in (
+            ("Ghar ki taiyaari", "घर की तैयारी"),
+            ("Is plot ka zameen ka kagaz dein ya zameen ki jaankari poori karein.", "ज़मीन के कागज़ दें या ज़मीन की जानकारी पूरी करें।"),
+            ("Budget bharein aur yojana ya Bina yojana chunein.", "बजट भरें। योजना चुनें या बिना योजना के आगे बढ़ें।"),
+            ("Baaki kagaz", "बाकी कागज़"), ("zameen ke kagaz", "ज़मीन के कागज़"),
+            ("registry या khatiyan या jamabandi", "रजिस्ट्री, खतियान या जमाबंदी"),
+            ("Aadhaar card", "आधार कार्ड"), ("PAN card", "पैन कार्ड"),
+            ("Paanch taiyaari check poore hain.", "तैयारी की पाँचों जाँच पूरी हैं।"),
+            ("Taiyaari se manzoori ki guarantee nahi hai.", "तैयारी से मंज़ूरी की गारंटी नहीं मिलती।"),
+        ):
+            text = text.replace(before, after)
     if hi and kind == "readback":
         for before, after in (("Maine likha:", "मैंने लिखा,"),
                               ("mahine ki parivaar ki aamdani", "परिवार की मासिक कमाई"),
@@ -109,3 +122,20 @@ def spoken_turn(replies, hi):
         text += "। " if hi else ". "
         text += spoken_card(last,hi)
     return text.strip()
+
+
+def speech_parts(text):
+    """Keep provider requests below the per-call limit without dropping a long answer."""
+    parts = []
+    text = text.strip()
+    while len(text) > 880:
+        end = max(text.rfind(sep, 0, 879) for sep in ("। ", ". ", "? ", "! ")) + 1
+        if end < 440:
+            end = text.rfind(" ", 0, 880)
+            if end <= 0:
+                end = 880
+        parts.append(text[:end].strip())
+        text = text[end:].strip()
+    if text:
+        parts.append(text)
+    return parts
