@@ -93,6 +93,14 @@ RULESETS: dict[str, RuleSet] = _load()
 
 def screen_all(facts: Facts) -> list[ScreeningResult]:
     results = [screen(facts, RULESETS["PMAY-G"])]
+    from app.domain.catalog import HILLS, area
+    if area(facts)=="urban":
+        results[0].hits.append(RuleHit("urban","PMAY-G gramin ghar ke liye hai",RULESETS["PMAY-G"].source_url,
+                                      "You specified an urban location. PMAY-G is for rural housing."))
+        results[0].status="LIKELY_EXCLUDED"
+    if state_code(facts.state) in HILLS:
+        results[0].assistance_inr = 130000
+        results[0].assistance_label = "regional estimate, confirm locally"
     if state_code(facts.state) == "JH":
         results.append(screen(facts, RULESETS["AAY"]))
     return results

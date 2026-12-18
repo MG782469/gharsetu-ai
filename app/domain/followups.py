@@ -32,6 +32,8 @@ def schedule_for(case: Case, now: datetime) -> list[Followup]:
         nxt = next((i for i in range(1, 6) if status.get(f"stage_{i}") != TaskStatus.DONE), None)
         if nxt:
             out.append(Followup(case.id, now + timedelta(days=STAGE_PHOTO_AFTER_DAYS), "stage_photo", {"stage": nxt}))
+            if case.scheme_choice == "SELF":
+                return out
             out.append(Followup(case.id, now + timedelta(days=INSTALMENT_CHECK_AFTER_DAYS), "instalment_check",
                                 {"stage": nxt}))
     return out

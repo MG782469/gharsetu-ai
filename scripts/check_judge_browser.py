@@ -82,12 +82,16 @@ def walkthrough(page, base, retry=False):
         "@consent:yes",
         "I am Ramesh Lal from Bero village, Ranchi district, Jharkhand. "
         "Our family earns Rs 9000 per month and has Rs 40000 in savings.",
-        "@confirm:yes", "40000", "@confirm:yes", "@scheme:PMAY-G", "aadhaar_sample.png",
+        "@confirm:yes", "40000", "@confirm:yes", "@qa:options", "@qa:back", "@scheme:PMAY-G", "aadhaar_sample.png",
         "land_record_mismatch.png", "pan_sample.png", "land_record_corrected.png",
+        "What should I do if my name is not included in the PMAY-G beneficiary list?",
         "@cost:start", "Sundarpur, Ranchi", "834006", "1", "expenses 6000",
         "@confirm:yes", "@fund:own_labour", "@fund:terms", "@fund:shg_loan_12",
     ):
         data = step(item)
+        if "beneficiary list" in item:
+            assert data["replies"][0]["kind"] == "scheme_info"
+            assert "Panchayat" in data["replies"][0]["text"]
         if item == "land_record_mismatch.png":
             assert any(r["kind"] == "blocker" for r in data["replies"])
     cid = data["case_id"]
@@ -98,6 +102,9 @@ def walkthrough(page, base, retry=False):
     assert step("status")["replies"][0]["data"]["passport"]["readiness_pct"] == 80
     # One extra family turn to exercise the previous 41st-request failure.
     assert step("status")["replies"][0]["data"]["passport"]["readiness_pct"] == 80
+    page.locator("[data-family-qr]").last.click()
+    page.locator('a[download^="GharSetu"]').last.wait_for()
+    assert page.locator('img[alt$="Passport QR"]').last.evaluate("img => img.decode().then(() => img.naturalWidth > 0)")
     phone("bank")
     page.click("#otpGo")
     bank("request_pack")
@@ -105,6 +112,8 @@ def walkthrough(page, base, retry=False):
     agree("share_readiness_pack")
     phone("bank")
     page.get_by_text("Pending decision", exact=True).first.wait_for()
+    bank("passport")
+    page.locator("#roleExtra .qrcard a").last.wait_for()
     bank("sanction_loan")
     phone("family")
     assert step("status")["replies"][0]["data"]["passport"]["readiness_pct"] == 100

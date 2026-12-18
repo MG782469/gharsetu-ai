@@ -31,6 +31,7 @@ from app.channel.meta import MetaClient, verify_signature
 from app.channel.whatsapp import Inbound, parse_inbound
 from app.config import Settings
 from app.domain import approval as appr
+from app.domain.catalog import NAMES, selected_results
 from app.domain.followups import message_hi
 from app.domain.models import BlockerType
 from app import roles as roles_mod
@@ -439,7 +440,8 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
         return {"case": data, "passport": _plain(asdict(svc.passport(case_id))),
                 "events": _plain([dict(asdict(e), agent=EVENT_AGENT.get(e.type, "supervisor")) for e in repo.events(case_id, 100)]),
                 "approvals": _plain([asdict(a) for a in repo.approvals(case_id)]),
-                "screening": _plain([asdict(r) for r in svc.screening(case_id)]),
+                "scheme_name": NAMES.get(c.scheme_choice),
+                "screening": _plain([asdict(r) for r in selected_results(c, svc.screening(case_id))]),
                 "cost": _plain(asdict(cost)) if cost else None, "cash": _plain(asdict(cash)) if cash else None,
                 "money": svc.funding_state(c), "can_apply": svc._apply_ready(c),
                 "funding_options": svc.funding_options(case_id), "followups": _plain([asdict(f) for f in repo.followups(case_id)]),
@@ -554,6 +556,21 @@ def create_app(settings: Settings | None = None, *, llm=None, repo=None, clock=d
         svc.log(case_id, "PASSPORT_SIGNED", {"version": c.version, "did": issuer.did, "code": code})
         return {"case_version": c.version, "jws": jws, "verify_url": f"{base}/verify#{jws}", "short_url": short, "did": issuer.did,
                 "qr_svg": segno.make(short, error="m").svg_inline(scale=4, dark="#3b0d1a")}
+
+    @app.post("/api/channel/passport")
+    def family_passport(request: Request):
+        sid = request.headers.get("X-Session-Id", "").strip()
+        if not sid or len(sid) > 100:
+            raise HTTPException(404, "No family session")
+        delay = limiter.retry_after("passport:" + sid)
+        if delay:
+            raise HTTPException(429, "Try again later", headers={"Retry-After": str(delay)})
+        c = repo.get_case_by_phone(svc.case_key("web", scoped_sender(sid)))
+        if not c or c.consent_at is None:
+            raise HTTPException(404, "Start your case and confirm consent first")
+        signed = sign_passport(c.id, str(request.base_url))
+        return JSONResponse({k: signed[k] for k in ("short_url", "qr_svg", "case_version")},
+                            headers={"Cache-Control": "no-store"})
 
     @app.get("/api/cases/{case_id}/credential", dependencies=[Depends(worker)])
     def credential(case_id: str, request: Request):

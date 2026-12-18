@@ -14,7 +14,8 @@ from typing import Callable, TypedDict
 
 from langgraph.graph import END, StateGraph
 
-from app.ai import fallbacks, rag
+from app.ai import fallbacks, housing_qa
+from app.domain.catalog import CATALOG, CORE, NAMES, local_options, eligible_choice, mention
 from app.agents import journey as J
 from app.agents.roster import agent_name
 from app.domain.places import parcel_request
@@ -88,7 +89,7 @@ def valid_button(bid: str | None) -> bool:
         houses = "|".join(map(re.escape, HOUSE_HI))
         funds = "|".join(map(re.escape, FUND_BUTTON_TITLE))
         _BUTTON_PATTERNS = re.compile(
-            rf"(consent|confirm|erase):(yes|no)|fact:({facts}):(yes|no)|scheme:(PMAY-G|AAY)"
+            rf"(consent|confirm|erase):(yes|no)|fact:({facts}):(yes|no)|scheme:(PMAY-G|AAY|SELF|JANMAN|BLC|S-[A-Z]{{2}})|private:[0-9]{{1,12}}|qa:(options|compare|back|amount|apply|docs|compare:(JANMAN|BLC|S-[A-Z]{{2}}))"
             rf"|scan:(yes|no):[a-f0-9]{{16}}|house:({houses})(:[1-9])?|funding:plan|fund:({funds}|shg_loan_12|terms)(:v[0-9]{{1,12}})?|(approve|reject):({actions}):\d{{1,6}}"
             rf"|progress:instalment:[1-5]:(yes|no)|status(:\w+)?|script:(deva|latn)|lang:(en|hi)|cost:(start|skip)|qa:ask")
     return bool(bid) and bool(_BUTTON_PATTERNS.fullmatch(bid))
@@ -155,7 +156,7 @@ def _apply_script(llm, replies: list[dict]) -> list[dict]:
     """Turn every reply text and button title into Devanagari in one call; ids and audio never change."""
     slots = []
     for r in replies:
-        if r.get("kind") == "scan_review":
+        if r.get("kind") in ("scan_review","scheme_info","scheme_options"):
             continue  # Never rewrite names or parcel numbers during transliteration.
         if r.get("text"):
             slots.append((r, None))
@@ -217,6 +218,9 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
             if r.assistance_inr:
                 line += f" — sahayata {format_inr(r.assistance_inr)} ({r.assistance_label})"
             lines.append(line)
+            if not r.hits:
+                d = CATALOG[r.scheme]
+                lines.append("   • " + d["region"] + " · " + d["hi"])
             for h in r.hits[:2]:
                 lines.append(f"   • {h.text_hi}")
             if r.unverified_items:
@@ -236,6 +240,33 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
         svc.set_pending(c.id, _ask=field)
         return _r("question", J.t(J.lang_of(c), "q_" + field), field=field)
 
+    def directory(c, L):
+        en = L == J.EN
+        choices = list(local_options(c.facts))
+        cards = []
+        for key in choices:
+            d = CATALOG[key]
+            state = d["region"]
+            title = d["name"]
+            if key=="BLC" and c.facts.household_income_month_inr is not None:
+                annual=format_inr(c.facts.household_income_month_inr * 12)
+                title+=(" · Estimated yearly income " if en else " · Saalana aay ka andaaza ")+annual
+            reason = d["fit" if en else "hi"]
+            benefit = d["benefit" if en else "hiBenefit"]
+            label = "Check only if" if en else "Tabhi dekhein jab"
+            if d["kind"] == "legacy":
+                label = "Historical listing, check current availability" if en else "Purani listing, abhi khuli hai ya nahi jaanchein"
+            cards.append(f"{title} · {state}\n{label} — {reason}.\n{benefit}.\n{d['office']} · {d['source']}")
+        out = []
+        for i,card in enumerate(cards):
+            k = choices[i]
+            out.append(_r("scheme_options", card, [{"id":"scheme:"+k,"title":"Select" if en else "Chunein"},
+                                                    {"id":"qa:compare:"+k,"title":"Compare" if en else "Tulna"}]))
+        out.append(_r("resume", "These are leads for local verification. No grant is counted." if en else
+                      "In vikalpon ko daftar mein jaanchein. Budget mein madad ₹0 hai.",
+                      [{"id":"qa:back","title":"All choices" if en else "Sab vikalp"}]))
+        return out
+
     def scheme_recommendation(c, results) -> list[dict]:
         L = J.lang_of(c)
         lines = [J.t(L, "schemes_intro")]
@@ -244,6 +275,9 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
             if r.assistance_inr and r.status != "LIKELY_EXCLUDED":
                 line += " — " + J.t(L, "assist", v=format_inr(r.assistance_inr), label=r.assistance_label)
             lines.append(line)
+            if not r.hits:
+                d = CATALOG[r.scheme]
+                lines.append("   • " + d["region"] + " · " + d["fit" if L == J.EN else "hi"])
             for h in r.hits[:2]:
                 lines.append(f"   • {h.text_en if L == J.EN else h.text_hi}")
             pending = [J.FIELD_LABEL[L].get(f, f.replace("_", " ")) for f in r.unknown_fields][:4]
@@ -259,6 +293,16 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
                           [{"id": f"scheme:{r.scheme}", "title": r.scheme} for r in options[:3]]))
         else:
             out.append(_r("none_fit", J.t(L, "none_fit"), [{"id": "cost:start", "title": J.t(L, "btn_cost")}]))
+        svc.set_pending(c.id, _ask="scheme")
+        buttons = [{"id":"scheme:SELF","title":"No scheme" if L == J.EN else "Bina yojana"}]
+        if options:
+            buttons.append({"id":"qa:compare","title":"Compare" if L == J.EN else "Tulna karein"})
+        extra = list(local_options(c.facts))
+        if extra:
+            buttons.append({"id":"qa:options","title":"More options" if L == J.EN else "Aur vikalp"})
+        names = [NAMES[k] for k in extra]
+        out.append(_r("scheme_options", ("Also check if relevant · " if L == J.EN else "Laagu ho toh dekhein · ") +
+                      " / ".join(names) if names else NAMES["SELF"],buttons))
         return out
 
     def correction_needed(c) -> list[dict]:
@@ -281,6 +325,10 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
         L = J.lang_of(c)
         steps = J.PROCESS.get(c.scheme_choice or "")
         out = [_r("verified", J.t(L, "verified"))]
+        if c.scheme_choice == "SELF":
+            out.append(_r("process","Self-funded plan. No government assistance or application." if L == J.EN else "Apne paise ka plan. Koi sarkari madad ya aavedan nahi."))
+        elif not steps and c.scheme_choice in CATALOG:
+            out.append(housing_qa.answer(c,"how to apply?",L == J.EN))
         if steps:
             body = [J.t(L, "process_intro", s=J.SCHEME_NAME.get(c.scheme_choice, c.scheme_choice))]
             body += [f"{i}. {x}" for i, x in enumerate(steps[L], 1)]
@@ -333,6 +381,8 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
         if sel:
             lines.append("Scheme amounts and payment dates are assumptions. Official approval is pending."
                          if L == J.EN else "Yojana ki rakam aur kisht ka samay andaaza hai. Sarkari manzoori baaki hai.")
+        if c.scheme_choice not in CORE and c.scheme_choice:
+            lines.append(("No grant counted. This is a standalone house budget." if L == J.EN else "Is budget mein sarkari madad ₹0 maani hai."))
         return [_r("cost", "\n".join(lines), total_inr=est.total_inr, floors=floors, pincode=f.pincode,
                    region_factor=factor, gap_inr=max(0, gap)),
                 *money_prompts(svc.repo.get_case(c.id)), _r("any_query", J.t(L, "any_query"))]
@@ -379,6 +429,12 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
             return budget + [_r("loan_pending", f"Request {ref} · Loan pending. Open Bank / SHG to request the summary. Approve sharing on the family phone, then simulate sanction at the bank. Check My status afterwards."
                        if J.lang_of(c) == J.EN else f"Request {ref} · Loan ki manzoori baaki hai. Bank / SHG se summary maangein, family phone par Haan dein. Bank mein simulated manzoori ke baad Mera status dekhein.")]
         if svc.review_ready(c) and not (c.facts_pending.get("_await") or {}).get("action") == "share_readiness_pack":
+            if c.scheme_choice == "SELF":
+                return [_r("private_ready", "Budget covered. Start tracking your own build without an application?" if J.lang_of(c)==J.EN else "Budget taiyaar hai. Bina aavedan kaam track karein?",
+                           [{"id":f"private:{c.version}", "title":"Track build" if J.lang_of(c)==J.EN else "Kaam dekhein"}])]
+            if c.scheme_choice not in CORE:
+                d = CATALOG[c.scheme_choice]
+                return [_r("review_pending",d["name"] + " · " + ("Verify current rules and payments with " if J.lang_of(c)==J.EN else "Niyam aur kisht yahan jaanchein — ")+d["office"]+"\n"+d["source"])]
             result = next((r for r in svc.screening(c.id) if r.scheme == c.scheme_choice), None)
             if not svc._apply_ready(c) and result:
                 field = next((f for f in ASK_ORDER if f in result.unknown_fields and getattr(c.facts, f) is None), None)
@@ -421,7 +477,7 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
                     return [ask(c, field)]
             return cost_reply(c)
         # 2. scheme suggestions, then the family's choice
-        if not c.scheme_choice:
+        if not c.scheme_choice or pend.get("_ask")=="scheme":
             if pend.get("_ask") == "scheme" and "scheme_shown" in emitted:
                 return []
             results = svc.run_screening(c.id, final=True)
@@ -599,6 +655,8 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
         # Keep its numbers out of the general purpose language model.
         if parcel_request(text) is not None:
             return {"understanding": None, "events": events + ["understand: local parcel question"]}
+        if housing_qa.is_question(text,c):
+            return {"understanding":None, "events":events+["scheme question: local retrieval"]}
         # Skip remote interpretation only for commands or unambiguous guided answers.
         raw = (text or "").strip()
         asked = c.facts_pending.get("_ask")
@@ -637,7 +695,7 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
             r = "help"
         elif ib.kind == "button":
             prefix = (ib.button_id or "").split(":")[0]
-            r = {"scan": "document", "consent": "consent", "confirm": "confirm", "fact": "facts", "scheme": "scheme",
+            r = {"private":"scheme", "scan": "document", "consent": "consent", "confirm": "confirm", "fact": "facts", "scheme": "scheme",
                  "house": "cost", "funding": "funding", "fund": "funding", "approve": "approval",
                  "reject": "approval", "status": "status", "progress": "progress", "script": "script",
                  "cost": "cost", "qa": "qa", "lang": "lang"}.get(prefix, "help")
@@ -645,6 +703,10 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
             r = "document"
         elif parcel_request(ib.text) is not None:
             r = "facts"
+        elif housing_qa.is_question(ib.text,c):
+            r = "qa"
+        elif c.facts_pending.get("_ask")=="scheme" and ((ib.text or "").lower().strip() in {"self funded","self-funded","no scheme","bina yojana","बिना योजना"} or mention(ib.text or "")):
+            r = "scheme"
         else:
             pend = c.facts_pending
             i = u.intent if u else Intent.OTHER
@@ -897,44 +959,78 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
         ib, c, u = state["inbound"], case(state), state.get("understanding")
         L = J.lang_of(c)
         chosen = (ib.button_id or "").split(":", 1)[1] if ib.kind == "button" else (u.scheme if u else None)
+        if (ib.button_id or "").startswith("private:"):
+            if svc.begin_private_build(c.id,int(chosen)):
+                return {"results":[_r("private_start","Tracking started. Send a foundation photo." if L==J.EN else "Tracking shuru. Neev ki photo bhejein.")]}
+            return {"results":[_r("error","Refresh My status to check your current plan.")]}
+        if ib.kind != "button":
+            if (ib.text or "").strip().lower() in {"self funded","self-funded","no scheme","bina yojana","बिना योजना"}:
+                chosen="SELF"
+            elif mention(ib.text or ""):
+                chosen=mention(ib.text)[0]
         if not chosen:
             return {"results": qa_answer(c, ib.text or "")}
-        ok = {r.scheme for r in svc.screening(c.id) if r.status != "LIKELY_EXCLUDED"}
-        if chosen not in ok:
+        if not eligible_choice(c.facts,chosen) or svc._status(c,"apply")==TaskStatus.DONE:
             return {"results": [_r("error", J.t(L, "not_available", s=chosen))] + next_prompts(c, set())}
+        if (c.scheme_choice or chosen not in CORE) and c.facts_pending.get("_ask")!="scheme":
+            return {"results":[_r("error","Choose from the current options.")]}
         svc.choose_scheme(c.id, chosen)
         svc.set_pending(c.id, _ask=None)
-        return {"results": [_r("scheme_chosen", J.t(L, "scheme_chosen", s=J.SCHEME_NAME.get(chosen, chosen)))]
+        change = [{"id":"qa:back","title":"Change scheme" if L==J.EN else "Yojana badlein"}]
+        if chosen not in CORE:
+            text = NAMES[chosen]+(" · No subsidy counted in your budget. " if L==J.EN else " · Budget mein subsidy nahi jodi hai. ")
+            if chosen!="SELF":
+                text += ("Explore only. Verify eligibility and intake with " if L==J.EN else "Pehle jaanch karayein — ")+CATALOG[chosen]["office"]
+                text += (". Ask about this option here. The document checklist below is for a separate home budget, not an official application." if L==J.EN else ". Yahin sawaal poochhein. Neeche ke kagaz ghar ke alag budget ke liye hain, sarkari aavedan ke liye nahi.")
+            return {"results":[_r("scheme_chosen",text,change)] + next_prompts(case(state),set())}
+        return {"results": [_r("scheme_chosen", J.t(L, "scheme_chosen", s=J.SCHEME_NAME.get(chosen, chosen)),change)]
                 + next_prompts(case(state), set())}
 
     def qa_answer(c, question: str) -> list[dict]:
         """A doubt about the scheme or the process: answered from the cited official texts, never from memory."""
         L = J.lang_of(c)
-        if c.facts_pending.get("_stage") == "cost_done" and any(w in question.lower() for w in (
-                "cost", "kharch", "price", "estimate", "rate", "kitna")):
-            est = svc.cost(c)
-            if est:
-                return [_r("cost_summary", f"🧱 {format_inr(est.total_inr)} ({est.label}) — "
-                           + ", ".join(f"{st.index}) {format_inr(st.cost_inr)}" for st in est.stages)),
-                        _r("any_query", J.t(L, "any_query"))]
-        q = f"{c.scheme_choice or ''} {question}".strip()
-        cites = rag.search(svc.repo, llm, q, 2)
-        info = rag.scheme_answer(question, cites)
-        info["draft_hi"] = info["draft_hi"].replace("Is sawaal par official text mein seedhi jaankari nahi mili.",
-                                                    J.t(L, "no_answer"))
-        if L == J.EN:
-            info["draft_hi"] = info["draft_hi"].replace(AUTHORITY_NOTE, J.t(L, "authority"))
-        # not rephrased: the AI could drop the source line or the Gram Sabha note
-        tail = next_prompts(c, set()) if not c.facts_pending.get("_process") else []
-        if not tail:
-            tail = [_r("any_query", J.t(L, "any_query"))] if c.facts_pending.get("_stage") == "cost_done" else [
-                _r("offer_cost", J.t(L, "offer_cost"), [{"id": "cost:start", "title": J.t(L, "btn_cost")}])]
-        return [info] + tail
+        pend = c.facts_pending
+        if pend.get("_stage")=="cost_done" and svc.cost(c) and not housing_qa.is_question(question,c) and any(w in question.lower() for w in ("cost","kharch","estimate","price","rate")):
+            est=svc.cost(c)
+            return [_r("cost_summary",f"🧱 {format_inr(est.total_inr)} — "+", ".join(f"{st.index}) {format_inr(st.cost_inr)}" for st in est.stages))]
+        info=housing_qa.answer(c,question,L==J.EN)
+        if pend.get("_await") or pend.get("facts"):
+            return [info,_r("resume","Your earlier confirmation is still pending." if L==J.EN else "Pehle wali pushti abhi baaki hai.")]
+        if pend.get("_ask")=="scheme":
+            return [info,_r("resume","Return to your options when ready." if L==J.EN else "Taiyaar hon toh vikalp dekhein.",
+                            [{"id":"qa:back","title":"All choices" if L==J.EN else "Sab vikalp"}])]
+        if pend.get("_stage")=="cost_done" and not pend.get("_ask"):
+            return [info,_r("resume",J.t(L,"any_query"),[{"id":"status","title":"My status" if L==J.EN else "Mera status"}])]
+        return [info]+next_prompts(c,set())
 
     def qa(state: TurnState):
         ib, c = state["inbound"], case(state)
+        if ib.button_id == "qa:back" or (ib.text or "").lower().strip() in housing_qa.CHANGE:
+            if (svc._status(c,"apply")==TaskStatus.DONE or c.facts_pending.get("_await")
+                    or c.facts_pending.get("facts") or not all(getattr(c.facts,f) is not None for f in J.INTAKE)):
+                return {"results":[_r("resume","Finish the pending step or start a new case.")]}
+            return {"results":scheme_recommendation(c,svc.screening(c.id))}
+        if ib.button_id == "qa:options":
+            return {"results": directory(c,J.lang_of(c)) if c.facts_pending.get("_ask")=="scheme" else next_prompts(c,set())}
+        if (ib.button_id or "").startswith("qa:compare:"):
+            key=ib.button_id.split(":")[-1]
+            if key in local_options(c.facts):
+                other=c.scheme_choice if c.scheme_choice in CATALOG and c.scheme_choice!=key else "PMAY-G"
+                return {"results":qa_answer(c, "compare "+NAMES[other]+" vs "+NAMES[key])}
+            return {"results":[_r("error","Refresh the scheme options.")]}
+        if ib.button_id == "qa:compare":
+            return {"results":qa_answer(c,"compare")}
+        shortcuts = {
+            "qa:amount": ("How much money and who pays?", "Amount & payment", "Rakam aur kisht"),
+            "qa:apply": ("Where to apply?", "Where to apply", "Kahan jaayein"),
+            "qa:docs": ("Documents required?", "Documents", "Kagaz"),
+        }
+        if ib.button_id in shortcuts:
+            return {"results":qa_answer(c,shortcuts[ib.button_id][0])}
         if ib.button_id == "qa:ask":
-            return {"results": [_r("ask_question", J.t(J.lang_of(c), "ask_question"))]}
+            L = J.lang_of(c)
+            buttons = [{"id":key,"title":item[1 if L==J.EN else 2]} for key,item in shortcuts.items()]
+            return {"results": [_r("ask_question", J.t(L, "ask_question"), buttons if c.scheme_choice in CATALOG else [])]}
         return {"results": qa_answer(c, ib.text or "")}
 
     def lang(state: TurnState):

@@ -56,8 +56,11 @@ def build_pack(case: Case, screening: list[ScreeningResult], cost: CostEstimate 
     land = {"irrigated_acres": f.land_acres_irrigated, "unirrigated_acres": f.land_acres_unirrigated,
             "village": land_doc.village if land_doc else None, "khata_no": land_doc.khata_no if land_doc else None,
             "plot_no": land_doc.plot_no if land_doc else None}
-    sel = next((r for r in screening if r.scheme == case.scheme_choice), None)
-    if sel:
+    from app.domain.catalog import NAMES
+    sel = next((r for r in screening if r.scheme in (case.scheme_choice, NAMES.get(case.scheme_choice))), None)
+    if case.scheme_choice == "SELF":
+        scheme = {"scheme":"Self-funded", "status":"No scheme", "assistance_inr":0}
+    elif sel:
         scheme = {"scheme": sel.scheme, "status": sel.status, "assistance_inr": sel.assistance_inr,
                   "note": sel.authority_note}
     else:  # a possible match is not a choice: nothing is assumed until the family picks

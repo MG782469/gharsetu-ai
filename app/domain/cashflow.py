@@ -41,8 +41,10 @@ class CashPlan:
     choices: list[str] = field(default_factory=list)
 
 
-def scheme_inflows(scheme: str, n_stages: int = 5, delay_stage: int | None = None) -> list[int]:
+def scheme_inflows(scheme: str, n_stages: int = 5, delay_stage: int | None = None, *, high_region=False) -> list[int]:
     flows = list(_INFLOWS.get(scheme, [0] * n_stages))[:n_stages]
+    if high_region and scheme == "PMAY-G" and len(flows) == 5:
+        flows[-1] += 10000  # illustrative timing only
     if delay_stage and 1 <= delay_stage <= n_stages:
         k = delay_stage - 1
         if k + 1 < n_stages:

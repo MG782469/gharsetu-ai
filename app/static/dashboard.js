@@ -154,7 +154,7 @@
           <div class="card" style="margin-top:14px"><h3><svg class="hi" aria-hidden="true"><use href="/static/icons.svg#clipboard"/></svg>Kaam ki yojana (task plan)</h3>${orderTasks(c.tasks).map(taskRow).join('')}</div>
         </div>
         <div>
-          <div class="card"><h3><svg class="hi" aria-hidden="true"><use href="/static/icons.svg#shield"/></svg>Yojana jaanch (rules, AI nahi)</h3><ul class="plain">${screening}</ul><div class="foot">Gram Sabha / official verification final hai.</div></div>
+          <div class="card"><h3><svg class="hi" aria-hidden="true"><use href="/static/icons.svg#shield"/></svg>Yojana jaanch (rules, AI nahi)</h3>${d.scheme_name ? '<b>'+esc(d.scheme_name)+'</b>' : ''}<ul class="plain">${screening}</ul><div class="foot">Gram Sabha / official verification final hai.</div></div>
           <div class="card" style="margin-top:14px"><h3><svg class="hi" aria-hidden="true"><use href="/static/icons.svg#rupee"/></svg>Kharcha aur paisa</h3>
             ${d.cost ? `<div>Ghar: <b>${esc(d.cost.house_type)}</b> · kul <b>${inr(d.cost.total_inr)}</b> <span class="badge b-mut">${esc(d.cost.label)}</span></div>` : '<div class="fixhi">Abhi ghar ka size nahi chuna</div>'}
             ${cash ? `<table style="margin-top:6px"><tr><th></th><th>Kharcha</th><th>Aaya</th><th>Bacha</th></tr>${cash}</table>

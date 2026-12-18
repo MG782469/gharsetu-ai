@@ -1,5 +1,7 @@
 # 🏠 GharSetu AI — zameen se pakka ghar tak
 
+[Finale demo, scheme coverage and verification steps](docs/FINALE.md)
+
 **An agentic AI caseworker that walks a rural family from land they own to a pucca home, in a WhatsApp-style chat in English or Hindi. Voice and live WhatsApp need provider configuration.**
 
 Tech4Bharat · Theme: Real Estate & Land · **PS 1.1 "Rural families cannot turn land they own into a home"** · Agentic AI track · Team GharSetu (BIT Mesra)

@@ -55,6 +55,10 @@ def build_passport(case: Case, screening: list[ScreeningResult], cash: CashPlan 
         (CHECK_LABELS[3], _done(case, "scheme_screening")),
         (CHECK_LABELS[4], _done(case, "funding_plan") and money_arranged(cash, case.funding_choice)),
     ]
+    if case.scheme_choice == "SELF":
+        checks[3] = ("Bina yojana ka faisla", True)
+    elif case.scheme_choice and case.scheme_choice not in ("PMAY-G", "AAY"):
+        checks[3] = (CHECK_LABELS[3], False)
     pct = round(100 * sum(ok for _, ok in checks) / len(checks))
     nt = next_task(case.tasks)
     if nt is None:
@@ -68,6 +72,10 @@ def build_passport(case: Case, screening: list[ScreeningResult], cash: CashPlan 
     if nt and nt.key == "apply" and not checks[-1][1]:
         next_step = ("Bank / SHG ki manzoori baaki hai" if cash and cash.loan_inr and not loan_sanctioned(case.funding_choice)
                      else "Paise ka plan dobara jaanchein")
+    if case.scheme_choice == "SELF" and nt and nt.key == "apply" and checks[-1][1]:
+        next_step = "Apne ghar ka kaam track karein"
+    if case.scheme_choice and case.scheme_choice not in ("PMAY-G","AAY","SELF") and nt and nt.key=="apply":
+        next_step = "Yojana ki jaanch sthaniya daftar mein karayein"
     blockers = [{"type": t.blocker.type.value, "reason_hi": t.blocker.reason_hi, "owner": t.blocker.owner}
                 for t in open_blockers(case.tasks) if t.blocker]
     schemes = [{"scheme": r.scheme, "status": r.status, "status_hi": STATUS_HI[r.status],
@@ -102,7 +110,7 @@ def render_whatsapp(p: Passport) -> str:
     return text if len(text) <= 1024 else text[:1000] + "…\n_" + p.footnote + "_"
 
 
-CHECK_EN = {CHECK_LABELS[0]: "Land details", CHECK_LABELS[1]: "Documents (Aadhaar + land papers)",
+CHECK_EN = {"Bina yojana ka faisla": "No-scheme plan selected", CHECK_LABELS[0]: "Land details", CHECK_LABELS[1]: "Documents (Aadhaar + land papers)",
             CHECK_LABELS[2]: "Names match", CHECK_LABELS[3]: "Scheme check", CHECK_LABELS[4]: "Money arranged (no gap, loan sanctioned)"}
 STATUS_EN = {"POTENTIAL_MATCH": "possible match", "UNVERIFIED": "possible (checks pending)",
              "LIKELY_EXCLUDED": "likely not eligible"}
