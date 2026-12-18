@@ -44,8 +44,7 @@
     const m = await api('/api/impact');
     const tiles = [['cases', 'Cases'], ['blockers_caught', 'Rukawatein pakdi'], ['cases_ready', 'Paise ka plan taiyaar'], ['avg_days_blocked', 'Ausat din ruke'],
       ['actions_approved', 'Family ki Haan'], ['actions_simulated', 'Simulated kaam'], ['followups_sent', 'Follow-ups bheje']];
-    $('tiles').innerHTML = tiles.map(([k, l]) => `<div class="tile"><b>${esc(m[k])}</b><span>${l}</span></div>`).join('')
-      + `<div class="lbl">Impact panel — ${esc(m.label)} (sirf is demo ke cases)</div>`;
+    $('tiles').innerHTML = tiles.map(([k, l]) => `<div class="tile"><b>${esc(m[k])}</b><span>${l}</span></div>`).join('');
   }
 
   async function loadCases() {
@@ -181,17 +180,9 @@
       </div>`;
   }
 
-  const OPS_HI = { turn: 'Poora jawab', understand: 'Samajhna', document: 'Kagaz padhna', reply: 'Jawab likhna',
-    devanagari: 'Hindi lipi', listen: 'Voice sunna' };
-  async function loadOps() {
-    const o = await api('/api/ops');
-    const parts = Object.entries(o.ops).map(([k, v]) => `<span>${esc(OPS_HI[k] || k)}: <b>p50 ${v.p50_ms} ms</b> · p95 ${v.p95_ms} ms · ${v.ok}/${v.calls} ok${v.retries ? ' · ' + v.retries + ' retry' : ''}</span>`);
-    $('ops').innerHTML = `<span>📈 <b>AI health</b></span>` + (parts.join('') || '<span>abhi koi AI call nahi</span>')
-      + `<span>backup model: <b>${o.backup_model_used}</b></span><span>outage pause: <b>${o.outages}</b></span><span>(server start se, message ka koi text nahi rakha jaata)</span>`;
-  }
   async function refresh() {
     if (locked) return;  // no prompt loop: the worker unlocks on purpose
-    try { await Promise.all([loadCases(), loadImpact(), loadOps().catch(() => {})]); await loadCase(); } catch (e) { /* retry next tick */ }
+    try { await Promise.all([loadCases(), loadImpact()]); await loadCase(); } catch (e) { /* retry next tick */ }
   }
 
   document.addEventListener('click', async (e) => {

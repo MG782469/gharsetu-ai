@@ -1,8 +1,8 @@
 /* Serve the last good shell while the host wakes. Never cache API replies,
    uploaded documents, worker data or an infrastructure loading page. */
-const CACHE = 'gharsetu-shell-v12';
-const SHELL = ['/', '/chat', '/mic-check', '/static/mic-check.js?v=4', '/static/gs.css?v=3', '/static/chat.css?v=8', '/static/voice.js?v=4', '/static/chat.js?v=17',
-  '/static/roles.js?v=6', '/static/icons.svg'];
+const CACHE = 'gharsetu-shell-v18';
+const SHELL = ['/', '/chat', '/mic-check', '/static/mic-check.js?v=4', '/static/gs.css?v=3', '/static/chat.css?v=12', '/static/voice.js?v=4', '/static/chat.js?v=22',
+  '/static/roles.js?v=7', '/static/icons.svg'];
 
 const pages = new Map([['/', 'index.html'], ['/chat', 'chat.html'], ['/mic-check', 'mic-check.html']]);
 function usable(path, response) {

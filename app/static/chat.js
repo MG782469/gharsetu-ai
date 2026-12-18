@@ -43,7 +43,7 @@
       cashTitle: '💰 Money at each stage', cashHead: ['Cost', 'In', 'Left'], cashFoot: 'Instalment timing = assumption · costs indicative',
       readiness: 'Readiness', nextStep: 'Next step', readAloud: '🔊 Read aloud', start: 'Start 👋',
       intro: 'Namaste 🙏 I am GharSetu. From your land to a pucca home — schemes, documents, cost — I help at every step.\nType, or hold 🎤 to speak.',
-      chips: ['My status', 'Documents', 'House cost', 'Read aloud', 'Type a message'], sendStatus: 'my status', sendCost: 'house cost',
+      chips: ['Read aloud', 'My status', 'Documents', 'House cost', 'Type a message'], sendStatus: 'my status', sendCost: 'house cost',
       langBtn: 'हिं', langTitle: 'हिंदी में बात करें', photoSent: '📷 Photo sent', traceOn: 'Agent trace on', traceOff: 'Agent trace off' },
     hi: { memFull: 'Phone ki memory bhar gayi — photo chhoti karein', today: 'Aaj', yesterday: 'Kal', earlier: 'Pehle',
       offlineQ: 'Offline hain — network aate hi message chala jayega 🕓', reconnect: 'jud rahe hain… message bhejna baaki',
@@ -56,7 +56,7 @@
       cashTitle: '💰 Har stage ka paisa', cashHead: ['Kharcha', 'Aaya', 'Bacha'], cashFoot: 'Yojana kisht ka samay = assumption · kharcha indicative',
       readiness: 'Taiyaari', nextStep: 'Agla kadam', readAloud: '🔊 Sunao', start: 'Shuru karein 👋',
       intro: 'Namaste 🙏 Main GharSetu hoon. Zameen se pakka ghar tak — yojana, kagaz, kharcha — har kadam mein saath.\nLikh kar ya 🎤 dabaa kar bol kar baat karein.',
-      chips: ['Mera status', 'Kagaz', 'Ghar ka kharcha', 'Sunao', 'Message likhein'], sendStatus: 'mera status', sendCost: 'ghar ka kharcha',
+      chips: ['Sunao', 'Mera status', 'Kagaz', 'Ghar ka kharcha', 'Message likhein'], sendStatus: 'mera status', sendCost: 'ghar ka kharcha',
       langBtn: 'EN', langTitle: 'Switch to English', photoSent: '📷 Photo bheji', traceOn: 'Agent trace on', traceOff: 'Agent trace off' },
   };
   let lang = localStorage.getItem('gs_lang') === 'hi' ? 'hi' : 'en';
@@ -71,9 +71,68 @@
     return '<span class="tick" title="Bheja">✓</span>';
   }
 
+  function schemeList(m) {
+    const hi=lang==='hi', cards=m.data.cards;
+    const tr=(en,h)=>hi?h:en;
+    const closed=m.expired || m.chosen;
+    const pick=(key,title,ok=true)=>{
+      const id='scheme:'+key, chosen=m.chosen===id;
+      return `<button type="button" data-mid="${esc(m.id)}" data-bid="${esc(id)}" data-title="${esc(title)}" ${closed||!ok?'disabled':''}>${chosen?'✓ ':''}${key==='SELF'?esc(title):chosen?tr('Selected','Chuni gayi'):tr('Select','Chunein')}</button>`;
+    };
+    const self=tr('No Yojna Selected','Bina yojana');
+    return `<section class="scheme-list"><strong>${tr('Housing schemes','Awas yojanaein')}</strong>
+      <p>${tr('Choose one option. Benefits cannot be combined in this plan.','Ek vikalp chunein. Is plan mein do yojanaon ki madad nahi jodi jaati.')}</p>
+      <div class="self-choice">${pick('SELF',self)}<small>${tr('Continue with ₹0 scheme assistance','Yojana se ₹0 maankar aage badhein')}</small></div>
+      ${cards.map((c,i)=>`<article class="scheme-item">
+        <small>${esc(c.region)} · ${esc(c.status)}</small>
+        <strong>${esc(c.name)}${m.data.current===c.key?tr(' (current)',' (abhi chuni hai)'):''}</strong>
+        <p>${esc(c.fit)}</p><b>${esc(c.benefit)}</b>
+        <p>${esc(c.office)} · ${/^https?:\/\//.test(c.source)?`<a href="${esc(c.source)}" target="_blank" rel="noopener">${tr('Source','Srot')}</a>`:''}</p>
+        ${c.pending?`<details><summary>${tr('Checks pending','Jaanch baaki')}</summary>${esc(c.pending)}</details>`:''}
+        <div class="scheme-actions">${pick(c.key,c.name,c.selectable)}
+        <button type="button" data-compare="${i}" data-mid="${esc(m.id)}" aria-expanded="false">${tr('Compare','Tulna')}</button></div>
+        <div class="comparison" hidden></div></article>`).join('')}
+      <small>${esc(m.data.authority)}</small></section>`;
+  }
+
+  function revealInChat(el) {
+    if (!el) return;
+    if (!log.hidden) log.closest('.app').scrollIntoView({block:'nearest',behavior:'instant'});
+    log.scrollTop+=el.getBoundingClientRect().top-log.getBoundingClientRect().top-8;
+  }
+
+  function compareCards(button,other) {
+    const m=hist.find(x=>x.id===button.dataset.mid);
+    if (!m?.data?.cards) return;
+    const cards=m.data.cards, i=Number(button.dataset.compare);
+    const panel=button.parentElement.nextElementSibling;
+    if (other===undefined && !panel.hidden) {
+      panel.hidden=true; button.setAttribute('aria-expanded','false'); revealInChat(button.closest('article')); return;
+    }
+    const hi=lang==='hi', a=cards[i], b=cards[other] || cards.find(c=>c!==a);
+    const rows=[['status','Status','Sthiti'],['benefit','Benefit','Madad'],['fit','Who it fits','Kiske liye'],['office','Contact','Daftar']];
+    panel.hidden=false; button.setAttribute('aria-expanded','true');
+    panel.innerHTML=`<label>${hi?'Tulna karein':'Compare with'}<select data-compare-with>
+      ${cards.map((c,j)=>j===i?'':`<option value="${j}" ${c===b?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
+      <table><thead><tr><th>${esc(a.name)}</th><th>${esc(b.name)}</th></tr></thead><tbody>
+      ${rows.map(([key,en,h])=>`<tr><th colspan="2">${hi?h:en}</th></tr><tr><td>${esc(a[key])}</td><td>${esc(b[key])}</td></tr>`).join('')}
+      </tbody></table>`;
+    if (other===undefined) revealInChat(panel.previousElementSibling);
+    else panel.querySelector('select').focus({preventScroll:true});
+  }
+  log.addEventListener('change',e=>{
+    if (e.target.matches('[data-compare-with]')) compareCards(e.target.closest('article').querySelector('[data-compare]'),Number(e.target.value));
+  });
+
   function body(m) {
+    if (m.kind==='choose_scheme' && m.data?.cards) return schemeList(m);
     const d = m.data || {};
     if (m.img) return `<img class="photo" src="${m.img}" alt="photo">` + (m.text ? `<div>${fmt(m.text)}</div>` : '');
+    if ((m.audio || m.localVoice) && m.dir==='in' && replyForAudio(m)) {
+      return `<button type="button" class="reply-play" data-reply-play="${esc(m.id)}" aria-pressed="false">${lang==='hi'?'▶ Jawab sunao':'▶ Play reply'}</button>
+        ${m.audio ? `<details class="reply-original"><summary>${lang==='hi'?'Asli audio':'Original audio'}</summary>
+        <audio controls preload="none" src="${esc(m.audio)}"></audio></details>` : ''}`;
+    }
     if (m.audio) return `<audio controls preload="none" src="${esc(m.audio)}"></audio>`;
     if (m.kind === 'passport' && d.passport) {
       const p = d.passport;
@@ -88,7 +147,7 @@
         <div class="foot">${esc(p.footnote)}</div>
         <button class="speak" data-family-qr>${lang==='hi'?'Naya passport QR':'Get latest passport QR'}</button>
         <div aria-live="polite"></div>
-        <button class="speak" data-say="${esc(lang === 'hi' ? d.tts_hi || m.text : m.text)}">${ui('readAloud')}</button>`;
+        <button class="speak" data-say="${esc(m.readout || (lang === 'hi' ? d.tts_hi || m.text : m.text))}">${ui('readAloud')}</button>`;
     }
     if (m.kind === 'funding' && d.rows) {
       const rows = d.rows.map((r) => `<tr class="${r.shortfall_inr ? 'gap' : ''}"><td>Stage ${r.stage}</td><td>${inr(r.cost_inr)}</td><td>${inr(r.inflow_inr)}</td><td>${inr(r.balance_inr)}</td></tr>`).join('');
@@ -101,7 +160,18 @@
     if (m.kind === 'receipt') {
       return `<div class="receipt">${fmt(m.text)}</div>`;
     }
-    const cls = m.kind === 'approval_request' ? 'approval' : m.kind === 'blocker' ? 'blocker' : m.kind === 'role_update' ? 'role_update' : '';
+    if (m.dir === 'in' && ['scheme','scheme_options','scheme_chosen','scheme_info','case_answer','funding_chosen','funding_options','cost','invalid_budget','edit_preview','plan_changed','loan_pending','process','checks_pending','loan_terms'].includes(m.kind)) {
+      const names = [...new Set([...(m.data?.citations||[]).map(c=>c.title),m.data?.scheme_name,'PMAY-G','PMAY-U 2.0 BLC','Abua Awas Yojana','PM-JANMAN housing','AAY'].filter(Boolean))];
+      const terms = names.sort((a,b)=>b.length-a.length).map(s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|');
+      const pattern = new RegExp('('+terms+'|₹[0-9,]+(?:\\.\\d+)?(?: lakh)?|[0-9]+%|Family labour|remaining gap|Kul mazdoori ki bachat|Estimated labour saving|Missing documents|Important|Invalid input)','gi');
+      return String(m.text||'').split('\n').map((line,i)=>{
+        const formatted = line.split(/(https?:\/\/[^\s]+)/g).map(part =>
+          /^https?:\/\//.test(part) ? fmt(part) : esc(part).replace(pattern,'<strong>$1</strong>')).join('');
+        const heading = line.startsWith('📋') || (!i && ['scheme_options','invalid_budget','edit_preview','plan_changed','scheme_chosen'].includes(m.kind));
+        return heading ? '<strong>'+formatted+'</strong>' : formatted;
+      }).join('\n');
+    }
+    const cls = m.kind === 'approval_request'  ? 'approval' : m.kind === 'blocker' ? 'blocker' : m.kind === 'role_update' ? 'role_update' : '';
     return cls ? `<div class="${cls}">${fmt(m.text)}</div>` : fmt(m.text);
   }
 
@@ -110,7 +180,7 @@
     const fresh = !row;
     if (fresh) { row = document.createElement('div'); row.id = 'm-' + m.id; row.className = 'row ' + m.dir; }
     let btns = '';
-    if (m.buttons && m.buttons.length) {
+    if (m.buttons && m.buttons.length && !m.data?.cards) {
       btns = '<div class="btns">' + m.buttons.map((b) => {
         const chosen = m.chosen === b.id;
         return `<button data-mid="${m.id}" data-bid="${esc(b.id)}" data-title="${esc(b.title)}" ${(m.chosen || m.expired) ? 'disabled' : ''} class="${chosen ? 'chosen' : ''}">${chosen ? '✔ ' : ''}${esc(b.title)}</button>`;
@@ -128,9 +198,9 @@
       }).join('')+'</div>';
     }
     if (m.voiceSource && !m.retried) {
-      const label = m.retryProfile === 'hindi' ? 'Gnani · Hindi' : 'Gnani · Hindi + English';
+      const label = lang==='hi'?'Dobara pehchano':'Retry transcription';
       btns += '<div class="btns"><button data-retry-voice="'+esc(m.id)+'">'+
-        (lang==='hi'?'Dobara sunein · ':'Retry clip · ')+label+'</button></div>';
+        label+'</button></div>';
     }
     const card = ['passport', 'funding'].includes(m.kind) && m.data ? ' card' : '';
     row.innerHTML = `<div class="msg${card}">${body(m)}${btns}<div class="meta">${m.time || ''} ${tick(m)}</div></div>`;
@@ -176,6 +246,17 @@
     }
   }
   function showReplies(replies, trace, request) {
+    if (replies.some(r => ['plan_changed','invalid_budget','readback','edit_preview'].includes(r.kind))) {
+      for (const old of hist) {
+        if (old.expired || old.chosen) continue;
+        const changed = replies.some(r=>r.kind==='plan_changed');
+        if ((changed && ['approval_request','readback','choose_scheme','scheme_options','question','edit_preview','private_ready'].includes(old.kind)) ||
+            (old.kind==='readback' && replies.some(r=>['readback','invalid_budget'].includes(r.kind))) ||
+            (old.kind==='edit_preview' && replies.some(r=>r.kind==='edit_preview'))) {
+          old.expired=true; render(old);
+        }
+      }
+    }
     if (replies.some(r => ['choose_scheme','scheme_chosen'].includes(r.kind))) {
       for (const m of hist) if (!m.expired && m.buttons?.some(b => b.id.startsWith('scheme:'))) {
         m.expired = true; render(m);
@@ -186,24 +267,33 @@
         old.expired = true; render(old);
       }
     }
-    if (replies.some(r => ['funding_options','loan_terms','funding_chosen','loan_pending','receipt','need_cost','cost'].includes(r.kind))) {
+    if (replies.some(r => ['funding_options','loan_terms','funding_chosen','loan_pending','receipt','need_cost','cost','plan_changed','scheme_chosen'].includes(r.kind))) {
       expireOffers(hist);
     }
+    // Consolidate the text-only screening summary and selections into one interactive message.
+    const deck=replies.find(r=>r.kind==='choose_scheme' && r.data?.cards);
+    if (deck) {
+      const summary=replies.find(r=>r.kind==='scheme');
+      if (summary?.readout) Object.assign(deck,{readout:summary.readout,readout_lang:summary.readout_lang});
+      replies=replies.filter(r=>r.kind!=='scheme');
+    }
+    const turn = uid();
     replies.forEach((r, i) => {
-      const m = { dir: 'in', kind: r.kind, text: r.text, buttons: r.buttons, data: r.data };
+      const m = { dir: 'in', turn, readout:r.readout, readLang:r.readout_lang, kind: r.kind, text: r.text, buttons: r.buttons, data: r.data };
       if (request?.kind === 'audio' && !r.data?.hindi_alternative && !request.retryId && ['voice_preview','voice_failed'].includes(r.kind)) {
         m.voiceSource=request.qid;
         m.retryProfile = request.profile === 'hindi' || (request.profile === 'auto' && lang==='hi') ? 'codemix' : 'hindi';
       }
       if (r.type === 'audio') { m.audio = r.url; m.kind = 'audio'; }
       if (i === replies.length - 1 && trace) m.trace = trace;
-      if (r.data?.heard && !r.data.hindi_alternative) add({dir:'in', kind:'transcript', text:(lang === 'hi' ? 'Maine suna: ' : 'I heard: ') + r.data.heard});
+      if (r.kind !== 'voice_preview' && r.data?.heard && !r.data.hindi_alternative) add({dir:'in', kind:'transcript', text:(lang === 'hi' ? 'Maine suna: ' : 'I heard: ') + r.data.heard});
       if (r.kind === 'voice_preview' && r.data?.heard) {
         if (r.data.hindi_alternative) {
           m.text=lang==='hi'?'Gaon, tehsil aur number jaanchein. Ek jawab chunein, phir sudhaar kar bhejein.':
             'Check village, tehsil and numbers. Tap a version to edit before sending.';
           add(m); return;
         }
+        m.text=(lang==='hi'?'Maine suna: ':'I heard: ')+r.data.heard;
         const previous = request?.retryId && hist.find(x => x.id===request.retryId);
         if (!text.value.trim() || (previous && text.dataset.voiceDraft && text.value === previous.data?.heard)) {
           text.value = r.data.heard; text.dataset.voiceDraft = "1";
@@ -211,8 +301,8 @@
           setAction();
           text.focus();
         } else {
-          m.text = lang === 'hi' ? 'Aapka draft surakshit hai. Sune hue shabd copy karke bhejein.' :
-            'Your draft is unchanged. Copy the transcript above to use it.';
+          m.text = lang === 'hi' ? 'Draft nahi badla. Maine suna: '+r.data.heard :
+            'Draft unchanged. I heard: '+r.data.heard;
         }
       }
       add(m);
@@ -224,11 +314,30 @@
       }
       window.dispatchEvent(new CustomEvent('gs-reply', { detail: r.kind }));  // the demo guide ticks its steps
     });
+    const group=hist.filter(m=>m.turn===turn);
+    const voiceAnswer=request?.reviewed_voice && !replies.some(r=>['erased','voice_preview','consent','rate_limited'].includes(r.kind));
+    const main=voiceAnswer && primaryReply(group);
+    let note=group.find(m=>m.kind==='audio' && m.audio);
+    if (main && !note) note=add({dir:'in',kind:'audio',localVoice:true,turn});
+    if (deck) {
+      const card=group.find(m=>m.data?.cards);
+      revealInChat(document.getElementById('m-'+card.id));
+    }
+    // Only play the immediate response to a confirmed voice message. Never replay
+    // history, background polls, a transcript preview, or an older queued request.
+    if (main && request.qid===liveVoice && !queue.length && !document.hidden && !log.hidden &&
+        !reading && !rec && !holding && ![...log.querySelectorAll('audio')].some(el=>!el.paused)) {
+      readReply(main,note.audio,note.id);
+    }
   }
 
   /* ---------- sending with offline queue ---------- */
+  let liveVoice=null;
+  document.addEventListener('visibilitychange',()=>{ if (document.hidden) liveVoice=null; });
   function enqueue(item, bubble) {
+    stopSpeech();
     const m = add(Object.assign({ dir: 'out', status: navigator.onLine ? 'sent' : 'pending' }, bubble));
+    liveVoice=item.reviewed_voice && navigator.onLine ? m.id : null;
     queue.push(Object.assign({ qid: m.id, msg_id: uid() }, item)); save();
     if (!navigator.onLine) toast(ui('offlineQ'));
     flush();
@@ -315,6 +424,7 @@
         }
         if (j?.replies?.some(r => r.kind === 'erased')) newCase();
         showReplies(j?.replies || [], j?.trace, q);
+        if (q.qid===liveVoice) liveVoice=null;
       }
     } finally { flushing = false; typing(false); }
   }
@@ -327,7 +437,7 @@
   }
   function sendText(t) { t = t.trim(); if (!t) return; enqueue({ text: t }, { text: t }); }
   function sendButton(id, title) {
-    if (id === 'lang:en' || id === 'lang:hi') setLang(id.slice(5));
+    if (id === 'lang:en' || id === 'lang:hi') { stopSpeech(); setLang(id.slice(5)); }
     enqueue({ button_id: id }, { text: title });
   }
 
@@ -337,6 +447,9 @@
     localStorage.setItem('gs_lang', lang);
     document.documentElement.lang = lang === 'hi' ? 'hi' : 'en';
     const t = ui('chips');
+    const labels = lang==='hi' ? ['Yojana badlein','Jagah badlein','Bachat aur nivesh badlein'] :
+      ['Change scheme','Change location','Update savings and investment'];
+    document.querySelectorAll('[data-plan]').forEach((b,i)=>{ b.textContent=labels[i]; });
     [...$('chips').querySelectorAll('button span')].forEach((b, i) => { b.textContent = t[i]; });
     $('chips').querySelector('[data-send]').dataset.send = ui('sendStatus');
     $('chips').querySelectorAll('[data-send]')[1].dataset.send = ui('sendCost');
@@ -385,6 +498,7 @@
   function blobToDataUrl(b) { return new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); }); }
   async function recStart(e) {
     if (text.value.trim() || rec || holding) return;
+    stopSpeech();
     e.preventDefault();
     if (action.setPointerCapture && e.pointerId != null) action.setPointerCapture(e.pointerId);
     const recordingSid = sid;
@@ -438,14 +552,158 @@
   text.addEventListener('input', () => { if (!text.value.trim()) delete text.dataset.voiceDraft; setAction(); text.style.height = 'auto'; text.style.height = Math.min(110, text.scrollHeight) + 'px'; });
   text.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendDraft(); } });
 
-  /* ---------- read aloud (browser voice; Gnani Timbre audio comes as an audio reply when live) ---------- */
-  function say(t) {
-    if (!('speechSynthesis' in window)) { toast(ui('noTts')); return; }
-    const clean = String(t).replace(/[*_]/g, '').replace(/[\u{1F300}-\u{1FAFF}☀-➿]/gu, '').replace(/https?:\/\/\S+/g, '');
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(clean); u.lang = lang === 'hi' ? 'hi-IN' : 'en-IN'; u.rate = 0.95;
-    const v = speechSynthesis.getVoices().find((x) => x.lang && x.lang.toLowerCase().startsWith(lang)); if (v) u.voice = v;
-    speechSynthesis.speak(u);
+  /* One audio source at a time. Reuse audio from the same bot turn only. */
+  const listenButton = $('chips').querySelector('[data-speak]');
+  let reading = null;
+  function busySpeech(active) {
+    for (const btn of log.querySelectorAll('[data-reply-play]')) {
+      const playing = active && reading?.replyId === btn.dataset.replyPlay;
+      btn.setAttribute('aria-pressed',String(playing));
+      btn.textContent = playing ? (lang==='hi'?'■ Roko':'■ Stop') : (lang==='hi'?'▶ Jawab sunao':'▶ Play reply');
+    }
+    listenButton.setAttribute('aria-pressed',String(active));
+    listenButton.querySelector('span').textContent = active ? (lang==='hi'?'Roko':'Stop') : ui('chips')[0];
+  }
+  function stopSpeech() {
+    const current = reading;
+    reading = null;
+    clearTimeout(current?.timer);
+    current?.detach?.();
+    if (current?.voice) window.speechSynthesis?.cancel();
+    if (current?.audio) { current.audio.pause(); current.audio.removeAttribute('src'); }
+    log.querySelectorAll('audio').forEach(el => { if (!el.paused) el.pause(); });
+    busySpeech(false);
+  }
+  busySpeech(false);
+  log.addEventListener('play', e => {
+    if (e.target.tagName !== 'AUDIO') return;
+    if (reading) {
+      const active = reading; reading = null;
+      clearTimeout(active.timer);
+      active.detach?.();
+      if (active.voice) window.speechSynthesis?.cancel();
+      active.audio?.pause(); busySpeech(false);
+    }
+    log.querySelectorAll('audio').forEach(el => { if (el !== e.target) el.pause(); });
+  },true);
+  window.addEventListener('pagehide',stopSpeech);
+  // Some devices report an empty voice list until the first voiceschanged event.
+  window.speechSynthesis?.getVoices?.();
+  function say(value, clip, locale=lang, englishFallback='', replyId=null) {
+    if (reading) { stopSpeech(); return; }
+    stopSpeech();
+    const clean = String(value || '').replace(/(?:Source:\s*)?https?:\/\/\S+/gi,'')
+      .replace(/[*_]|[\u{1F300}-\u{1FAFF}☀-➿]/gu,' ').replace(/\s+/g,' ').trim();
+    if (!clean) { toast(lang==='hi'?'Abhi koi jawab nahi':'No reply yet'); return; }
+    const state = reading = {replyId};
+    busySpeech(true);
+    const fail = () => { if (reading===state) { stopSpeech(); toast(ui('noTts')); } };
+    const speakLocally = (wait=true) => {
+      if (reading!==state) return;
+      const synth = window.speechSynthesis;
+      if (!synth || !window.SpeechSynthesisUtterance) return fail();
+      if (wait && !synth.getVoices().length && synth.addEventListener) {
+        const ready = () => {
+          synth.removeEventListener('voiceschanged',ready);
+          clearTimeout(state.timer);
+          speakLocally(false);
+        };
+        state.detach=()=>synth.removeEventListener("voiceschanged",ready);
+        state.timer=setTimeout(ready,700);
+        synth.addEventListener('voiceschanged',ready);
+        return;
+      }
+      const voicesAvailable=synth.getVoices();
+      const useEnglish = englishFallback && voicesAvailable.some(v=>/^en[-_]/i.test(v.lang))
+        && !voicesAvailable.some(v=>/^hi(?:[-_]|$)/i.test(v.lang));
+      if (useEnglish) {
+        locale='en';
+        toast('Hindi voice nahi mili. English mein suna rahe hain.');
+      }
+      const chunks = [];
+      let part = '';
+      for (const word of (useEnglish ? englishFallback : clean).split(' ')) {
+        if (part && (part.length+word.length>145 || (part.length>55 && /[.!?।]$/.test(part)))) {
+          chunks.push(part); part='';
+        }
+        part += (part?' ':'') + word;
+      }
+      if (part) chunks.push(part);
+      function next() {
+        if (reading!==state) return;
+        clearTimeout(state.timer);
+        if (!chunks.length) { reading=null; busySpeech(false); return; }
+        try {
+          const chunk = chunks.shift();
+          const u = state.voice = new SpeechSynthesisUtterance(chunk);
+          const language = /[\u0900-\u097f]/.test(chunk) ? 'hi' : locale;
+          u.lang = language+'-IN'; u.rate = 0.93;
+          const voices = synth.getVoices().filter(v=>v.lang?.toLowerCase().split(/[-_]/)[0]===language);
+          const preferred = voices.find(v=>v.lang.replace('_','-').toLowerCase()===u.lang.toLowerCase()) || voices[0];
+          if (preferred) u.voice = preferred;
+          u.onend = next;
+          u.onerror = fail;
+          state.timer = setTimeout(fail, 30000);
+          if (synth.paused) synth.resume();
+          synth.speak(u);
+        } catch { fail(); }
+      }
+      next();
+    };
+    if (!clip) return speakLocally();
+    try {
+      const player = state.audio = new Audio(clip);
+      const fallback = () => {
+        if (reading!==state || state.audio!==player) return;
+        clearTimeout(state.timer); state.audio=null; player.pause(); speakLocally();
+      };
+      player.onplaying = () => { if (state.audio===player) clearTimeout(state.timer); else player.pause(); };
+      player.onwaiting = () => {
+        if (state.audio===player) { clearTimeout(state.timer); state.timer=setTimeout(fallback,4500); }
+      };
+      player.onended = () => { if (reading===state && state.audio===player) stopSpeech(); };
+      player.onerror = fallback;
+      state.timer = setTimeout(fallback,4500);
+      player.play()?.catch(fallback);
+    } catch { speakLocally(); }
+  }
+
+  function readLastTurn() {
+    if (reading) { stopSpeech(); return; }
+    const incoming = [...hist].reverse().filter(m=>m.dir==='in' && (m.text || m.readout));
+    const last = incoming[0]?.kind==='any_query' && !incoming[0].turn && incoming[1] ? incoming[1] : incoming[0];
+    if (!last) return toast(lang==='hi'?'Abhi koi jawab nahi':'No reply yet');
+    const group = last.turn ? hist.filter(m=>m.turn===last.turn && m.dir==='in') : [last];
+    const main = primaryReply(group) || last;
+    const clip = group.find(m=>m.kind==='audio' && m.audio)?.audio;
+    readReply(main,clip);
+  }
+
+  function primaryReply(group) {
+    return group.find(m=>m.readout) ||
+      group.find(m=>m.text && !['any_query','sample_match','stored','transcript'].includes(m.kind));
+  }
+
+  function replyForAudio(note) {
+    if (note.turn) return primaryReply(hist.filter(m=>m.turn===note.turn && m.dir==='in' && !m.audio));
+    // Legacy chats lack turn IDs. Never cross a user message or another recording.
+    for (let i=hist.indexOf(note)-1; i>=0; --i) {
+      const prev=hist[i];
+      if (prev.dir!=='in' || prev.audio || prev.turn) break;
+      if (primaryReply([prev])) return prev;
+    }
+    return null;
+  }
+
+  function readReply(main,clip,replyId=null) {
+    if (main.kind==='intro' && lang==='hi') return say('नमस्ते। मैं घर सेतु हूँ। योजना, कागज़ और घर के खर्च में आपकी मदद करूँगा। लिखिए या माइक दबाकर बोलिए।');
+    // Older chats saved only the Roman Hindi error, sometimes with a stale audio clip.
+    if (main.kind==='voice_failed' && /^Awaaz sunai nahi di/i.test(main.text || '')) {
+      return say('मुझे आपकी आवाज़ नहीं सुनाई दी। माइक के पास फिर से बोलिए, या संदेश लिखकर भेजिए।',
+        main.data?.voice_reason ? clip : null, 'hi', 'I could not hear you. Please speak closer to the microphone or type your message.',replyId);
+    }
+    const message = main.readout || main.data?.heard || (lang==='hi' && main.data?.tts_hi) || main.text;
+    say(message,clip,main.readLang || lang,'',replyId);
   }
 
   async function familyQR(button) {
@@ -491,6 +749,17 @@
   log.addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b) return;
+    if (b.hasAttribute('data-compare')) return compareCards(b);
+    if (b.hasAttribute('data-reply-play')) {
+      const id=b.dataset.replyPlay;
+      if (reading?.replyId===id) return stopSpeech();
+      const note=hist.find(m=>m.id===id && m.dir==='in' && (m.audio || m.localVoice));
+      const main=note && replyForAudio(note);
+      if (!main) return toast(lang==='hi'?'Asli audio chalaayein':'Use original audio');
+      if (reading) stopSpeech();
+      // Use Sunao's browser speech path directly, even when a server clip exists.
+      return readReply(main,null,id);
+    }
     if (b.hasAttribute('data-family-qr')) { familyQR(b); return; }
     if (b.dataset.say !== undefined) { say(b.dataset.say || b.closest('.msg').innerText); return; }
     if (b.dataset.pick) {
@@ -528,25 +797,26 @@
         toast(lang === 'hi' ? 'Sthiti ki jaanch jaari hai…' : 'Status check already queued…');
         return;
       }
-      sendButton('status', ui('chips')[0]);
-    } else if (b.dataset.send === ui('sendCost')) sendButton('cost:start', ui('chips')[2]);
+      sendButton('status', ui('chips')[1]);
+    } else if (b.dataset.send === ui('sendCost')) sendButton('cost:start', ui('chips')[3]);
     else if (b.dataset.send) sendText(b.dataset.send);
     else if (b.dataset.docs) $('file').click();
-    else if (b.dataset.speak) {
-      const last = [...hist].reverse().find((m) => m.dir === 'in' && m.text);
-      if (last) say((lang === 'hi' && last.data && last.data.tts_hi) || last.text);
-    }
+    else if (b.dataset.speak) readLastTurn();
   });
   $('btnScript').addEventListener('click', () => {
     const next = lang === 'hi' ? 'en' : 'hi';
     sendButton('lang:' + next, next === 'hi' ? 'हिंदी / Hindi' : 'English');
   });
+  document.querySelectorAll('[data-plan]').forEach(b => b.addEventListener('click', () => {
+    closeMenu();
+    sendButton(b.dataset.plan, b.textContent);
+  }));
   $('btnTrace').addEventListener('click', () => {
     closeMenu();
     showTrace = !showTrace; localStorage.setItem(LS.trace, showTrace ? '1' : '0');
     toast(showTrace ? ui('traceOn') : ui('traceOff')); redraw();
   });
-  function newCase() { localStorage.removeItem('gs_story'); localStorage.removeItem('gs_seen_' + sid);
+  function newCase() { stopSpeech(); localStorage.removeItem('gs_story'); localStorage.removeItem('gs_seen_' + sid);
     delete text.dataset.voiceDraft; text.value = ""; setAction();
     clearTimeout(retryTimer);retryTimer=null;retryMs=4000;
     window.dispatchEvent(new Event('gs-new-case')); sid = uid(); localStorage.setItem(LS.sid, sid); hist = []; queue = []; save(); redraw(); }
@@ -613,7 +883,7 @@
     }
     const latestScan = [...hist].reverse().find(m => ['scan_review','document','retake','doc_busy'].includes(m.kind));
     for (const m of hist) if (m.kind==='scan_review' && (m!==latestScan || Date.now()-m.ts>=300000)) m.expired=true;
-    const latest = [...hist].reverse().find(m => ['funding_options','loan_terms','funding_chosen','loan_pending','receipt','need_cost','cost'].includes(m.kind));
+    const latest = [...hist].reverse().find(m => ['funding_options','loan_terms','funding_chosen','loan_pending','receipt','need_cost','cost','plan_changed','scheme_chosen'].includes(m.kind));
     expireOffers(hist, latest);
     hist.forEach((m) => {
       if (m.kind === 'intro') {
@@ -630,7 +900,7 @@
     const data = await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(blob); });
     enqueue({ kind: 'image', file: data }, { img: data });
   }
-  window.GSChat = { poll, newCase, sendImageUrl, sendText, toast, scroll };
+  window.GSChat = { stopSpeech, poll, newCase, sendImageUrl, sendText, toast, scroll };
 
   setStatus(); redraw(); setAction(); flush();
   // offline shell: next time the chat opens even without network (messages wait in the queue)

@@ -24,7 +24,7 @@ EVENT_HI = {
     "PHOTO_ACCEPTED": "Photo maan li gayi", "INSTALMENT_REPORTED": "Kisht ki khabar di", "ROLE_ACTION": "Daftar / bank ne kaam kiya",
     "PASSPORT_SIGNED": "Passport sign hua", "ASSISTED_MODE": "JanAI Café ne madad ki", "LOAN_SANCTIONED": "SHG loan manzoor",
 }
-INTERNAL_EVENTS = {"LLM_FALLBACK"}  # for the worker's audit view, not the family's card
+INTERNAL_EVENTS = {"LLM_FALLBACK", "CHAT_TOPIC"}  # for the worker's audit view, not the family's card
 
 
 @dataclass

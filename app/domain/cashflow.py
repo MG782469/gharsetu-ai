@@ -157,7 +157,7 @@ def funding_options(plan: CashPlan, savings_inr: int | None = None, stage_costs:
     options = []
     if "own_labour" not in choices:
         after = plan_with(savings_inr, stage_costs, inflows, {**choices, "own_labour": 0})
-        options.append({"key": "own_labour", "title_hi": "Parivaar khud aadhi mazdoori kare (MGNREGA din bhi jodein)",
+        options.append({"key": "own_labour", "title_hi": "Parivaar khud aadhi mazdoori kare",
                         "effect_inr": plan.max_shortfall_inr - after.max_shortfall_inr,
                         "remaining_gap_inr": after.max_shortfall_inr, "resolves": after.max_shortfall_inr == 0,
                         "label": "assumption"})

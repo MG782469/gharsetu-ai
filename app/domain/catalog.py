@@ -65,3 +65,47 @@ def mention(text):
                "JANMAN":r"jan[- ]?man|जनमन"}
     return [k for k,d in CATALOG.items() if d["name"].lower() in q or
             (k in aliases and re.search(aliases[k],q))]
+
+
+def housing_cards(facts, results, en=True):
+    """Show the full local directory. Selection still uses the case screening rules."""
+    from app.domain.states import state_code
+    state = state_code(facts.state)
+    screened = {r.scheme: r for r in results}
+    available = set(local_options(facts))
+    cards = []
+    for key in ("PMAY-G", "JANMAN", "BLC", *(k for k,d in CATALOG.items() if d["state"] == state and state != "IN")):
+        d = CATALOG[key]
+        result = screened.get(key)
+        selectable = result.status != "LIKELY_EXCLUDED" if result else key in available
+        reason = d["fit" if en else "hi"]
+        benefit = d["benefit" if en else "hiBenefit"]
+        if not selectable:
+            if result and result.hits:
+                reason = " · ".join((h.text_en if en else h.text_hi) for h in result.hits[:2])
+            elif key == "BLC" and area(facts) == "rural":
+                reason = "Urban housing only. Your location is rural." if en else "Sirf shahri ghar ke liye. Aapki jagah gaon hai."
+            elif area(facts) == "urban" and (d["kind"] == "rural" or key == "JANMAN"):
+                reason = "Rural housing only. Your location is urban." if en else "Gramin ghar ke liye. Aapki jagah shehar hai."
+            elif key in ("JANMAN","BLC","S-UK","S-TS") and (facts.house_condition or "").startswith("pucca"):
+                reason = "You reported a pucca home." if en else "Aapne pakka ghar bataya hai."
+            elif key in ("S-UK","S-MH") and facts.prior_housing_benefit:
+                reason = "You reported previous housing assistance." if en else "Aapne pehle ghar ki madad li hai."
+            elif key == "S-AR":
+                reason = "No government employee in the household." if en else "Parivaar mein sarkari karmchari nahi hai."
+            else:
+                reason = ("Estimated annual income exceeds the screening limit. " if en else
+                          "Saalana aay ka andaaza seema se zyada hai. ") + reason
+        if not selectable:
+            status = "Does not match" if en else "Mel nahi khata"
+        elif d["kind"] == "legacy":
+            status = "Past listing · confirm intake" if en else "Purani yojana · pehle jaanchein"
+        elif not result:
+            status = "Explore only · ₹0 budgeted" if en else "Jaanch karein · budget mein ₹0"
+        elif result.status == "POTENTIAL_MATCH":
+            status = "Possible match" if en else "Mel ho sakta hai"
+        else:
+            status = "Checks pending" if en else "Jaanch baaki hai"
+        cards.append(dict(key=key, name=d["name"], region=("Central" if en else "Kendra") if d["state"]=="IN" else d["region"],
+                          status=status, selectable=selectable, fit=reason, benefit=benefit, office=d["office"], source=d["source"]))
+    return sorted(cards, key=lambda item: not item["selectable"])

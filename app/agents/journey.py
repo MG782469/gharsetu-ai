@@ -14,7 +14,7 @@ LANGS = (EN, HI)
 
 # fields asked in the intake, in order ("state" only when the place did not name it)
 INTAKE = ["build_location", "state", "household_income_month_inr", "savings_inr", "investable_inr"]
-COST_FIELDS = ["site_address", "pincode", "desired_floors"]
+COST_FIELDS = ["site_address", "pincode", "place_kind", "floor_sqft", "desired_floors"]
 MONEY_FIELDS = ("household_income_month_inr", "savings_inr", "investable_inr")
 
 DOC_NAMES = {
@@ -111,14 +111,17 @@ T: dict[str, dict[str, str]] = {
                                      HI: "Parivaar ki kul mahine ki aamdani kitni hai? (jaise 12000)"},
     "q_savings_inr": {EN: "How much money have you saved? (e.g. 40000, or 0)",
                       HI: "Aapki bachat kitni hai? (jaise 40000, ya 0)"},
-    "q_investable_inr": {EN: "How much can you invest in the house in total, from your savings or other sources? "
-                             "(e.g. 60000)",
-                         HI: "Ghar mein kul kitna paisa laga sakte hain, bachat ya kahin aur se? (jaise 60000)"},
+    "q_investable_inr": {EN: "How much can you invest from savings? Enter less than your savings. If savings are zero, enter 0.",
+                         HI: "Bachat se kitna laga sakte hain? Bachat se kam rakam likhein. Bachat 0 hai toh 0 likhein."},
     "q_site_address": {EN: "What is the exact location of the plot? (village / town and district)",
                        HI: "Plot ki sahi jagah kya hai? (gaon / shahar aur zila)"},
     "q_pincode": {EN: "What is the PIN code there? (6 digits)", HI: "Wahan ka PIN code kya hai? (6 ank)"},
-    "q_desired_floors": {EN: "How many floors do you want to build? (1, 2 or 3)",
-                         HI: "Kitni manzil banana chahte hain? (1, 2 ya 3)"},
+    "q_place_kind": {EN: "Is the plot in a village, a town or a city? This affects the building rate.",
+                     HI: "Plot gaon, kasbe ya shehar mein hai? Isse lagat ki dar badalti hai."},
+    "q_floor_sqft": {EN: "Built-up area per floor in sq ft? Include walls, exclude the open plot. Enter 100–10,000 or choose an example.",
+                     HI: "Har manzil par kitne sq ft banenge? Deewarein jodein, khuli jagah nahi. 100–10,000 likhein ya misaal chunein."},
+    "q_desired_floors": {EN: "How many floors do you want to build? (1–5, including ground)",
+                         HI: "Kitni manzil banana chahte hain? (ground samet 1 se 5)"},
     "readback": {EN: "I noted: {parts} — is that right?", HI: "Maine likha: {parts} — sahi hai?"},
     "rb_household_income_month_inr": {EN: "{v} family income a month", HI: "{v} mahine ki parivaar ki aamdani"},
     "rb_savings_inr": {EN: "{v} savings", HI: "{v} bachat"},
@@ -183,18 +186,9 @@ T: dict[str, dict[str, str]] = {
     "ask_question": {EN: "Sure — type your question.", HI: "Zaroor — apna sawaal likhein."},
     "offer_cost": {EN: "Would you like an approximate cost for building your house?",
                    HI: "Kya aap ghar banane ka andaazan kharcha jaanna chahte hain?"},
-    "cost_title": {EN: "🧱 Approximate cost: *{total}* for {floors} floor(s) at {place} (PIN {pin}).",
-                   HI: "🧱 Andaazan kharcha: *{total}* — {floors} manzil, {place} (PIN {pin})."},
+    "cost_title": {EN: "🧱 Approximate cost: {total} for {floors} floor(s) at {place} (PIN {pin}).",
+                   HI: "🧱 Andaazan kharcha: {total} — {floors} manzil, {place} (PIN {pin})."},
     "cost_why": {EN: "Why this number (demo rates, not a quotation):", HI: "Yeh rakam kyun (demo rate, quotation nahi):"},
-    "why_area": {EN: "• Size: {area} sq ft ({per} sq ft per floor — two rooms and a kitchen space)",
-                 HI: "• Size: {area} sq ft (har manzil {per} sq ft — do kamre aur rasoi ki jagah)"},
-    "why_rate": {EN: "• Base rate: ₹{rate} per sq ft for brick-and-cement work in rural Jharkhand",
-                 HI: "• Base rate: ₹{rate} prati sq ft, rural Jharkhand mein eent-cement ka kaam"},
-    "why_region": {EN: "• PIN {pin}: ×{f} — {why}", HI: "• PIN {pin}: ×{f} — {why}"},
-    "why_floors": {EN: "• Extra floors: +{pct}% for columns, beams and the staircase",
-                   HI: "• Upar ki manzil: +{pct}% column, beam aur seedhi ke liye"},
-    "why_labour": {EN: "• About {pct}% of the cost is labour (~{days} worker-days at ₹{wage}/day)",
-                   HI: "• Kharche ka lagbhag {pct}% mazdoori (~{days} din, ₹{wage}/din)"},
     "cost_stages": {EN: "By stage: {stages}", HI: "Stage-wise: {stages}"},
     "cost_funds": {EN: "Your money: {own} you can invest{assist} = {have}. {gap}",
                    HI: "Aapka paisa: {own} laga sakte hain{assist} = {have}. {gap}"},

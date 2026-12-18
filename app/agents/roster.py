@@ -32,7 +32,7 @@ NODE_AGENT: dict[str, str] = {
 EVENT_AGENT: dict[str, str] = {
     "CASE_OPENED": "supervisor", "CONSENT": "supervisor", "APPROVED": "supervisor", "APPROVALS_VOIDED": "supervisor",
     "ACTION_SIMULATED": "supervisor", "FAULT_INJECTED": "supervisor", "TIME_SKIP": "supervisor",
-    "DOCUMENT_ADDED": "document", "FACTS_UPDATED": "scheme", "SCREENED": "scheme", "SCHEME_CHOSEN": "scheme",
+    "CHAT_TOPIC": "supervisor", "DOCUMENT_ADDED": "document", "FACTS_UPDATED": "scheme", "SCREENED": "scheme", "SCHEME_CHOSEN": "scheme",
     "COST_PLANNED": "cost", "FUNDING_PLANNED": "finance", "FUNDING_CHOSEN": "finance",
     "INSTALMENT_REPORTED": "finance", "BLOCKER_RAISED": "recovery", "REPLANNED": "recovery",
     "FOLLOWUP_SENT": "recovery", "PHOTO_FLAGGED": "document", "PHOTO_ACCEPTED": "document",

@@ -15,7 +15,7 @@ from app.domain import audit
 from app.domain.amounts import format_inr
 from app.domain.cashflow import (FUNDING_KEYS, CashPlan, format_choices, funding_options, loan_needed, loan_sanctioned, money_arranged, parse_choices,
                                    plan_with, scheme_inflows, simulate)
-from app.domain.cost import CostEstimate, estimate, site_factor
+from app.domain.cost import CostEstimate, estimate, guided_estimate
 from app.domain.followups import Followup, due, schedule_for, stalled_stage
 from app.domain.models import BlockerType, Case, DocFields, Event, Facts, TaskStatus, new_case
 from app.domain.names import name_match
@@ -30,7 +30,7 @@ from app.storage.repo import dumps
 
 FAULTS = {"name_mismatch", "office_unavailable", "instalment_late"}
 _SCREEN_FIELDS = {f.name for f in dc_fields(Facts)} - {"applicant_name", "district", "savings_inr",
-                                                         "desired_house_type", "desired_floors"}
+                                                         "desired_house_type", "desired_floors", "floor_sqft", "place_kind", "pincode", "site_address"}
 
 
 APPLY = "submit_scheme_application"
@@ -238,6 +238,32 @@ class CaseService:
         changed_fields = [k for k, val in facts.to_dict().items() if val is not None and getattr(old, k) != val]
         if not changed_fields:
             return PlanChange(c.tasks)
+        if source=="confirmed_move":
+            # Keep the original file in case storage, but don't count it for the new plot.
+            c.documents=[d for d in c.documents if d.doc_type!="land_record"]
+            for blocker in (BlockerType.DOCUMENT_MISMATCH,BlockerType.OWNER_NOT_APPLICANT):
+                c.tasks=clear_blocker(c.tasks,blocker,self.clock()).tasks
+            for task in c.tasks:
+                if task.key in ("verify_names","collect_documents"):
+                    task.status=TaskStatus.TODO
+            if self.name_problems(c):
+                self._check_names(c)
+            c.scheme_choice=None
+            c.funding_choice=None
+            c.house_type=None
+            c.delay_stage=None
+            c.facts.site_address=None
+            c.facts.district=facts.district
+            c.facts.pincode=None
+            c.facts.desired_floors=None
+            c.facts.place_kind=None
+            c.facts.floor_sqft=None
+            for key in ("_stage","_process","_checking","_await","_ask"):
+                c.facts_pending.pop(key,None)
+            for task in c.tasks:
+                if task.key in ("scheme_screening","choose_scheme","cost_plan","funding_plan") and task.status==TaskStatus.DONE:
+                    task.status=TaskStatus.TODO
+            self._sync_funding_gap(c)
         if (c.facts.land_acres_irrigated is not None or c.facts.land_acres_unirrigated is not None
                 or c.facts.build_location):
             self._complete_if_ready(c, "land_details")
@@ -265,15 +291,17 @@ class CaseService:
         if facts.investable_inr is not None:
             c.facts_pending.pop("_reconfirm_contribution", None)
         if "build_location" in changed_fields and old.build_location:
+            c.facts.place_kind = facts.place_kind
+            c.facts.floor_sqft = facts.floor_sqft
             c.facts.site_address = facts.site_address
             c.facts.district = facts.district
             c.facts.pincode = facts.pincode
         if "site_address" in changed_fields and old.site_address and not facts.pincode:
             c.facts.pincode = None
-        if set(changed_fields) & {"site_address", "build_location", "pincode", "desired_floors"} and c.house_type == "g_plus":
+        if set(changed_fields) & {"site_address", "build_location", "pincode", "desired_floors", "floor_sqft", "place_kind"} and c.house_type == "g_plus":
             c.facts_pending["_stage"] = "cost_asked"
             c.house_type = None
-        if {"savings_inr", "investable_inr", "pincode", "build_location", "site_address", "desired_floors"} & set(changed_fields):
+        if {"savings_inr", "investable_inr", "pincode", "build_location", "site_address", "desired_floors", "floor_sqft", "place_kind"} & set(changed_fields):
             # A changed budget needs a new quote. Never silently resize an approved loan.
             if not loan_sanctioned(c.funding_choice):
                 choices = parse_choices(c.funding_choice)
@@ -424,6 +452,12 @@ class CaseService:
                 if t.key == "funding_plan" and t.status == TaskStatus.DONE:
                     t.status = TaskStatus.TODO
             c.funding_choice = None  # other instalments: the money choices are made again
+            if c.scheme_choice:
+                c.house_type=None
+                self._sync_funding_gap(c)
+                for task in c.tasks:
+                    if task.key=="cost_plan" and task.status==TaskStatus.DONE:
+                        task.status=TaskStatus.TODO
         c.scheme_choice = scheme
         self._complete_if_ready(c, "choose_scheme")
         self._event(c.id, "SCHEME_CHOSEN", {"scheme": scheme}, actor="family")
@@ -433,7 +467,7 @@ class CaseService:
     def plan_cost(self, case_id: str, house_type: str, floors: int = 1) -> CostEstimate:
         c = self._load(case_id)
         v = c.version
-        est = estimate(house_type, floors=floors, factor=site_factor(c.facts.pincode, floors)) if house_type == "g_plus" \
+        est = guided_estimate(c.facts, floors) if house_type == "g_plus" \
             else estimate(house_type, floors=floors)
         if (c.house_type, c.floors) != (house_type, floors):
             c.funding_choice = None  # a loan sized for another house no longer fits
@@ -446,8 +480,8 @@ class CaseService:
     def cost(self, case: Case) -> CostEstimate | None:
         if not case.house_type:
             return None
-        if case.house_type == "g_plus":  # the guided chat's estimate is priced for the site's PIN code
-            return estimate("g_plus", floors=case.floors, factor=site_factor(case.facts.pincode, case.floors))
+        if case.house_type == "g_plus":
+            return guided_estimate(case.facts, case.floors)
         return estimate(case.house_type, floors=case.floors)
 
     def _cash_inputs(self, case: Case):

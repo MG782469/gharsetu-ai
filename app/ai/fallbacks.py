@@ -115,6 +115,18 @@ def answer_for(asked: str | None, text: str | None) -> dict:
             m = re.search(r"(?<![\d.])(\d[\d,]*)(?![\d.])", t)
             amt = int(m.group(1).replace(",", "")) if m else None
         return {asked: int(amt)} if amt is not None and 0 <= amt <= 10**8 else {}
+    if asked == "place_kind":
+        for kind, names in (("village", ("village","gaon","gaav","gram","rural","गाँव","गांव","ग्राम")),
+                            ("town", ("town","small town","kasba","kasbe","कस्बा","कस्बे")),
+                            ("city", ("city","shehar","shahar","shahr","शहर","metro"))):
+            if t.strip(".! ") in names:
+                return {asked: kind}
+        return {}
+    if asked == "floor_sqft":
+        m = re.fullmatch(r"([1-9]\d{2,4}|[1-9]\d?,\d{3})\s*(?:sq\.?\s*ft\.?|square feet|sqft|ft²|वर्ग फुट)?", t)
+        if m and 100 <= (area := int(m[1].replace(",", ""))) <= 10000:
+            return {asked:area}
+        return {}
     if asked == "pincode":
         m = re.search(r"(?<!\d)([1-9]\d{5})(?!\d)", t.replace(" ", ""))
         return {"pincode": m.group(1)} if m else {}
@@ -225,7 +237,7 @@ def labelled_intake(text: str | None) -> dict:
     labels = {
         "household_income_month_inr": r"(?:family |household |monthly )?(?:earns?|income|salary|kamai|aamdani)",
         "savings_inr": r"(?:saved|savings|bachat)",
-        "investable_inr": r"(?:can invest|investable|laga sakte hain)",
+        "investable_inr": r"(?:can invest|investable|investment|invest|nivesh|laga sakte hain)",
         "monthly_expenses_inr": r"(?:monthly expenses|expenses|mahine ka kharcha)",
     }
     number = r"(?:₹|rs\.?|inr)?\s*(\d[\d,]*)(?!\d|\.\d|,\d)(?!\s*(?:lakh|lac|k\b|thousand|hazar|crore))"

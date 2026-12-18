@@ -4,10 +4,10 @@
 
 Start the app using the README. Use a fresh browser session with demo data only. Do not upload personal ID documents. Open /chat and consent.
 
-1. Enter Sundarpur, Ranchi, Jharkhand. Confirm monthly income 9000, savings 40000 and contribution 40000 one by one.
+1. Enter Sundarpur, Ranchi, Jharkhand. Confirm monthly income 9000, savings 50000 and contribution 40000 one by one.
 2. Use Compare for PMAY-G and Abua. More options opens conditional alternatives. Select one route at a time. Type "change scheme" before submission to go back. A pending approval or readback must be resolved first.
 3. Select PMAY-G. Use the sample Aadhaar, mismatched land record, PAN and corrected land record. Ask "What should I do if my name is not included in the PMAY-G beneficiary list?" Then ask "How much money will I avail through this yojna, and where will I get it from?" Look for cited text, then resume the estimate.
-4. Use Sundarpur, Ranchi and PIN 834006, one floor. Compare the funding gap with a separate No scheme run. A fully covered private budget can start construction tracking without sending an application.
+4. Use Sundarpur, Ranchi and PIN 834006, Village, 250 sq ft per floor, one floor. Compare the funding gap with a separate No scheme run. A fully covered private budget can start construction tracking without sending an application.
 5. Open My status, Get latest passport QR and Verify. Save QR downloads an SVG. Share link uses the device share sheet or copies a URL. The URL grants access to the signed snapshot. Use a trusted HTTPS PUBLIC_BASE_URL and a stable private signing key outside local demos. A signature checks integrity, not identity or eligibility. This does not approve the bank's separate request for the readiness pack.
 6. For a state example start a fresh case with Kochi city, Ernakulam, Kerala. Try income 15000, savings 50000 and contribution 40000. Open More options, compare LIFE Mission and select it. Ask about the amount. Where a figure is unverified, check the indicated office.
 
