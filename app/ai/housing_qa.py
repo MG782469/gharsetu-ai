@@ -13,7 +13,7 @@ TOPICS = {
     "documents":r"document|paper|proof|certificate|kagaz|kaagaz|dastave|दस्तावेज|कागज",
     "apply":r"apply|application|where do i go|visit|contact|register|office|where to go|kahan ja|aavedan|avedan|आवेदन|दफ्तर|कहाँ जाना",
     "amount":r"how much|money|grant|benefit|assistance|subsidy|amount|paisa|paise|kitn[aiye]|rakam|राशि|पैस|कितन|लाभ",
-    "payment":r"where .*?(get|from|receive)|where does it come|who funds|transfer|credited|कहां मिलेगा|who pays|disburs|payment|bank|instal+ment|dbt|kisht|kist|kaha[n]? se|kaise mile|किस्त|खात|कहाँ से|कहां से|कैसे मिले",
+    "payment":r"where .*?(get|from|receive)|where does it come|who (?:will |actually )?(?:send|credit|release|provide|transfer|fund|pay)s?\b|which (?:department|ministry|office) (?:pays|sends|releases)|kaun (?:bhej|dega|deta)|कौन (?:भेज|देगा|देता)|transfer|credited|कहां मिलेगा|who pays|disburs|payment|bank|instal+ment|dbt|kisht|kist|kaha[n]? se|kaise mile|किस्त|खात|कहाँ से|कहां से|कैसे मिले",
     "eligibility":r"why.*(?:suggest|recommend|this scheme|this yojana)|suit me|right for me|mere liye|eligible|eligibility|qualify|criteria|who can|exclusion|kaun|patrata|paatrata|पात्र|योग्य|कौन",
 }
 COMPARE = r"compare|comparison|difference|versus|\bvs\b|farq|antar|तुलना|अंतर"
@@ -171,6 +171,7 @@ def answer(c, question, english, *, scope=None, requested_topics=None):
             lines.append("No verified cash amount for this case." if english else "Is case ki nakad rakam ki pushti nahi hai.")
         missing = [t for t in requested if t not in passages]
         unresolved = {
+            "missed_survey": ("a correction procedure for a missed survey", "सर्वे छूटने पर सुधार कैसे होगा"),
             "disability": ("a disability-related exception or preference", "दिव्यांगता के लिए क्या छूट है"),
             "prior": ("the effect of an earlier housing benefit", "पहले मिली सहायता का क्या असर है"),
             "residence": ("a minimum period of residence", "कितने साल का निवास चाहिए"),

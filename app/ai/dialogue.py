@@ -78,6 +78,8 @@ def intercept(text,c):
         return False
     if search.constraints(q) and (c.scheme_choice or mention(q) or re.search(r"nahi|nhi|नहीं|without|rent|kiray",q)) and not re.search(r"^(change|switch|select|choose) ",q):
         return True
+    if re.search(search.MISSED_SURVEY,q):
+        return True
     if q in {"my status","mera status"}:
         return False
     if re.search(search.MORE,q) or re.search(search.STATUS,q) or re.fullmatch(r"(?:docs?|documents[?]|documents needed|eligibility|amount|apply|application process|how to apply|कागज़|पात्रता|आवेदन)[?.! ]*",q):
@@ -215,7 +217,7 @@ def respond(c,svc,llm,q,en,missing):
     if not ids and re.search(search.DETAIL["pvtg"],raw):
         key="JANMAN"
     topic=classify(raw)
-    if re.search(r"what.*(?:next step|should i do next)|how.*(?:move forward|proceed)|ab kya kar|aage kya|अगला कदम",raw) and not ids:
+    if re.search(r"what.*(?:next step|should i do next)|how.*(?:move forward|proceed)|ab kya kar|aage kya|अगला कदम",raw) and not ids and not detail and not qa.topics(raw):
         topic="readiness"
     topics=qa.topics(raw)
     if re.search(r"^(where|kahan|कहाँ)[?!. ]*$",raw):

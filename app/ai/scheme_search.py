@@ -48,7 +48,12 @@ def rank(question, passages, scheme_name, excluded=()):
     return max(scores)[1] if scores else None
 
 # Detect the constraint independently of the verb ("apply", "qualify", etc.).
+MISSED_SURVEY = (r"(?:miss(?:ed|ing)|left out|not (?:in|on|part of|covered)|never|छूट|ch[h]?oot|chhut).{0,35}(?:survey|सर्वे)"
+                 r"|(?:survey|सर्वे).{0,40}(?:missed|left out|not done|not conducted|nahi|nhi|ch[h]?oot|chhut|छूट|नहीं)"
+                 r"|(?:not|never|wasn.t) surveyed|nobody came.{0,25}survey")
+
 CONDITIONS = {
+    "missed_survey": MISSED_SURVEY,
     "disability": r"disabil|disabled|wheelchair|divyang|दिव्यांग|विकलांग",
     "prior": r"(?:previous|earlier|already|prior|once|pehle|पहले).{0,44}(?:got|received|availed|allot|help|benefit|subsid|scheme|yojana|लाभ|योजना|मकान)|(?:another|other) housing scheme",
     "residence": r"(?:years?|saal|साल|वर्ष).{0,25}(?:resid|liv|stay|reh|रह|निवास)|residency|domicile|how long .*liv|निवास अवधि",
@@ -81,6 +86,8 @@ def constraints(q):
 
 def focused(q, key, requested):
     hits = constraints(q)
+    if "missed_survey" in hits:
+        return ["list"] if key in ("JANMAN","PMAY-G") else ["apply"] if key=="S-TS" else ["missed_survey"]
     if key=="BLC" and re.search(r"parents?|mother|father|माता|पिता",q) and re.search(r"benefit|received|scheme|allot|मिला|योजना|लाभ",q):
         hits=["parents"]
     if key=="BLC" and re.search(r"aadhaa?r|aadhar|आधार|virtual id",q) and re.search(CONDITIONAL+"|missing|no |nahi|नहीं",q):
