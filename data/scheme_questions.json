@@ -1,0 +1,181 @@
+{
+  "about": [
+    "What is this government scheme about?",
+    "यह सरकारी योजना किस बारे में है?",
+    "What is this scheme about?",
+    "ye yojana kya hai"
+  ],
+  "objective": [
+    "What is the main objective of this scheme?",
+    "इस योजना का मुख्य उद्देश्य क्या है?",
+    "What is the purpose of this scheme?",
+    "इस योजना का मकसद क्या है"
+  ],
+  "agency": [
+    "Which department or ministry manages this scheme?",
+    "इस योजना का संचालन कौन सा विभाग या मंत्रालय करता है?",
+    "Who runs this scheme?",
+    "Which ministry manages this scheme?",
+    "ye yojana kaun chalata hai"
+  ],
+  "target": [
+    "Who can benefit from this scheme?",
+    "इस योजना का लाभ किन लोगों को मिल सकता है?",
+    "Who benefits from this scheme?"
+  ],
+  "coverage": [
+    "Is this scheme available across India or only in selected states?",
+    "क्या यह योजना पूरे भारत में लागू है या केवल कुछ राज्यों में?",
+    "Is this scheme nationwide?",
+    "Which states are covered?"
+  ],
+  "eligibility": [
+    "Who is eligible to apply for this scheme?",
+    "इस योजना के लिए कौन आवेदन कर सकता है?",
+    "Who is eligible for this scheme?",
+    "kaun apply kar sakta hai"
+  ],
+  "income": [
+    "What is the minimum and maximum income limit?",
+    "इस योजना के लिए न्यूनतम और अधिकतम आय सीमा क्या है?",
+    "What is the income limit for this scheme?",
+    "income limit kya hai"
+  ],
+  "area": [
+    "Can people from rural and urban areas both apply?",
+    "क्या ग्रामीण और शहरी दोनों क्षेत्रों के लोग आवेदन कर सकते हैं?",
+    "Is this for rural or urban areas?",
+    "gaon aur shehar dono me chalega"
+  ],
+  "house": [
+    "Can I apply if I already own a house?",
+    "अगर मेरे पास पहले से अपना घर है, तो क्या मैं आवेदन कर सकता हूँ?",
+    "I already own a house. Can I apply?",
+    "mere paas pehle se ghar hai kya mai apply kar sakta hu"
+  ],
+  "prior": [
+    "Can I benefit from this scheme if I have received assistance from another government scheme?",
+    "अगर मुझे पहले किसी दूसरी सरकारी योजना का लाभ मिल चुका है, तो क्या मैं इस योजना का लाभ ले सकता हूँ?",
+    "Can I apply if I have already received housing assistance?"
+  ],
+  "documents": [
+    "What documents are required to apply?",
+    "इस योजना में आवेदन करने के लिए कौन-कौन से दस्तावेज़ चाहिए?",
+    "Which documents do I need to apply?",
+    "apply karne ke liye kya documents chahiye"
+  ],
+  "aadhaar": [
+    "Is an Aadhaar card mandatory?",
+    "क्या आधार कार्ड होना अनिवार्य है?",
+    "Is Aadhaar mandatory?",
+    "aadhaar zaruri hai kya"
+  ],
+  "income_proof": [
+    "Do I need an income certificate?",
+    "क्या आय प्रमाण पत्र की आवश्यकता है?",
+    "Is an income certificate required?",
+    "income certificate chahiye kya"
+  ],
+  "food_card": [
+    "Is a ration card required for this scheme?",
+    "क्या इस योजना के लिए राशन कार्ड जरूरी है?",
+    "Is a ration card mandatory?",
+    "ration card zaruri hai kya"
+  ],
+  "missing_docs": [
+    "What should I do if I don't have all the required documents?",
+    "अगर मेरे पास सभी जरूरी दस्तावेज़ नहीं हैं, तो मुझे क्या करना चाहिए?",
+    "What if I have incomplete documents?"
+  ],
+  "apply": [
+    "How can I apply for this scheme?",
+    "मैं इस योजना के लिए आवेदन कैसे कर सकता हूँ?",
+    "How do I apply for this scheme?",
+    "is yojana ke liye apply kaise karu"
+  ],
+  "online": [
+    "Can I apply online?",
+    "क्या मैं इस योजना के लिए ऑनलाइन आवेदन कर सकता हूँ?",
+    "How can I apply online?",
+    "online apply kar sakta hu"
+  ],
+  "offline": [
+    "Where can I submit an offline application?",
+    "ऑफलाइन आवेदन कहाँ जमा करना होगा?",
+    "Where do I apply offline?",
+    "offline form kaha jama karu"
+  ],
+  "fee": [
+    "Is there any application fee?",
+    "क्या आवेदन करने के लिए कोई शुल्क देना होगा?",
+    "How much is the application fee?",
+    "application fee kitni hai"
+  ],
+  "deadline": [
+    "What is the last date to apply?",
+    "इस योजना में आवेदन करने की आखिरी तारीख क्या है?",
+    "What is the application deadline?",
+    "last date kya hai"
+  ],
+  "amount": [
+    "How much financial assistance does this scheme provide?",
+    "इस योजना के तहत कितनी आर्थिक सहायता मिलती है?",
+    "How much assistance can I get?",
+    "kitne paise milenge"
+  ],
+  "payment": [
+    "Will I receive the money directly in my bank account?",
+    "क्या योजना की राशि सीधे मेरे बैंक खाते में आएगी?",
+    "Is the money sent by DBT?",
+    "paisa seedha bank me aayega"
+  ],
+  "type": [
+    "Is the financial assistance a loan or a government subsidy?",
+    "क्या इस योजना के तहत मिलने वाली राशि लोन है या सरकारी सब्सिडी?",
+    "Is this a loan or a subsidy?",
+    "loan hai ya subsidy"
+  ],
+  "instalments": [
+    "How many instalments will I receive?",
+    "इस योजना का पैसा कितनी किस्तों में मिलेगा?",
+    "How many installments will I get?",
+    "kitni kishton me paise milenge"
+  ],
+  "release": [
+    "How long does it take to receive the benefits after approval?",
+    "आवेदन मंजूर होने के बाद योजना का लाभ मिलने में कितना समय लगता है?",
+    "When will I get paid after approval?",
+    "approval ke baad paisa kab milega"
+  ],
+  "tracking": [
+    "How can I check my application status?",
+    "मैं अपने आवेदन का स्टेटस कैसे चेक कर सकता हूँ?",
+    "How do I track my application?",
+    "application status kaise check karu"
+  ],
+  "list": [
+    "How can I check the beneficiary list?",
+    "मैं लाभार्थियों की सूची में अपना नाम कैसे देख सकता हूँ?",
+    "Where can I find the beneficiary list?",
+    "list me naam kaise dekhu"
+  ],
+  "rejection": [
+    "What should I do if my application is rejected?",
+    "अगर मेरा आवेदन रिजेक्ट हो जाए, तो मुझे क्या करना चाहिए?",
+    "My application was rejected. What can I do?",
+    "application reject ho gayi ab kya karu"
+  ],
+  "complaint": [
+    "Where can I register a complaint regarding this scheme?",
+    "मैं इस योजना से जुड़ी शिकायत कहाँ दर्ज करा सकता हूँ?",
+    "How do I file a complaint?",
+    "shikayat kaha karu"
+  ],
+  "contact": [
+    "Whom should I contact if I need further assistance?",
+    "अधिक जानकारी या सहायता के लिए मुझे किससे संपर्क करना",
+    "अधिक जानकारी या सहायता के लिए मुझे किससे संपर्क करना चाहिए?",
+    "Who can I contact for help?",
+    "madad ke liye kisse sampark karu"
+  ]
+}

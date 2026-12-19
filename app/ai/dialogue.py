@@ -1,6 +1,6 @@
 """Conversational detours. Retrieval can answer questions but cannot authorise an edit."""
 import re
-from app.ai import housing_qa as qa, scheme_search as search
+from app.ai import housing_qa as qa, scheme_search as search, scheme_faq
 from app.domain.amounts import format_inr as money
 from app.domain.catalog import CATALOG, CORE, NAMES, mention
 from app.domain.cashflow import labour_saving
@@ -66,6 +66,8 @@ def edit(text,c):
 
 def intercept(text,c):
     q=(text or "").lower().strip()
+    if scheme_faq.intent(q):
+        return True
     if c.facts_pending.get("_ask")=="build_location":
         from app.ai.estimate_input import plan_at_intake
         if plan_at_intake(q) and not mention(q) and not edit(text,c):
@@ -205,6 +207,20 @@ def respond(c,svc,llm,q,en,missing):
     previous=next((e.payload for e in svc.repo.events(c.id,12) if e.type=="CHAT_TOPIC" and e.payload.get("version")==c.version),{})
     ids=mention(raw)
     key=ids[0] if len(ids)==1 else c.scheme_choice
+    faq = scheme_faq.intent(raw)
+    if faq:
+        if not ids and previous.get("scheme") in CATALOG:
+            key = previous["scheme"]
+        if key in CATALOG:
+            info = scheme_faq.render(c, key, faq, en, q)
+            used = info.pop("evidence_topics")
+            seen = previous.get("seen", []) if key == previous.get("scheme") else []
+            svc.log(c.id, "CHAT_TOPIC", {"topic":faq, "scheme":key, "version":c.version,
+                                       "seen":list(dict.fromkeys(seen + used))})
+            return info
+        if c.scheme_choice != "SELF":
+            return {"kind":"clarify", "draft_hi":("Which housing scheme do you mean? Please type its name."
+                    if en else "किस आवास योजना के बारे में पूछ रहे हैं? उसका नाम लिखें।")}
     follow=re.search(r"^(and |aur |what about|how about|iska|uska|usme|what else|और |फिर )|\b(it|that one|this one|there|that scheme)\b",raw)
     explicit_current=re.search(CURRENT,raw) or re.search(r"my (?:selected )?scheme|selected scheme|meri yojana|मेरी योजना",raw)
     detail=bool(search.constraints(raw)) or any(re.search(pattern,raw) for pattern in search.DETAIL.values())

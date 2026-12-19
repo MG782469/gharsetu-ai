@@ -1,0 +1,809 @@
+{
+  "PMAY-G": {
+    "agency": {
+      "en": "The Ministry of Rural Development manages PMAY-G with state and local administrations.",
+      "hi": "ग्रामीण विकास मंत्रालय राज्यों और स्थानीय प्रशासन के साथ पीएमएवाई-जी चलाता है।",
+      "source": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2288998&lang=1&reg=48"
+    },
+    "house": {
+      "en": "A pucca home normally rules out this rural housing benefit. For a kutcha house, the survey checks the roof, walls, rooms and other exclusion criteria.",
+      "hi": "पक्का घर होने पर आम तौर पर यह लाभ नहीं मिलता। कच्चे घर के लिए सर्वे में छत, दीवार, कमरों और अन्य शर्तों की जाँच होती है।",
+      "source": "https://rural.gov.in/sites/default/files/PMAY-G_Suo_moto_disclosure_27012022_0.pdf#page=12"
+    },
+    "documents": {
+      "en": "Prepare Aadhaar, bank details, MGNREGA job card, SBM number and a declaration that your family does not own a pucca home. Keep your survey reference if available.",
+      "hi": "आधार, बैंक विवरण, मनरेगा जॉब कार्ड, स्वच्छ भारत मिशन नंबर और परिवार के पास पक्का घर न होने का शपथपत्र तैयार रखें। सर्वे नंबर हो तो साथ रखें।",
+      "source": "https://www.myscheme.gov.in/schemes/pmay-g"
+    },
+    "online": {
+      "en": "Awaas+ 2024 supports a self-survey or an assisted survey by a registered surveyor when the local window is open. This records your household for verification and does not guarantee selection.",
+      "hi": "स्थानीय सर्वे खुला होने पर आवास प्लस 2024 ऐप से खुद सर्वे कर सकते हैं या पंजीकृत सर्वेक्षक की मदद ले सकते हैं। यह जाँच के लिए रिकॉर्ड है, चयन की गारंटी नहीं।",
+      "source": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2082688&lang=2&reg=48"
+    },
+    "tracking": {
+      "en": "Use your PMAY-G registration number to look up your beneficiary record in AwaasSoft. If you have only a survey entry, first check the Gram Panchayat waiting list. A survey does not mean sanction.",
+      "hi": "पीएमएवाई-जी पंजीकरण संख्या से आवाससॉफ्ट में लाभार्थी रिकॉर्ड देखें। सिर्फ सर्वे हुआ है तो पहले ग्राम पंचायत की प्रतीक्षा सूची देखें। सर्वे और मंज़ूरी अलग हैं।",
+      "source": "https://cdnbbsr.s3waas.gov.in/s31c87860778df9675a35aa14d3bee8776/uploads/2025/12/202512167370436.pdf#page=78"
+    },
+    "type": {
+      "en": "The basic house assistance is a grant. An optional bank loan is separate and must be repaid under its own terms.",
+      "hi": "घर के लिए मूल सहायता अनुदान है। अलग से बैंक ऋण लेने पर उसकी शर्तों के अनुसार पैसा लौटाना होगा।",
+      "source": "https://www.myscheme.gov.in/schemes/pmay-g"
+    },
+    "complaint": {
+      "en": "Give a written complaint to the designated grievance officer at the Panchayat, block or district level. Include the survey or sanction number and keep a dated receipt. The framework sets a 15-day disposal period.",
+      "hi": "पंचायत, ब्लॉक या जिले के नामित शिकायत अधिकारी को सर्वे या मंज़ूरी संख्या के साथ लिखित शिकायत दें। तारीख वाली रसीद लें। नियम में निपटारे के लिए 15 दिन दिए गए हैं।",
+      "source": "https://pmayg.dord.gov.in/netiayHome/Uploaded/Guidelines-English_Book_Final.pdf#page=74"
+    },
+    "target": {
+      "en": "Rural household without adequate permanent housing",
+      "hi": "बेघर या अपर्याप्त कच्चे घर में रहने वाले ग्रामीण परिवार",
+      "source": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2288998&lang=1&reg=48"
+    },
+    "objective": {
+      "en": "₹1,20,000 in plains, ₹1,30,000 in eligible hill and North Eastern regions",
+      "hi": "पक्के घर के लिए मैदानी क्षेत्र में ₹1.20 लाख और पात्र पहाड़ी व पूर्वोत्तर क्षेत्रों में ₹1.30 लाख",
+      "source": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2288998&lang=1&reg=48"
+    },
+    "payment": {
+      "en": "Centre and state funding goes to the verified beneficiary account by direct transfer in stages. Ask the block office for your sanctioned schedule.",
+      "hi": "केंद्र और राज्य की सहायता सत्यापित खाते में सीधे किस्तों में आती है। चरणवार राशि मंज़ूरी आदेश में देखें।",
+      "source": "https://www.dord.gov.in/static/uploads/2024/02/PMAYG_Guidelines_English.pdf"
+    },
+    "list": {
+      "en": "Ask the Gram Panchayat to check your survey entry, Gram Sabha decision and waiting list. If omitted, request the reason and file a written objection with the designated grievance officer. Keep the receipt and escalate to block or district if unresolved.",
+      "hi": "ग्राम पंचायत में सर्वे रिकॉर्ड, ग्राम सभा का निर्णय और प्रतीक्षा सूची देखें। नाम छूटने पर कारण लेकर नामित शिकायत अधिकारी को लिखित आपत्ति दें। रसीद रखें और समाधान न मिले तो ब्लॉक या ज़िले में आगे बढ़ाएँ।",
+      "source": "https://www.dord.gov.in/static/uploads/2024/02/PMAYG_Guidelines_English.pdf#page=107"
+    },
+    "apply": {
+      "en": "Check the survey and selection list at the Gram Panchayat. Gram Sabha verifies the list. The block handles registration and sanctions for selected households.",
+      "hi": "ग्राम पंचायत में सर्वे और चयन सूची में नाम देखें। ग्राम सभा सूची जाँचती है। चयनित परिवारों का पंजीकरण और मंज़ूरी ब्लॉक में होती है।",
+      "source": "https://www.dord.gov.in/static/uploads/2024/02/PMAYG_Guidelines_English.pdf"
+    },
+    "eligibility": {
+      "en": "House condition, rooms, land, assets, taxes and individual earnings affect screening. Survey verification is required.",
+      "hi": "घर की हालत, कमरे, ज़मीन, संपत्ति, कर और हर सदस्य की कमाई की जाँच होती है। सर्वे सत्यापन ज़रूरी है।",
+      "source": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2080091"
+    },
+    "income": {
+      "en": "The income exclusion applies if any member earns more than ₹15,000 a month. Total family income alone cannot establish this.",
+      "hi": "परिवार का कोई भी सदस्य महीने में ₹15,000 से ज़्यादा कमाता है तो परिवार बाहर होता है। केवल कुल पारिवारिक आय से पात्रता तय नहीं होती।",
+      "source": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2080091"
+    },
+    "offline": {
+      "en": "Start with your Gram Panchayat for survey inclusion and Gram Sabha verification. The block registers selected families. I cannot confirm a separate walk-in application form.",
+      "hi": "सर्वे में नाम और ग्राम सभा सत्यापन के लिए ग्राम पंचायत से शुरू करें। चयनित परिवारों का पंजीकरण ब्लॉक में होता है। सीधे जमा करने वाले अलग फॉर्म की पुष्टि नहीं है।",
+      "source": "https://www.dord.gov.in/static/uploads/2024/02/PMAYG_Guidelines_English.pdf"
+    },
+    "office": {
+      "en": "Gram Panchayat / Block Office",
+      "hi": "ग्राम पंचायत या ब्लॉक कार्यालय",
+      "source": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2288998&lang=1&reg=48"
+    }
+  },
+  "BLC": {
+    "agency": {
+      "en": "The Ministry of Housing and Urban Affairs runs PMAY-U 2.0. Your urban local body or implementing agency handles BLC applications.",
+      "hi": "आवासन और शहरी कार्य मंत्रालय पीएमएवाई-यू 2.0 चलाता है। बीएलसी आवेदन शहरी निकाय या कार्यान्वयन एजेंसी देखती है।",
+      "source": "https://pmay-urban.gov.in/index.php/contact"
+    },
+    "tracking": {
+      "en": "Use the application ID on your submission receipt to track the case on the PMAY-U 2.0 portal. Keep that ID for any follow-up with the municipality.",
+      "hi": "आवेदन की रसीद पर मिली आईडी से पीएमएवाई-यू 2.0 पोर्टल पर स्थिति देखें। नगर निकाय से जानकारी लेते समय भी यही आईडी रखें।",
+      "source": "https://pmaymis.gov.in/PMAYMIS2_2024/PDF/UserManual/BeneficairyApplication_for_SoP_27_12_24.pdf#page=35"
+    },
+    "online": {
+      "en": "Yes. Register your demand on the PMAY-U 2.0 unified portal, choose BLC for construction on your land, submit the land proof and supporting documents, and save your application ID.",
+      "hi": "हाँ। पीएमएवाई-यू 2.0 के एकीकृत पोर्टल पर अपनी ज़मीन पर घर बनाने के लिए बीएलसी चुनें। भूमि प्रमाण और अन्य कागज़ जमा करके आवेदन आईडी सुरक्षित रखें।",
+      "source": "https://pmaymis.gov.in/PMAYMIS2_2024/PmayBLC.aspx"
+    },
+    "offline": {
+      "en": "Take the land ownership papers and household documents to your municipality or designated BLC implementing agency for assisted registration.",
+      "hi": "ज़मीन के मालिकाना कागज़ और परिवार के दस्तावेज़ नगर निकाय या बीएलसी की नामित एजेंसी में पंजीकरण के लिए ले जाएँ।",
+      "source": "https://pmaymis.gov.in/PMAYMIS2_2024/PmayBLC.aspx"
+    },
+    "complaint": {
+      "en": "On the PMAY-U 2.0 portal choose “To Lodge Your Grievance”. Describe the issue, include your application ID if available and keep the complaint reference.",
+      "hi": "पीएमएवाई-यू 2.0 पोर्टल पर “To Lodge Your Grievance” चुनें। समस्या और उपलब्ध आवेदन आईडी लिखें और शिकायत संख्या रखें।",
+      "source": "https://pmaymis.gov.in/PMAYMIS2_2024/PmayDefault.aspx"
+    },
+    "type": {
+      "en": "BLC provides construction assistance for a new home on your land. It is separate from the interest subsidy on a housing loan. Any loan you take is repayable.",
+      "hi": "बीएलसी अपनी ज़मीन पर नया घर बनाने की सहायता है। गृह ऋण पर ब्याज सब्सिडी अलग है। बैंक से लिया ऋण चुकाना होता है।",
+      "source": "https://pmaymis.gov.in/PMAYMIS2_2024/PmayBLC.aspx"
+    },
+    "target": {
+      "en": "Urban EWS family with land, annual income up to ₹3 lakh, new construction only",
+      "hi": "अपनी ज़मीन वाले शहरी ईडब्ल्यूएस परिवार",
+      "source": "https://pmaymis.gov.in/pmaymis2_2024/EligiblityCheck.aspx"
+    },
+    "objective": {
+      "en": "Up to ₹2.5 lakh, verify state share",
+      "hi": "नए घर के निर्माण के लिए ₹2.5 लाख तक की सहायता, राज्य का हिस्सा अलग से जाँचें",
+      "source": "https://pmaymis.gov.in/pmaymis2_2024/EligiblityCheck.aspx"
+    },
+    "payment": {
+      "en": "Central support is released by DBT in 40%, 40%, 20% stages after progress checks. Confirm the state contribution locally.",
+      "hi": "केंद्र का हिस्सा काम की जाँच के बाद 40%, 40% और 20% की तीन किस्तों में सीधे खाते में आता है। राज्य का हिस्सा अलग से जाँचें।",
+      "source": "https://pmaymis.gov.in/PMAYMIS2_2024/PmayBLC.aspx"
+    },
+    "apply": {
+      "en": "Apply through your municipality, CSC or unified PMAY-U portal. BLC covers a new 30–45 m² carpet-area home, not renovation.",
+      "hi": "नगर निकाय, जन सेवा केंद्र या पीएमएवाई-यू पोर्टल से आवेदन करें। बीएलसी 30 से 45 वर्ग मीटर कारपेट क्षेत्र वाले नए घर के लिए है।",
+      "source": "https://pmaymis.gov.in/PMAYMIS2_2024/PmayBLC.aspx"
+    },
+    "documents": {
+      "en": "Check Aadhaar, bank details, eligibility undertaking and ownership proof with the municipality.",
+      "hi": "आधार, बैंक विवरण, पात्रता घोषणा और ज़मीन के मालिकाना दस्तावेज़ तैयार रखें।",
+      "source": "https://www.pmaymis.gov.in/PMAYMIS2_2024/faq.html"
+    },
+    "income_proof": {
+      "en": "The BLC self-undertaking includes your annual household income and EWS declaration. I cannot verify that a separate income certificate is compulsory in every municipality.",
+      "hi": "बीएलसी के स्वघोषणा पत्र में सालाना पारिवारिक आय और ईडब्ल्यूएस श्रेणी दर्ज होती है। हर नगर निकाय में अलग आय प्रमाणपत्र अनिवार्य होने की पुष्टि नहीं है।",
+      "source": "https://pmaymis.gov.in/PMAYMIS2_2024/Operational-Guidelines-of-PMAY-U-2.pdf?v=1#page=69"
+    },
+    "office": {
+      "en": "Municipality / PMAY-U portal",
+      "hi": "नगर निकाय या पीएमएवाई-यू पोर्टल",
+      "source": "https://pmaymis.gov.in/pmaymis2_2024/EligiblityCheck.aspx"
+    }
+  },
+  "JANMAN": {
+    "coverage": {
+      "en": "The mission covers 75 Particularly Vulnerable Tribal Groups across 18 states and one Union Territory. A household must be in a covered group and meet the housing checks.",
+      "hi": "मिशन 18 राज्यों और एक केंद्र शासित प्रदेश के 75 विशेष रूप से कमज़ोर जनजातीय समूहों के लिए है। संबंधित समूह में होना और आवास की शर्तें पूरी करना ज़रूरी है।",
+      "source": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2298078&lang=1&reg=48"
+    },
+    "agency": {
+      "en": "The Ministry of Tribal Affairs coordinates PM-JANMAN. The Ministry of Rural Development handles its housing component with the states.",
+      "hi": "जनजातीय कार्य मंत्रालय पीएम-जनमन का समन्वय करता है। आवास घटक ग्रामीण विकास मंत्रालय राज्यों के साथ चलाता है।",
+      "source": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2226301"
+    },
+    "type": {
+      "en": "The construction component is government assistance, not a home loan. Work wages and toilet support are separate components.",
+      "hi": "घर बनाने की सहायता सरकारी अनुदान है। मनरेगा की मज़दूरी और शौचालय की सहायता अलग हैं।",
+      "source": "https://rhodisha.gov.in/guidelines/PM_JANMAN_Guidelines.pdf#page=2"
+    },
+    "target": {
+      "en": "Listed PVTG family without a pucca home or government employee in the household",
+      "hi": "सूचीबद्ध विशेष रूप से कमज़ोर जनजातीय परिवार जिनके पास पक्का घर और परिवार में सरकारी कर्मचारी नहीं है",
+      "source": "https://rhodisha.gov.in/guidelines/PM_JANMAN_Guidelines.pdf#page=2"
+    },
+    "objective": {
+      "en": "₹2 lakh unit assistance via the rural housing programme",
+      "hi": "ग्रामीण आवास निर्माण के लिए ₹2 लाख",
+      "source": "https://rhodisha.gov.in/guidelines/PM_JANMAN_Guidelines.pdf#page=2"
+    },
+    "offline": {
+      "en": "Take your household details to the Gram Panchayat secretary or field worker to check the PVTG record and get help with the housing form. A fresh survey or correction window must be confirmed locally.",
+      "hi": "ग्राम पंचायत सचिव या फील्ड कार्यकर्ता को परिवार की जानकारी दें। पीवीटीजी रिकॉर्ड जाँचकर आवास फॉर्म भरने में मदद लें। नया सर्वे या सुधार खुला है या नहीं, इसकी स्थानीय पुष्टि ज़रूरी है।",
+      "source": "https://adivaani.tribal.gov.in/access/housing/pmjanman"
+    },
+    "office": {
+      "en": "Gram Panchayat / Block Office",
+      "hi": "ग्राम पंचायत या ब्लॉक कार्यालय",
+      "source": "https://rhodisha.gov.in/guidelines/PM_JANMAN_Guidelines.pdf#page=2"
+    }
+  },
+  "S-KA": {
+    "agency": {
+      "en": "Rajiv Gandhi Housing Corporation Limited (RGHCL) is Karnataka’s nodal housing agency. The Gram Panchayat maintains the local housing list.",
+      "hi": "राजीव गांधी हाउसिंग कॉरपोरेशन लिमिटेड कर्नाटक की नोडल आवास एजेंसी है। ग्राम पंचायत स्थानीय आवास सूची रखती है।",
+      "source": "https://cdn.s3waas.gov.in/s386b122d4358357d834a87ce618a55de0/uploads/2026/06/17823856169513.pdf#page=1"
+    },
+    "list": {
+      "en": "Check the annually revised housing list at the Gram Panchayat. Verify your household entry, selection and work order separately.",
+      "hi": "ग्राम पंचायत की सालाना संशोधित आवास सूची में अपने परिवार का नाम देखें। चयन और कार्य आदेश की स्थिति अलग से जाँचें।",
+      "source": "https://cdn.s3waas.gov.in/s386b122d4358357d834a87ce618a55de0/uploads/2026/06/17823856169513.pdf#page=2"
+    },
+    "tracking": {
+      "en": "Check whether your name is listed, selection is approved and a work order has been issued. For a payment already due, check the latest GPS inspection result with the Panchayat.",
+      "hi": "सूची में नाम, चयन की मंज़ूरी और कार्य आदेश की स्थिति देखें। किस्त रुकी है तो पंचायत में आखिरी जीपीएस जाँच का परिणाम पता करें।",
+      "source": "https://cdn.s3waas.gov.in/s386b122d4358357d834a87ce618a55de0/uploads/2026/06/17823856169513.pdf#page=2"
+    },
+    "documents": {
+      "en": "The district guide specifies your plot and the associated land account. Keep the ownership record and savings account details ready. The guide does not provide a complete filing checklist.",
+      "hi": "ज़िला निर्देश में अपना प्लॉट और उससे जुड़े खाते की शर्त है। मालिकाना रिकॉर्ड और बचत खाते का विवरण तैयार रखें। पूरी दस्तावेज़ सूची की पुष्टि नहीं है।",
+      "source": "https://cdn.s3waas.gov.in/s386b122d4358357d834a87ce618a55de0/uploads/2026/06/17823856169513.pdf#page=2"
+    },
+    "type": {
+      "en": "The district guide describes a construction grant paid against verified progress. It does not describe that grant as a repayable loan.",
+      "hi": "ज़िला निर्देश के अनुसार निर्माण की जाँच पर अनुदान मिलता है। इसे वापस चुकाने वाला ऋण नहीं बताया गया है।",
+      "source": "https://cdn.s3waas.gov.in/s386b122d4358357d834a87ce618a55de0/uploads/2026/06/17823856169513.pdf#page=2"
+    },
+    "target": {
+      "en": "Rural poor family needing a house",
+      "hi": "आवास की ज़रूरत वाले गरीब ग्रामीण परिवार",
+      "source": "https://cdn.s3waas.gov.in/s386b122d4358357d834a87ce618a55de0/uploads/2026/06/17823856169513.pdf#page=1"
+    },
+    "objective": {
+      "en": "Rural housing construction",
+      "hi": "अपनी ज़मीन पर घर बनाने में सहायता",
+      "source": "https://cdn.s3waas.gov.in/s386b122d4358357d834a87ce618a55de0/uploads/2026/06/17823856169513.pdf#page=1"
+    },
+    "office": {
+      "en": "Gram Panchayat / RGHCL",
+      "hi": "ग्राम पंचायत या आरजीएचसीएल",
+      "source": "https://cdn.s3waas.gov.in/s386b122d4358357d834a87ce618a55de0/uploads/2026/06/17823856169513.pdf#page=1"
+    }
+  },
+  "S-TS": {
+    "agency": {
+      "en": "The District Collector sanctions eligible cases. Telangana State Housing Corporation handles verified payments.",
+      "hi": "पात्र मामलों को ज़िलाधिकारी मंज़ूरी देते हैं। जाँच के बाद भुगतान तेलंगाना स्टेट हाउसिंग कॉरपोरेशन करता है।",
+      "source": "https://indirammaindlu.telangana.gov.in/showContent?filename=%2FUploads%2FGRUHALAKSHMI%2FPDFS%2F4_1751019778055.pdf&filepath=basepath#page=2"
+    },
+    "list": {
+      "en": "Check the verified list at your Gram Sabha or Ward Sabha. The District Collector gives final sanction after verification.",
+      "hi": "ग्राम सभा या वार्ड सभा में सत्यापित सूची देखें। जाँच के बाद अंतिम मंज़ूरी ज़िलाधिकारी देते हैं।",
+      "source": "https://indirammaindlu.telangana.gov.in/showContent?filename=%2FUploads%2FGRUHALAKSHMI%2FPDFS%2F4_1751019778055.pdf&filepath=basepath#page=2"
+    },
+    "aadhaar": {
+      "en": "The payment order specifies Aadhaar-based bank transfer. That payment rule alone does not establish whether a physical card is compulsory at application.",
+      "hi": "भुगतान आदेश में आधार आधारित बैंक ट्रांसफर है। इससे यह तय नहीं होता कि आवेदन के समय भौतिक आधार कार्ड अनिवार्य है।",
+      "source": "https://indirammaindlu.telangana.gov.in/showContent?filename=%2FUploads%2FGRUHALAKSHMI%2FPDFS%2F4_1751019778055.pdf&filepath=basepath#page=3"
+    },
+    "type": {
+      "en": "The first-phase order describes government construction assistance released in stages, separate from any personal borrowing.",
+      "hi": "पहले चरण में निर्माण के लिए सरकारी सहायता किस्तों में मिलती है। व्यक्तिगत ऋण इससे अलग है।",
+      "source": "https://indirammaindlu.telangana.gov.in/showContent?filename=%2FUploads%2FGRUHALAKSHMI%2FPDFS%2F4_1751019778055.pdf&filepath=basepath#page=1"
+    },
+    "target": {
+      "en": "Economically weaker household without permanent housing, check plot category",
+      "hi": "स्थायी घर से वंचित आर्थिक रूप से कमज़ोर परिवार",
+      "source": "https://mulugu.telangana.gov.in/scheme/indiramma-indlu/"
+    },
+    "objective": {
+      "en": "Published ₹5 lakh construction support for eligible families",
+      "hi": "पात्र घर के निर्माण के लिए पहले चरण में ₹5 लाख",
+      "source": "https://mulugu.telangana.gov.in/scheme/indiramma-indlu/"
+    },
+    "office": {
+      "en": "Indiramma Indlu / District Housing Office",
+      "hi": "इंदिरम्मा इंदलु या ज़िला आवास कार्यालय",
+      "source": "https://mulugu.telangana.gov.in/scheme/indiramma-indlu/"
+    }
+  },
+  "AAY": {
+    "agency": {
+      "en": "Jharkhand’s Department of Rural Development manages Abua Awas Yojana.",
+      "hi": "झारखंड का ग्रामीण विकास विभाग अबुआ आवास योजना चलाता है।",
+      "source": "https://www.myscheme.gov.in/schemes/aay"
+    },
+    "type": {
+      "en": "Housing assistance and wages for MGNREGA work are separate benefits. Neither is described as a bank loan.",
+      "hi": "आवास सहायता और मनरेगा में काम की मज़दूरी अलग लाभ हैं। दोनों को बैंक ऋण नहीं बताया गया है।",
+      "source": "https://www.myscheme.gov.in/schemes/aay"
+    },
+    "target": {
+      "en": "Kutcha or no house, check prior housing benefits",
+      "hi": "बेघर या कच्चे घर में रहने वाले परिवार",
+      "source": "https://cm.jharkhand.gov.in/sites/default/files/press-release/2024-11/Press_Release_3-18-10-2023%2528English%2529.pdf#page=2"
+    },
+    "objective": {
+      "en": "₹2,00,000 for eligible households, three rooms and kitchen",
+      "hi": "तीन कमरे और रसोई वाले घर के लिए ₹2,00,000 की सहायता",
+      "source": "https://cm.jharkhand.gov.in/sites/default/files/press-release/2024-11/Press_Release_3-18-10-2023%2528English%2529.pdf#page=2"
+    },
+    "apply": {
+      "en": "Check your Gram Sabha waiting-list entry and ask the block or district office about the current application window.",
+      "hi": "ग्राम सभा की प्रतीक्षा सूची में नाम देखें। ब्लॉक या ज़िला कार्यालय से वर्तमान आवेदन अवधि की जानकारी लें।",
+      "source": "https://www.myscheme.gov.in/schemes/aay"
+    },
+    "payment": {
+      "en": "Dhanbad’s 2025 summary describes five bank instalments. Confirm the current order for your district.",
+      "hi": "झारखंड सरकार सहायता देती है। धनबाद की 2025 की जानकारी में पाँच बैंक किस्तें हैं। अपने ज़िले का मंज़ूरी आदेश देखें।",
+      "source": "https://cdnbbsr.s3waas.gov.in/s3ec052151b4c76b4dcb048d06a5c32942/uploads/2025/07/2025071047.pdf#page=7"
+    },
+    "eligibility": {
+      "en": "Check kutcha or houseless status. Prior PMAY-R, IAY or Birsa Awas assistance excludes a repeat benefit.",
+      "hi": "बेघर या कच्चे मकान वाले परिवारों पर विचार होता है। पहले पीएमएवाई-आर, इंदिरा आवास या बिरसा आवास का लाभ मिला हो तो दोबारा लाभ नहीं मिलता।",
+      "source": "https://www.myscheme.gov.in/schemes/aay"
+    },
+    "list": {
+      "en": "Check your Gram Sabha waiting-list entry and ask the block or district office about the current application window.",
+      "hi": "ग्राम सभा की प्रतीक्षा सूची में नाम देखें। ब्लॉक या ज़िला कार्यालय से वर्तमान आवेदन अवधि की जानकारी लें।",
+      "source": "https://www.myscheme.gov.in/schemes/aay"
+    },
+    "office": {
+      "en": "Block / District Office",
+      "hi": "ब्लॉक या ज़िला कार्यालय",
+      "source": "https://cm.jharkhand.gov.in/sites/default/files/press-release/2024-11/Press_Release_3-18-10-2023%2528English%2529.pdf#page=2"
+    }
+  },
+  "S-AR": {
+    "type": {
+      "en": "This is interest relief on an SBI home loan. You must repay the loan principal and remaining interest.",
+      "hi": "यह एसबीआई गृह ऋण के ब्याज में राहत है। मूलधन और बाकी ब्याज चुकाना होता है।",
+      "source": "https://ahvdd.arunachal.gov.in/pdf/eBook/Government%20Scheme%20Handbook.pdf#page=130"
+    },
+    "target": {
+      "en": "Permanent state employee seeking a home loan",
+      "hi": "स्थायी राज्य कर्मचारी जिन्हें गृह ऋण चाहिए",
+      "source": "https://ahvdd.arunachal.gov.in/pdf/eBook/Government%20Scheme%20Handbook.pdf#page=130"
+    },
+    "objective": {
+      "en": "SBI home loan interest support",
+      "hi": "एसबीआई गृह ऋण के ब्याज में राहत",
+      "source": "https://ahvdd.arunachal.gov.in/pdf/eBook/Government%20Scheme%20Handbook.pdf#page=130"
+    },
+    "office": {
+      "en": "SBI / employing department",
+      "hi": "एसबीआई या नियोक्ता विभाग",
+      "source": "https://ahvdd.arunachal.gov.in/pdf/eBook/Government%20Scheme%20Handbook.pdf#page=130"
+    }
+  },
+  "S-HR": {
+    "fee": {
+      "en": "The ₹1,000 figure is the plot allotment price. It does not establish an application fee.",
+      "hi": "₹1,000 भूखंड का आवंटन मूल्य है। इससे आवेदन शुल्क तय नहीं होता।",
+      "source": "https://haryanaassembly.gov.in/hrauploads/committee-reports-doc/THE%20WELFARE%20OF%20SCHEDULED%20CASTES%2C%20SCHEDULED%20TRIBES%20AND%20BACKWARD%20CLASSES/1775033751-5_2.pdf#page=84"
+    },
+    "target": {
+      "en": "Rural household seeking a residential plot",
+      "hi": "रहने के लिए भूखंड चाहने वाले ग्रामीण परिवार",
+      "source": "https://haryanaassembly.gov.in/hrauploads/committee-reports-doc/THE%20WELFARE%20OF%20SCHEDULED%20CASTES%2C%20SCHEDULED%20TRIBES%20AND%20BACKWARD%20CLASSES/1775033751-5_2.pdf#page=84"
+    },
+    "objective": {
+      "en": "Residential plot, not a building grant",
+      "hi": "आवासीय भूखंड का आवंटन",
+      "source": "https://haryanaassembly.gov.in/hrauploads/committee-reports-doc/THE%20WELFARE%20OF%20SCHEDULED%20CASTES%2C%20SCHEDULED%20TRIBES%20AND%20BACKWARD%20CLASSES/1775033751-5_2.pdf#page=84"
+    },
+    "office": {
+      "en": "Housing for All / Panchayat",
+      "hi": "हाउसिंग फॉर ऑल या पंचायत",
+      "source": "https://haryanaassembly.gov.in/hrauploads/committee-reports-doc/THE%20WELFARE%20OF%20SCHEDULED%20CASTES%2C%20SCHEDULED%20TRIBES%20AND%20BACKWARD%20CLASSES/1775033751-5_2.pdf#page=84"
+    }
+  },
+  "S-MH": {
+    "income": {
+      "en": "The annual family ceilings are ₹1.20 lakh for rural areas and ₹3 lakh for urban areas. These are income limits, not grant amounts.",
+      "hi": "ग्रामीण परिवारों की सालाना आय सीमा ₹1.20 लाख और शहरी परिवारों की ₹3 लाख है। ये आय सीमाएँ हैं, अनुदान की रकम नहीं।",
+      "source": "https://sjsa.maharashtra.gov.in/en/scheme/ramai-awas-yojana-rural-urban/"
+    },
+    "target": {
+      "en": "SC or Neo-Buddhist, 15 years residence, plot or temporary house, no previous housing benefit",
+      "hi": "अनुसूचित जाति या नवबौद्ध परिवार जिनका महाराष्ट्र में 15 वर्ष का निवास है",
+      "source": "https://sjsa.maharashtra.gov.in/en/scheme/ramai-awas-yojana-rural-urban/"
+    },
+    "objective": {
+      "en": "Housing support for eligible households",
+      "hi": "पात्र परिवारों को आवास सहायता",
+      "source": "https://sjsa.maharashtra.gov.in/en/scheme/ramai-awas-yojana-rural-urban/"
+    },
+    "office": {
+      "en": "Social Justice Department",
+      "hi": "सामाजिक न्याय विभाग",
+      "source": "https://sjsa.maharashtra.gov.in/en/scheme/ramai-awas-yojana-rural-urban/"
+    }
+  },
+  "S-GJ": {
+    "income": {
+      "en": "The urban BCK-51 listing gives an income limit of ₹6 lakh. Check for a revised notification.",
+      "hi": "शहरी बीसीके-51 सूची में आय सीमा ₹6 लाख है। संशोधित अधिसूचना देख लें।",
+      "source": "https://sje.gujarat.gov.in/DSCW/schemes/1596?lang=English"
+    },
+    "target": {
+      "en": "Urban applicant under Scheduled Caste Welfare, income limit ₹6 lakh",
+      "hi": "अनुसूचित जाति कल्याण की शहरी श्रेणी के पात्र परिवार",
+      "source": "https://sje.gujarat.gov.in/DSCW/schemes/1596?lang=English"
+    },
+    "objective": {
+      "en": "Published subsidy ₹45,000, verify revision",
+      "hi": "शहरी आवास सहायता",
+      "source": "https://sje.gujarat.gov.in/DSCW/schemes/1596?lang=English"
+    },
+    "office": {
+      "en": "Scheduled Caste Welfare Office",
+      "hi": "अनुसूचित जाति कल्याण कार्यालय",
+      "source": "https://sje.gujarat.gov.in/DSCW/schemes/1596?lang=English"
+    }
+  },
+  "S-UK": {
+    "income": {
+      "en": "The listed annual income ceiling is ₹48,000.",
+      "hi": "सूची में सालाना आय सीमा ₹48,000 है।",
+      "source": "https://tribalwelfare.uk.gov.in/page/atal-awas-yojana"
+    },
+    "income_proof": {
+      "en": "Yes. The published checklist includes an income certificate along with caste and land records.",
+      "hi": "हाँ। प्रकाशित सूची में जाति और भूमि प्रमाण के साथ आय प्रमाणपत्र भी है।",
+      "source": "https://tribalwelfare.uk.gov.in/page/atal-awas-yojana"
+    },
+    "target": {
+      "en": "Homeless rural SC/ST family with land, annual income up to ₹48,000 and no earlier housing benefit",
+      "hi": "ज़मीन वाले बेघर ग्रामीण एससी या एसटी परिवार, सालाना आय ₹48,000 तक और पहले आवास लाभ नहीं",
+      "source": "https://tribalwelfare.uk.gov.in/page/atal-awas-yojana"
+    },
+    "objective": {
+      "en": "₹1.20 lakh plains or ₹1.30 lakh hills in three bank instalments",
+      "hi": "मैदान में ₹1.20 लाख या पहाड़ में ₹1.30 लाख, तीन बैंक किस्तें",
+      "source": "https://tribalwelfare.uk.gov.in/page/atal-awas-yojana"
+    },
+    "documents": {
+      "en": "Form, caste and income certificates, photograph, Aadhaar, linked bank details and land proof.",
+      "hi": "आवेदन फॉर्म, जाति और आय प्रमाणपत्र, फोटो, आधार, संबद्ध बैंक खाते का विवरण और भूमि प्रमाण तैयार रखें।",
+      "source": "https://tribalwelfare.uk.gov.in/page/atal-awas-yojana"
+    },
+    "apply": {
+      "en": "Submit to the village development officer. The block forwards verified files to district social welfare.",
+      "hi": "ग्राम विकास अधिकारी को फॉर्म दें। ब्लॉक से सत्यापित फाइल ज़िला समाज कल्याण कार्यालय जाती है।",
+      "source": "https://tribalwelfare.uk.gov.in/page/atal-awas-yojana"
+    },
+    "payment": {
+      "en": "Three bank instalments. Confirm timing with the local office.",
+      "hi": "भुगतान तीन बैंक किस्तों में होता है। तारीख की पुष्टि स्थानीय कार्यालय से करें।",
+      "source": "https://tribalwelfare.uk.gov.in/page/atal-awas-yojana"
+    },
+    "offline": {
+      "en": "Submit to the village development officer. The block forwards verified files to district social welfare.",
+      "hi": "ग्राम विकास अधिकारी को फॉर्म दें। ब्लॉक से सत्यापित फाइल ज़िला समाज कल्याण कार्यालय जाती है।",
+      "source": "https://tribalwelfare.uk.gov.in/page/atal-awas-yojana"
+    },
+    "office": {
+      "en": "Village Development Officer",
+      "hi": "ग्राम विकास अधिकारी",
+      "source": "https://tribalwelfare.uk.gov.in/page/atal-awas-yojana"
+    }
+  },
+  "S-AP": {
+    "target": {
+      "en": "Existing beneficiary with a pending payment",
+      "hi": "पहले से चुने परिवार जिनका भुगतान बाकी है",
+      "source": "https://apfinance.gov.in/...Bud%40et25-26/documents/Volume-VII-1.pdf#page=162"
+    },
+    "objective": {
+      "en": "Pending releases in 2025–26 budget, fresh intake unconfirmed",
+      "hi": "पुरानी बकाया किस्तों का भुगतान",
+      "source": "https://apfinance.gov.in/...Bud%40et25-26/documents/Volume-VII-1.pdf#page=162"
+    },
+    "office": {
+      "en": "District Housing Office",
+      "hi": "ज़िला आवास कार्यालय",
+      "source": "https://apfinance.gov.in/...Bud%40et25-26/documents/Volume-VII-1.pdf#page=162"
+    }
+  },
+  "S-AS": {
+    "target": {
+      "en": "Rural household left out of PMAY-G",
+      "hi": "पीएमएवाई-जी से छूटे ग्रामीण परिवार",
+      "source": "https://parliamentaryaffairs.assam.gov.in/sites/default/files/public_utility/honble_governor_address_2024_english.pdf#page=16"
+    },
+    "objective": {
+      "en": "State rural housing support",
+      "hi": "ग्रामीण आवास निर्माण सहायता",
+      "source": "https://parliamentaryaffairs.assam.gov.in/sites/default/files/public_utility/honble_governor_address_2024_english.pdf#page=16"
+    },
+    "office": {
+      "en": "Panchayat / Rural Development",
+      "hi": "पंचायत या ग्रामीण विकास विभाग",
+      "source": "https://parliamentaryaffairs.assam.gov.in/sites/default/files/public_utility/honble_governor_address_2024_english.pdf#page=16"
+    }
+  },
+  "S-BR": {
+    "target": {
+      "en": "SC/ST/EBC household with unfinished Indira Awas sanctioned before April 2010",
+      "hi": "एससी, एसटी या ईबीसी परिवार जिनका अप्रैल 2010 से पहले मंज़ूर इंदिरा आवास अधूरा है",
+      "source": "https://vidhansabha.bihar.gov.in/pdf/proceeding/18th%20Assembly/18th_1st/05.12.2025.pdf#page=39"
+    },
+    "objective": {
+      "en": "₹50,000 for completion",
+      "hi": "अधूरा घर पूरा करने के लिए ₹50,000",
+      "source": "https://vidhansabha.bihar.gov.in/pdf/proceeding/18th%20Assembly/18th_1st/05.12.2025.pdf#page=39"
+    },
+    "office": {
+      "en": "Block Rural Development Office",
+      "hi": "ब्लॉक ग्रामीण विकास कार्यालय",
+      "source": "https://vidhansabha.bihar.gov.in/pdf/proceeding/18th%20Assembly/18th_1st/05.12.2025.pdf#page=39"
+    }
+  },
+  "S-CG": {
+    "target": {
+      "en": "Rural housing enquiry about the 2023 state programme",
+      "hi": "2023 की ग्रामीण आवास योजना में शामिल परिवार",
+      "source": "https://newsonair.gov.in/hi/%E0%A4%AA%E0%A5%8D%E0%A4%B0%E0%A4%A6%E0%A5%87%E0%A4%B6-%E0%A4%AE%E0%A5%87%E0%A4%82-%E0%A4%9B%E0%A4%A4%E0%A5%8D%E0%A4%A4%E0%A5%80%E0%A4%B8%E0%A4%97%E0%A4%A2%E0%A4%BC-%E0%A4%97/"
+    },
+    "objective": {
+      "en": "Historical launch only, check current replacement",
+      "hi": "ग्रामीण आवास की पुरानी घोषणा",
+      "source": "https://newsonair.gov.in/hi/%E0%A4%AA%E0%A5%8D%E0%A4%B0%E0%A4%A6%E0%A5%87%E0%A4%B6-%E0%A4%AE%E0%A5%87%E0%A4%82-%E0%A4%9B%E0%A4%A4%E0%A5%8D%E0%A4%A4%E0%A5%80%E0%A4%B8%E0%A4%97%E0%A4%A2%E0%A4%BC-%E0%A4%97/"
+    },
+    "office": {
+      "en": "Panchayat / Block Office",
+      "hi": "पंचायत या ब्लॉक कार्यालय",
+      "source": "https://newsonair.gov.in/hi/%E0%A4%AA%E0%A5%8D%E0%A4%B0%E0%A4%A6%E0%A5%87%E0%A4%B6-%E0%A4%AE%E0%A5%87%E0%A4%82-%E0%A4%9B%E0%A4%A4%E0%A5%8D%E0%A4%A4%E0%A5%80%E0%A4%B8%E0%A4%97%E0%A4%A2%E0%A4%BC-%E0%A4%97/"
+    }
+  },
+  "S-GA": {
+    "target": {
+      "en": "Resident needing construction or repair assistance",
+      "hi": "निर्माण या मरम्मत की ज़रूरत वाले निवासी",
+      "source": "https://www.dpse.goa.gov.in/Explanatory-Memorandum-2024-25.pdf#page=159"
+    },
+    "objective": {
+      "en": "Construction or repairs, confirm current rates",
+      "hi": "घर बनाना या मरम्मत",
+      "source": "https://www.dpse.goa.gov.in/Explanatory-Memorandum-2024-25.pdf#page=159"
+    },
+    "office": {
+      "en": "Directorate of Panchayats",
+      "hi": "पंचायत निदेशालय",
+      "source": "https://www.dpse.goa.gov.in/Explanatory-Memorandum-2024-25.pdf#page=159"
+    }
+  },
+  "S-HP": {
+    "target": {
+      "en": "Rural poor family needing housing",
+      "hi": "गरीब ग्रामीण परिवार",
+      "source": "https://planning.hp.gov.in/plg_evaluation/MMAY.pdf#page=76"
+    },
+    "objective": {
+      "en": "Earlier evaluation, confirm successor and intake",
+      "hi": "पुरानी ग्रामीण आवास सहायता",
+      "source": "https://planning.hp.gov.in/plg_evaluation/MMAY.pdf#page=76"
+    },
+    "office": {
+      "en": "Block Development Office",
+      "hi": "ब्लॉक विकास अधिकारी",
+      "source": "https://planning.hp.gov.in/plg_evaluation/MMAY.pdf#page=76"
+    }
+  },
+  "S-KL": {
+    "target": {
+      "en": "Homeless household with or without land",
+      "hi": "ज़मीन वाले और भूमिहीन बेघर परिवार",
+      "source": "https://lsgd.kerala.gov.in/en/priority-projects-initiatives/life/"
+    },
+    "objective": {
+      "en": "Housing or rehabilitation by category",
+      "hi": "श्रेणी के अनुसार आवास या पुनर्वास",
+      "source": "https://lsgd.kerala.gov.in/en/priority-projects-initiatives/life/"
+    },
+    "office": {
+      "en": "Local self-government office",
+      "hi": "स्थानीय स्वशासन कार्यालय",
+      "source": "https://lsgd.kerala.gov.in/en/priority-projects-initiatives/life/"
+    }
+  },
+  "S-MP": {
+    "target": {
+      "en": "Eligible family seeking land in a village habitation area",
+      "hi": "गाँव की आबादी क्षेत्र में भूखंड चाहने वाले पात्र परिवार",
+      "source": "https://cmhelpline.mp.gov.in/KnowYourEntitleDetail.aspx?Schemeid=973&pointvalue=2&status=ByVibhag"
+    },
+    "objective": {
+      "en": "Residential plot rights",
+      "hi": "आवासीय भूखंड का अधिकार",
+      "source": "https://cmhelpline.mp.gov.in/KnowYourEntitleDetail.aspx?Schemeid=973&pointvalue=2&status=ByVibhag"
+    },
+    "online": {
+      "en": "Apply through the state land portal. The Gram Panchayat secretary and Patwari examine applications before further processing.",
+      "hi": "राज्य के भूमि पोर्टल पर आवेदन करें। ग्राम सचिव और पटवारी जाँच रिपोर्ट बनाते हैं।",
+      "source": "https://cmhelpline.mp.gov.in/KnowYourEntitleDetail.aspx?Schemeid=973&pointvalue=2&status=ByVibhag"
+    },
+    "office": {
+      "en": "Revenue Office / Panchayat",
+      "hi": "राजस्व कार्यालय या पंचायत",
+      "source": "https://cmhelpline.mp.gov.in/KnowYourEntitleDetail.aspx?Schemeid=973&pointvalue=2&status=ByVibhag"
+    }
+  },
+  "S-MN": {
+    "target": {
+      "en": "Displaced household whose house burnt down",
+      "hi": "घर जलने से विस्थापित चिन्हित परिवार",
+      "source": "https://manipur.gov.in/wp-content/uploads/2024/07/Budget-Speech-July-2024_english.pdf#page=4"
+    },
+    "objective": {
+      "en": "Reconstruction for identified displaced families",
+      "hi": "घर का पुनर्निर्माण",
+      "source": "https://manipur.gov.in/wp-content/uploads/2024/07/Budget-Speech-July-2024_english.pdf#page=4"
+    },
+    "office": {
+      "en": "District relief administration",
+      "hi": "ज़िला राहत प्रशासन",
+      "source": "https://manipur.gov.in/wp-content/uploads/2024/07/Budget-Speech-July-2024_english.pdf#page=4"
+    }
+  },
+  "S-ML": {
+    "target": {
+      "en": "Weaker section needing roofing or low income family needing housing",
+      "hi": "छत या आवास चाहने वाले आर्थिक रूप से कमज़ोर और कम आय वाले परिवार",
+      "source": "https://meghalaya.gov.in/schemes/content/37229"
+    },
+    "objective": {
+      "en": "Roofing materials or dwelling, category specific",
+      "hi": "श्रेणी के अनुसार छत की सामग्री या घर",
+      "source": "https://meghalaya.gov.in/schemes/content/37229"
+    },
+    "offline": {
+      "en": "The 2017 guidelines require the prescribed form. Start with the Block Development Officer or district housing office. Local screening precedes district approval. Check the current window.",
+      "hi": "2017 नियमों के अनुसार तय फॉर्म लेकर बीडीओ या ज़िला आवास कार्यालय से शुरू करें। स्थानीय जाँच के बाद ज़िला मंज़ूरी होती है। नई तारीख पूछें।",
+      "source": "https://meghousing.gov.in/documents/CMHAP%20Scheme%20Guidelines.pdf#page=7"
+    },
+    "office": {
+      "en": "Housing Department",
+      "hi": "आवास विभाग",
+      "source": "https://meghalaya.gov.in/schemes/content/37229"
+    }
+  },
+  "S-MZ": {
+    "target": {
+      "en": "Rural family needing a better roof",
+      "hi": "छत की मरम्मत चाहने वाले ग्रामीण परिवार",
+      "source": "https://rd.mizoram.gov.in/page/rural-housing-scheme"
+    },
+    "objective": {
+      "en": "Roof sheets for rural households",
+      "hi": "छत की चादरें",
+      "source": "https://rd.mizoram.gov.in/page/rural-housing-scheme"
+    },
+    "office": {
+      "en": "Rural Development Office",
+      "hi": "ग्रामीण विकास कार्यालय",
+      "source": "https://rd.mizoram.gov.in/page/rural-housing-scheme"
+    }
+  },
+  "S-NL": {
+    "target": {
+      "en": "Authorised home damaged in a qualifying disaster",
+      "hi": "पात्र आपदा में क्षतिग्रस्त मान्य घर वाले परिवार",
+      "source": "https://www.nsdma.nagaland.gov.in/storage/pages/content/drupal-final-irs-nsdma-2023.pdf#page=94"
+    },
+    "objective": {
+      "en": "Disaster relief subject to damage assessment",
+      "hi": "नुकसान के आकलन पर आपदा राहत",
+      "source": "https://www.nsdma.nagaland.gov.in/storage/pages/content/drupal-final-irs-nsdma-2023.pdf#page=94"
+    },
+    "office": {
+      "en": "District disaster authority",
+      "hi": "ज़िला आपदा प्राधिकरण",
+      "source": "https://www.nsdma.nagaland.gov.in/storage/pages/content/drupal-final-irs-nsdma-2023.pdf#page=94"
+    }
+  },
+  "S-OD": {
+    "target": {
+      "en": "Eligible kutcha or houseless family in a listed group, or special disaster or relocation case",
+      "hi": "सूचीबद्ध बेघर या कच्चे घर वाले परिवार और विशेष आपदा या पुनर्वास के मामले",
+      "source": "https://rh.odisha.gov.in/guidelines/Antyodaya_Gruha_Jojana_Guideline.pdf#page=3"
+    },
+    "objective": {
+      "en": "New dwelling subject to guideline sections 4.1 and 4.2",
+      "hi": "पात्र परिवारों के लिए नया घर",
+      "source": "https://rh.odisha.gov.in/guidelines/Antyodaya_Gruha_Jojana_Guideline.pdf#page=3"
+    },
+    "office": {
+      "en": "Block Rural Housing Office",
+      "hi": "ब्लॉक ग्रामीण आवास कार्यालय",
+      "source": "https://rh.odisha.gov.in/guidelines/Antyodaya_Gruha_Jojana_Guideline.pdf#page=3"
+    }
+  },
+  "S-PB": {
+    "target": {
+      "en": "Existing home inside a Lal Dora area",
+      "hi": "लाल डोरा क्षेत्र के मौजूदा मकान वाले परिवार",
+      "source": "https://www.india.gov.in/category/governance-planning/subcategory/governance/details/website-of-mera-ghar-mere-naam-punjab"
+    },
+    "objective": {
+      "en": "Property rights, no construction grant",
+      "hi": "संपत्ति का अधिकार",
+      "source": "https://www.india.gov.in/category/governance-planning/subcategory/governance/details/website-of-mera-ghar-mere-naam-punjab"
+    },
+    "office": {
+      "en": "Revenue Office",
+      "hi": "राजस्व कार्यालय",
+      "source": "https://www.india.gov.in/category/governance-planning/subcategory/governance/details/website-of-mera-ghar-mere-naam-punjab"
+    }
+  },
+  "S-RJ": {
+    "target": {
+      "en": "Urban EWS or low income applicant seeking a project unit",
+      "hi": "शहरी आर्थिक रूप से कमज़ोर और कम आय वाले परिवार",
+      "source": "https://www.lsg.urban.rajasthan.gov.in/content/dam/raj/udh/udh%20department/pdf/Rajnivesh/chief-minister-Jan-awas-yojana-2015_Rajasthan.pdf#page=55"
+    },
+    "objective": {
+      "en": "Affordable project housing, confirm open projects",
+      "hi": "परियोजना में किफायती आवास",
+      "source": "https://www.lsg.urban.rajasthan.gov.in/content/dam/raj/udh/udh%20department/pdf/Rajnivesh/chief-minister-Jan-awas-yojana-2015_Rajasthan.pdf#page=55"
+    },
+    "income_proof": {
+      "en": "The 2015 policy mentions employer income certification for salaried applicants and authorised certification or notarised declarations for self-employed applicants. Follow the current project notice.",
+      "hi": "2015 नीति में वेतनभोगी के लिए नियोक्ता और स्वरोज़गार के लिए अधिकृत प्रमाण या नोटरी घोषणा है। नई परियोजना सूचना देखें।",
+      "source": "https://bida.rajasthan.gov.in/content/dam/doitassets/bida/About_us/Acts/Chief_Minister%27s_Jan_Awas_Yojana-2015.pdf#page=41"
+    },
+    "office": {
+      "en": "Urban Local Body",
+      "hi": "शहरी स्थानीय निकाय",
+      "source": "https://www.lsg.urban.rajasthan.gov.in/content/dam/raj/udh/udh%20department/pdf/Rajnivesh/chief-minister-Jan-awas-yojana-2015_Rajasthan.pdf#page=55"
+    }
+  },
+  "S-SK": {
+    "target": {
+      "en": "Rural poor family needing a permanent dwelling",
+      "hi": "पक्के घर की ज़रूरत वाले गरीब ग्रामीण परिवार",
+      "source": "https://www.sikkim.gov.in/scheme/schemecontent?schemeid=30103"
+    },
+    "objective": {
+      "en": "House allotment, confirm current selection",
+      "hi": "घर का आवंटन",
+      "source": "https://www.sikkim.gov.in/scheme/schemecontent?schemeid=30103"
+    },
+    "office": {
+      "en": "Rural Development Office",
+      "hi": "ग्रामीण विकास कार्यालय",
+      "source": "https://www.sikkim.gov.in/scheme/schemecontent?schemeid=30103"
+    }
+  },
+  "S-TN": {
+    "target": {
+      "en": "Rural hut household on the survey list",
+      "hi": "सर्वे में शामिल झोपड़ी में रहने वाले ग्रामीण परिवार",
+      "source": "https://tnrd.tn.gov.in/rdweb_newsite/project/reports/Public/public_page_table_content_details_view.php?page_id=Ng%3D%3D&tabular_content_id=MjY5"
+    },
+    "objective": {
+      "en": "Phase one unit cost ₹3.50 lakh, not a promised payout. DBT",
+      "hi": "पहले चरण में प्रति घर लागत ₹3.50 लाख, इतनी नकद राशि की गारंटी नहीं",
+      "source": "https://tnrd.tn.gov.in/rdweb_newsite/project/reports/Public/public_page_table_content_details_view.php?page_id=Ng%3D%3D&tabular_content_id=MjY5"
+    },
+    "payment": {
+      "en": "Direct transfer. Confirm the approved component and timing locally.",
+      "hi": "मंज़ूर राशि सीधे खाते में भेजी जाती है। किस्त की राशि और समय अपने आदेश में देखें।",
+      "source": "https://tnrd.tn.gov.in/rdweb_newsite/project/reports/Public/public_page_table_content_details_view.php?page_id=Ng%3D%3D&tabular_content_id=MjY5"
+    },
+    "office": {
+      "en": "Rural Development / Panchayat",
+      "hi": "ग्रामीण विकास विभाग या पंचायत",
+      "source": "https://tnrd.tn.gov.in/rdweb_newsite/project/reports/Public/public_page_table_content_details_view.php?page_id=Ng%3D%3D&tabular_content_id=MjY5"
+    }
+  },
+  "S-TR": {
+    "target": {
+      "en": "Home damaged in a notified natural disaster",
+      "hi": "अधिसूचित प्राकृतिक आपदा में घर खोने या नुकसान वाले परिवार",
+      "source": "https://tdma.tripura.gov.in/sites/default/files/2025-08/Extending%20interim%20relief%20pending%20final%20assessment%20and%20assistance%20as%20per%20SDRF%20%281%29.pdf#page=1"
+    },
+    "objective": {
+      "en": "Interim relief pending damage assessment",
+      "hi": "नुकसान की जाँच तक अंतरिम राहत",
+      "source": "https://tdma.tripura.gov.in/sites/default/files/2025-08/Extending%20interim%20relief%20pending%20final%20assessment%20and%20assistance%20as%20per%20SDRF%20%281%29.pdf#page=1"
+    },
+    "office": {
+      "en": "Revenue / District disaster authority",
+      "hi": "राजस्व या ज़िला आपदा प्राधिकरण",
+      "source": "https://tdma.tripura.gov.in/sites/default/files/2025-08/Extending%20interim%20relief%20pending%20final%20assessment%20and%20assistance%20as%20per%20SDRF%20%281%29.pdf#page=1"
+    }
+  },
+  "S-UP": {
+    "target": {
+      "en": "Rural poor household affected by disaster or special hardship",
+      "hi": "आपदा या विशेष कठिनाई से प्रभावित गरीब ग्रामीण परिवार",
+      "source": "https://cdn.s3waas.gov.in/s392c8c96e4c37100777c7190b76d28233/uploads/2019/08/2019080936.pdf#page=1"
+    },
+    "objective": {
+      "en": "Housing support, check updated selection list",
+      "hi": "ग्रामीण आवास सहायता",
+      "source": "https://cdn.s3waas.gov.in/s392c8c96e4c37100777c7190b76d28233/uploads/2019/08/2019080936.pdf#page=1"
+    },
+    "office": {
+      "en": "Block Office",
+      "hi": "ब्लॉक कार्यालय",
+      "source": "https://cdn.s3waas.gov.in/s392c8c96e4c37100777c7190b76d28233/uploads/2019/08/2019080936.pdf#page=1"
+    }
+  },
+  "S-WB": {
+    "target": {
+      "en": "Rural household needing housing, confirm survey inclusion",
+      "hi": "आवास की ज़रूरत वाले सर्वे में शामिल ग्रामीण परिवार",
+      "source": "https://wb.gov.in/pdf/report_card/WBGovRC_English.pdf#page=8"
+    },
+    "objective": {
+      "en": "State-funded rural housing",
+      "hi": "राज्य की ग्रामीण आवास सहायता",
+      "source": "https://wb.gov.in/pdf/report_card/WBGovRC_English.pdf#page=8"
+    },
+    "office": {
+      "en": "Panchayat / Block Office",
+      "hi": "पंचायत या ब्लॉक कार्यालय",
+      "source": "https://wb.gov.in/pdf/report_card/WBGovRC_English.pdf#page=8"
+    }
+  }
+}
