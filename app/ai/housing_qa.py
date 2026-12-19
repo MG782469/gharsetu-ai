@@ -2,7 +2,7 @@
 import re
 from app.domain.catalog import CATALOG, mention
 from app.domain.states import state_code
-from app.ai import rag, scheme_search as search
+from app.ai import rag, scheme_search as search, scheme_faq
 
 CHANGE = {"change scheme","switch scheme","yojana badlo","yojna badlo","योजना बदलें"}
 TOPICS = {
@@ -88,6 +88,9 @@ def answer(c, question, english, *, scope=None, requested_topics=None):
         return {"kind":"scheme_info","draft_hi":"No scheme selected. Your budget includes ₹0 grant. Type change scheme to explore options." if english else "Bina yojana budget mein ₹0 madad hai. Vikalp dekhne ke liye yojana badlo likhein.","citations":[]}
     if not ids:
         return {"kind":"scheme_info", "draft_hi":"Which scheme do you mean? Please use its name." if english else "Kaunsi yojana? Kripya naam likhein.", "citations":[]}
+    faq = scheme_faq.intent(q)
+    if faq and len(ids) == 1 and not compare:
+        return scheme_faq.render(c, ids[0], faq, english, question)
     parts, citations, used = [], [], []
     for key in ids[:2]:
         d = CATALOG[key]
