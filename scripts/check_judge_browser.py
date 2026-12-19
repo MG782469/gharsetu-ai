@@ -88,7 +88,7 @@ def walkthrough(page, base, retry=False):
         "land_record_mismatch.png", "pan_sample.png", "land_record_corrected.png",
         "What should I do if my name is not included in the PMAY-G beneficiary list?",
         "What should I do in order to increase the housing readiness?",
-        "@cost:start", "Sundarpur, Ranchi", "834006", "@cost:village", "@cost:250", "1", "expenses 6000",
+        "@cost:start", "834006", "@cost:250", "1", "expenses 6000",
         "@confirm:yes", "@fund:own_labour", "@fund:terms", "@fund:shg_loan_12",
     ):
         if item == "@scheme:PMAY-G":

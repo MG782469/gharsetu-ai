@@ -17,7 +17,7 @@ _KEYWORDS = [
     ("ASK_HELP", ["madad", "help", "kya kar sakte", "मदद"]),
     ("GREETING", ["namaste", "namaskar", "hello", "hi ", "नमस्ते", "pranam"]),
 ]
-_NUMWORDS = {"ek": 1, "do": 2, "teen": 3, "char": 4, "chaar": 4, "एक": 1, "दो": 2, "तीन": 3, "चार": 4}
+_NUMWORDS = {"one":1, "two":2, "three":3, "four":4, "five":5, "ek": 1, "do": 2, "teen": 3, "char": 4, "chaar": 4, "एक": 1, "दो": 2, "तीन": 3, "चार": 4}
 
 
 def _first_amount(t: str) -> int | None:
@@ -115,29 +115,13 @@ def answer_for(asked: str | None, text: str | None) -> dict:
             m = re.search(r"(?<![\d.])(\d[\d,]*)(?![\d.])", t)
             amt = int(m.group(1).replace(",", "")) if m else None
         return {asked: int(amt)} if amt is not None and 0 <= amt <= 10**8 else {}
-    if asked == "place_kind":
-        for kind, names in (("village", ("village","gaon","gaav","gram","rural","गाँव","गांव","ग्राम")),
-                            ("town", ("town","small town","kasba","kasbe","कस्बा","कस्बे")),
-                            ("city", ("city","shehar","shahar","shahr","शहर","metro"))):
-            if t.strip(".! ") in names:
-                return {asked: kind}
-        return {}
-    if asked == "floor_sqft":
-        m = re.fullmatch(r"([1-9]\d{2,4}|[1-9]\d?,\d{3})\s*(?:sq\.?\s*ft\.?|square feet|sqft|ft²|वर्ग फुट)?", t)
-        if m and 100 <= (area := int(m[1].replace(",", ""))) <= 10000:
-            return {asked:area}
-        return {}
+    if asked in ("place_kind","floor_sqft","desired_floors"):
+        from app.ai.estimate_input import extract
+        parsed=extract(raw,asked)
+        return {asked:parsed[asked]} if asked in parsed else {}
     if asked == "pincode":
         m = re.search(r"(?<!\d)([1-9]\d{5})(?!\d)", t.replace(" ", ""))
         return {"pincode": m.group(1)} if m else {}
-    if asked == "desired_floors":
-        if re.search(r"\b(g\s*\+\s*(\d))\b", t):
-            floors = int(re.search(r"g\s*\+\s*(\d)", t).group(1)) + 1
-            return {"desired_floors": floors} if floors <= 5 else {}
-        if "ground" in t and not re.search(r"\d", t):
-            return {"desired_floors": 1}
-        n = _small_number(t)
-        return {"desired_floors": int(n)} if n is not None and n == int(n) and 1 <= n <= 5 else {}
     if asked == "state":
         code = _state_in(t)
         if code:

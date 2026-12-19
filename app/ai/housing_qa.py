@@ -131,6 +131,8 @@ def answer(c, question, english, *, scope=None, requested_topics=None):
                     requested=[hit]
         if not requested and re.search(r"^(what is this scheme|what is pmay|what is abua)|kya hai$|क्या है$|overview",q):
             requested = ["fit","amount"]
+        if not compare and "deadline" not in requested:
+            requested = search.focused(q, key, requested) or requested
         found = []
         for topic in requested:
             if topic in passages and passages[topic] not in found:
@@ -159,17 +161,39 @@ def answer(c, question, english, *, scope=None, requested_topics=None):
             for result in screen_all(c.facts):
                 if result.scheme==key and result.hits:
                     lines.extend(h.text_en if english else h.text_hi for h in result.hits[:2])
-        links = []
         for p in found:
             lines.append(p[lang])
-            if p["source"] not in links:
-                links.append(p["source"])
+            for ref in p.get("references", []):
+                citations.append({"title":d["name"],"text":p[lang],"source_url":ref})
             citations.append({"title":d["name"],"text":p[lang],"source_url":p["source"]})
-        unknown_amount = "amount" in requested and "₹" not in passages["amount"][lang] and "amount" not in d.get("evidence",{}) and not compare
+        unknown_amount = "amount" in requested and "amount" not in d.get("evidence",{}) and not compare
         if unknown_amount:
             lines.append("No verified cash amount for this case." if english else "Is case ki nakad rakam ki pushti nahi hai.")
         missing = [t for t in requested if t not in passages]
-        if not found or unknown_amount or missing:
+        unresolved = {
+            "disability": ("a disability-related exception or preference", "दिव्यांगता के लिए क्या छूट है"),
+            "prior": ("the effect of an earlier housing benefit", "पहले मिली सहायता का क्या असर है"),
+            "residence": ("a minimum period of residence", "कितने साल का निवास चाहिए"),
+            "multistorey": ("the rules for multiple floors", "कई मंज़िल बनाने का क्या नियम है"),
+            "death": ("the succession procedure", "उत्तराधिकारी के लिए क्या प्रक्रिया है"),
+            "sanction_copy": ("how to obtain the sanction letter", "मंज़ूरी पत्र कैसे मिलेगा"),
+            "registration": ("the registration details required", "पंजीकरण में क्या जानकारी देनी है"),
+            "mobile": ("whether a personal mobile number is required", "क्या अपना मोबाइल नंबर ज़रूरी है"),
+            "renter": ("whether tenants qualify", "क्या किराएदार पात्र हैं"),
+            "letting": ("whether you may rent out the completed home", "क्या बना हुआ घर किराए पर दे सकते हैं"),
+            "tracking": ("how to track an application", "आवेदन की स्थिति कैसे देखें"),
+            "landless": ("whether a family without land can get a site", "क्या बिना ज़मीन वाले परिवार को प्लॉट मिलेगा"),
+            "food_card": ("whether another document can replace the food card", "क्या राशन कार्ड की जगह दूसरा प्रमाण चलेगा"),
+            "women": ("which rules apply to single applicants", "अकेले आवेदक के लिए क्या नियम हैं"),
+            "helpline": ("the current helpline number", "सही हेल्पलाइन नंबर"),
+        }
+        for t in missing:
+            if t in unresolved:
+                en_point, hi_point = unresolved[t]
+                lines.append(f"I could not verify {en_point}. Please confirm this with {d['office']}." if english
+                             else f"इसकी पुष्टि नहीं मिली। {d['office']} से पूछें कि {hi_point}।")
+        missing = [t for t in missing if t not in unresolved]
+        if (not found and not requested) or unknown_amount or missing:
             if missing and missing[0] in search.DETAIL:
                 lines.append(("No verified rule here for " if english else "Is vishay ka niyam verify nahi hua — ")+missing[0].replace("_"," ")+".")
             prompts = {
@@ -179,13 +203,12 @@ def answer(c, question, english, *, scope=None, requested_topics=None):
                 "delay": ("Ask which verification or payment step is pending. Keep the reference number.", "Kaunsi jaanch ya kisht baaki hai, poochhein. Reference number rakhein."),
                 "list": ("Request a list check and ask how to file an objection.", "Suchi jaanchne aur aapatti darj karne ka tareeka poochhein."),
                 "deadline": ("Check the latest dated notice before applying.", "Aavedan se pehle sabse naya notice dekhein."),
+                "size": ("Ask for the minimum built-up area and any plot-size condition.", "Ghar ke area aur plot ki shart poochhein."),
                 "income": ("Confirm the income limit and whether it applies per person or household.", "Aay seema vyakti ki hai ya poore parivaar ki, jaanchein."),
             }
             lines.append(("I cannot confirm all these details. Check with " if english else "Saari jaankari verify nahi hui. Yahan poochhein — ")+d["office"]+".")
             lines.extend(prompts[t][0 if english else 1] for t in missing if t in prompts)
-            if not links:
-                links.append(d["source"])
         if ("amount" in requested and "₹" in passages["amount"][lang]) or compare:
             lines.append("Check eligibility and current sanction before budgeting." if english else "Budget se pehle eligibility aur manzoori jaanchein.")
-        parts.append("\n".join(lines+["Source: "+url for url in links]))
+        parts.append("\n".join(lines))
     return {"kind":"scheme_info","draft_hi":"\n\n".join(parts),"citations":citations,"question":question,"evidence_topics":used}

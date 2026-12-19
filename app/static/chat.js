@@ -87,7 +87,7 @@
         <small>${esc(c.region)} · ${esc(c.status)}</small>
         <strong>${esc(c.name)}${m.data.current===c.key?tr(' (current)',' (abhi chuni hai)'):''}</strong>
         <p>${esc(c.fit)}</p><b>${esc(c.benefit)}</b>
-        <p>${esc(c.office)} · ${/^https?:\/\//.test(c.source)?`<a href="${esc(c.source)}" target="_blank" rel="noopener">${tr('Source','Srot')}</a>`:''}</p>
+        <p>${esc(c.office)}</p>
         ${c.pending?`<details><summary>${tr('Checks pending','Jaanch baaki')}</summary>${esc(c.pending)}</details>`:''}
         <div class="scheme-actions">${pick(c.key,c.name,c.selectable)}
         <button type="button" data-compare="${i}" data-mid="${esc(m.id)}" aria-expanded="false">${tr('Compare','Tulna')}</button></div>
@@ -122,6 +122,52 @@
   }
   log.addEventListener('change',e=>{
     if (e.target.matches('[data-compare-with]')) compareCards(e.target.closest('article').querySelector('[data-compare]'),Number(e.target.value));
+  });
+
+  function checkFields(m) {
+    const checks=m.data?.checks;
+    if (!Array.isArray(checks) || m.expired || m.chosen) return '';
+    const hi=lang==='hi';
+    const rows=checks.map(({kind,label})=>{
+      const options=kind==='yn' ? [[1,hi?'Haan':'Yes'],[0,hi?'Nahi':'No']] :
+        kind==='house_condition' ? [[1,'Kutcha'],[2,hi?'Pakki chhat':'Pucca roof'],[3,hi?'Pakki deewar':'Pucca walls']] : null;
+      const control=options ?
+        `<select name="check" required><option value="">—</option>${options.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select>` :
+        `<input name="check" type="number" required min="0" max="${kind==='land'?100:20}" step="${kind==='land'?'0.001':1}" inputmode="decimal">`;
+      return `<label>${esc(label)}${control}</label>`;
+    });
+    return `<details class="check-list"><summary>${hi?'Saare sawaal saath bharein':'Answer together'} (${checks.length})</summary><form class="estimate-input grouped-checks" data-version="${esc(String(m.data.check_version))}">${rows.join('')}<button type="submit">${hi?'Jawab jaanchein':'Review answers'}</button></form></details>`;
+  }
+
+  function estimateFields(m) {
+    const fields=m.data?.estimate_missing;
+    if (!Array.isArray(fields) || fields.length<2 || m.expired || m.chosen) return '';
+    const hi=lang==='hi';
+    const options=(items)=>'<option value="">—</option>'+items.map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
+    const controls={
+      pincode:[hi?'PIN code':'PIN code','<input name="pin" required inputmode="numeric" maxlength="6" pattern="[1-9][0-9]{5}" placeholder="6 digits">'],
+      place_kind:[hi?'Jagah':'Site type',`<select name="kind" required>${options([['village',hi?'Gaon':'Village'],['town',hi?'Kasba':'Town'],['city',hi?'Shehar':'City']])}</select>`],
+      floor_sqft:[hi?'Har manzil (sq ft)':'Sq ft per floor','<input name="area" type="number" min="100" max="10000" required inputmode="numeric" placeholder="100–10000">'],
+      desired_floors:[hi?'Manzilein (ground samet)':'Floors incl. ground',`<select name="floors" required>${options([1,2,3,4,5].map(n=>[n,n]))}</select>`]
+    };
+    return `<form class="estimate-input">${fields.filter(f=>Object.hasOwn(controls,f)).map(f=>
+      `<label>${controls[f][0]}${controls[f][1]}</label>`).join('')}<button type="submit">${hi?'Saath bhejein':'Send details'}</button></form>`;
+  }
+  log.addEventListener('submit',e=>{
+    if (!e.target.matches('.estimate-input')) return;
+    e.preventDefault();
+    const f=e.target;
+    if (f.querySelector('button').disabled) return;
+    const values=new FormData(f);
+    if (f.matches('.grouped-checks')) {
+      f.querySelector('button').disabled=true;
+      sendButton('factset:'+f.dataset.version+':'+values.getAll('check').join(','),lang==='hi'?'Jawab jaanchein':'Review my answers');
+      return;
+    }
+    const parts=[values.has('pin')?'PIN '+values.get('pin'):'',values.get('kind'),
+      values.has('area')?values.get('area')+' sq ft per floor':'',values.has('floors')?values.get('floors')+' floors':''];
+    f.querySelector('button').disabled=true;
+    sendText(parts.filter(Boolean).join(', '));
   });
 
   function body(m) {
@@ -160,10 +206,11 @@
       const names = [...new Set([...(m.data?.citations||[]).map(c=>c.title),m.data?.scheme_name,'PMAY-G','PMAY-U 2.0 BLC','Abua Awas Yojana','PM-JANMAN housing','AAY'].filter(Boolean))];
       const terms = names.sort((a,b)=>b.length-a.length).map(s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|');
       const pattern = new RegExp('('+terms+'|₹[0-9,]+(?:\\.\\d+)?(?: lakh)?|[0-9]+%|Family labour|remaining gap|Kul mazdoori ki bachat|Estimated labour saving|Missing documents|Important|Invalid input)','gi');
-      return String(m.text||'').split('\n').map((line,i)=>{
+      const body = String(m.text||'').replace(/^\s*(?:Source|Srot|स्रोत):\s*https?:\/\/\S+\s*$/gim,'').trim();
+      return body.split('\n').map((line,i)=>{
         const formatted = line.split(/(https?:\/\/[^\s]+)/g).map(part =>
           /^https?:\/\//.test(part) ? fmt(part) : esc(part).replace(pattern,'<strong>$1</strong>')).join('');
-        const heading = line.startsWith('📋') || (!i && ['scheme_options','invalid_budget','edit_preview','plan_changed','scheme_chosen'].includes(m.kind));
+        const heading = line.startsWith('📋') || (!i && ['scheme_info','scheme_options','invalid_budget','edit_preview','plan_changed','scheme_chosen'].includes(m.kind));
         return heading ? '<strong>'+formatted+'</strong>' : formatted;
       }).join('\n');
     }
@@ -199,7 +246,7 @@
         label+'</button></div>';
     }
     const card = ['passport', 'funding'].includes(m.kind) && m.data ? ' card' : '';
-    row.innerHTML = `<div class="msg${card}">${body(m)}${btns}<div class="meta">${m.time || ''} ${tick(m)}</div></div>`;
+    row.innerHTML = `<div class="msg${card}">${body(m)}${checkFields(m)}${estimateFields(m)}${btns}<div class="meta">${m.time || ''} ${tick(m)}</div></div>`;
     if (fresh) log.appendChild(row);
     if (m.trace && showTrace) {
       let t = document.getElementById('t-' + m.id);
@@ -242,6 +289,16 @@
     }
   }
   function showReplies(replies, trace, request) {
+    if (replies.some(r=>r.kind==='question' || ['readback','plan_changed','scheme_chosen','approval_request','choose_scheme'].includes(r.kind))) {
+      for (const m of hist) if (m.data?.checks && !m.expired) {
+        m.expired=true; render(m);
+      }
+    }
+    if (replies.some(r=>r.data?.estimate_missing || ['cost','plan_changed','scheme_chosen','choose_scheme'].includes(r.kind))) {
+      for (const m of hist) if (m.data?.estimate_missing && !m.expired) {
+        m.expired=true; render(m);
+      }
+    }
     if (replies.some(r => ['plan_changed','invalid_budget','readback','edit_preview'].includes(r.kind))) {
       for (const old of hist) {
         if (old.expired || old.chosen) continue;

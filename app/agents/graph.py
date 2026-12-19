@@ -17,7 +17,7 @@ from typing import Callable, TypedDict
 
 from langgraph.graph import END, StateGraph
 
-from app.ai import fallbacks, housing_qa
+from app.ai import fallbacks, housing_qa, estimate_input
 from app.domain.catalog import CATALOG, CORE, NAMES, local_options, eligible_choice, mention, housing_cards
 from app.agents import journey as J
 from app.agents.roster import agent_name
@@ -92,7 +92,7 @@ def valid_button(bid: str | None) -> bool:
         houses = "|".join(map(re.escape, HOUSE_HI))
         funds = "|".join(map(re.escape, FUND_BUTTON_TITLE))
         _BUTTON_PATTERNS = re.compile(
-            rf"(consent|confirm|erase):(yes|no)|fact:({facts}):(yes|no)|scheme:(PMAY-G|AAY|SELF|JANMAN|BLC|S-[A-Z]{{2}})|private:[0-9]{{1,12}}|qa:(continue|editplace|editmoney|accept-[0-9a-f]{{12}}|cancel-[0-9a-f]{{12}}|options|compare|back|amount|apply|docs|compare:(JANMAN|BLC|S-[A-Z]{{2}}))"
+            rf"factset:[0-9]{{1,12}}:[0-9.,]{{1,100}}|(consent|confirm|erase):(yes|no)|fact:({facts}):(yes|no)|scheme:(PMAY-G|AAY|SELF|JANMAN|BLC|S-[A-Z]{{2}})|private:[0-9]{{1,12}}|qa:(continue|editplace|editmoney|accept-[0-9a-f]{{12}}|cancel-[0-9a-f]{{12}}|options|compare|back|amount|apply|docs|compare:(JANMAN|BLC|S-[A-Z]{{2}}))"
             rf"|scan:(yes|no):[a-f0-9]{{16}}|house:({houses})(:[1-9])?|funding:plan|fund:({funds}|shg_loan_12|terms)(:v[0-9]{{1,12}})?|(approve|reject):({actions}):\d{{1,6}}"
             rf"|progress:instalment:[1-5]:(yes|no)|status(:\w+)?|script:(deva|latn)|lang:(en|hi)|cost:(start|skip|village|town|city|250|400|600)|qa:ask")
     return bool(bid) and bool(_BUTTON_PATTERNS.fullmatch(bid))
@@ -242,13 +242,25 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
 
     def ask(c, field: str) -> dict:
         svc.set_pending(c.id, _ask=field)
+        en = J.lang_of(c)==J.EN
+        message = J.t(J.lang_of(c), "q_" + field)
+        extras = {}
+        buttons = []
+        if field in J.COST_FIELDS and field!="site_address":
+            missing=[k for k in J.COST_FIELDS if not valid_cost_input(c.facts,k)]
+            extras["estimate_missing"]=missing
+            if field=="pincode" and c.facts.site_address:
+                message=(f"Using {c.facts.site_address}. What is the 6-digit PIN?" if en else
+                         f"{c.facts.site_address} ka 6 ankon ka PIN bataiye.")
+            if len(missing)>1 and c.channel=="web":
+                message+=(" You can fill the remaining details together or reply by voice." if en else
+                          " Baaki jaankari saath bhar sakte hain ya bol sakte hain.")
         if field in ("place_kind","floor_sqft"):
             keys = ("village","town","city") if field=="place_kind" else ("250","400","600")
-            names = ("Village","Town","City") if J.lang_of(c)==J.EN else ("Gaon","Kasba","Shehar")
+            names = ("Village","Town","City") if en else ("Gaon","Kasba","Shehar")
             titles = names if field=="place_kind" else [k+" sq ft" for k in keys]
-            return _r("question", J.t(J.lang_of(c),"q_"+field),
-                      [{"id":"cost:"+k,"title":title} for k,title in zip(keys,titles)], field=field)
-        return _r("question", J.t(J.lang_of(c), "q_" + field), field=field)
+            buttons=[{"id":"cost:"+k,"title":title} for k,title in zip(keys,titles)]
+        return _r("question", message, buttons, field=field, **extras)
 
     def directory(c, L):
         en = L == J.EN
@@ -266,7 +278,7 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
             label = "Check only if" if en else "Tabhi dekhein jab"
             if d["kind"] == "legacy":
                 label = "Historical listing, check current availability" if en else "Purani listing, abhi khuli hai ya nahi jaanchein"
-            cards.append(f"{title} · {state}\n{label} — {reason}.\n{benefit}.\n{d['office']} · {d['source']}")
+            cards.append(f"{title} · {state}\n{label} — {reason}.\n{benefit}.\n{d['office']}")
         out = []
         for i,card in enumerate(cards):
             k = choices[i]
@@ -293,9 +305,9 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
             pending = [J.FIELD_LABEL[L].get(f, f.replace("_", " ")) for f in r.unknown_fields][:4]
             if pending and r.status != "LIKELY_EXCLUDED":
                 lines.append("   • " + J.t(L, "to_verify", items=", ".join(pending) + ("…" if len(r.unknown_fields) > 4 else "")))
-            lines.append(f"   Source: {r.citation.split(' — ')[-1].split(',')[0]}")
         lines.append(J.t(L, "authority"))
-        out = [_r("scheme", "\n".join(lines), statuses={r.scheme: r.status for r in results})]
+        out = [_r("scheme", "\n".join(lines), statuses={r.scheme: r.status for r in results},
+                  citations=[dict(title=r.scheme, source_url=r.citation.split(" — ")[-1].split(",")[0]) for r in results])]
         if c.channel == "web":
             cards = housing_cards(c.facts, results, L == J.EN)
             for card in cards:
@@ -353,8 +365,7 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
         if steps:
             body = [J.t(L, "process_intro", s=J.SCHEME_NAME.get(c.scheme_choice, c.scheme_choice))]
             body += [f"{i}. {x}" for i, x in enumerate(steps[L], 1)]
-            body.append(J.t(L, "process_source", u=steps["source"]))
-            out.append(_r("process", "\n".join(body), scheme=c.scheme_choice))
+            out.append(_r("process", "\n".join(body), scheme=c.scheme_choice, source=steps["source"]))
         out.append(_r("process_next", J.t(L, "process_ask"),
                       [{"id": "cost:start", "title": J.t(L, "btn_cost")}, {"id": "qa:ask", "title": J.t(L, "btn_question")}]))
         svc.set_pending(c.id, _process=True, _ask=None)
@@ -401,6 +412,12 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
                    low_inr=q.low, high_inr=q.high, rate_source=q.source, gap_inr=max(0, gap)),
                 *money_prompts(svc.repo.get_case(c.id)), _r("any_query", J.t(L, "any_query"))]
 
+    def remaining_checks(c):
+        screen=next((r for r in svc.screening(c.id) if r.scheme==c.scheme_choice),None)
+        if not screen or not c.facts_pending.get("_checking"):
+            return []
+        return [k for k in ASK_ORDER if k in screen.unknown_fields and getattr(c.facts,k) is None]
+
     def check_question(c, field):
         en = J.lang_of(c) == J.EN
         prompts = {
@@ -425,6 +442,16 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
             message = f"{LAND_HI[field]} zameen kitne acre hai? Nahi hai toh 0 likhein."
         buttons = [{"id": f"fact:{field}:yes", "title": "Yes" if en else "Haan"},
                    {"id": f"fact:{field}:no", "title": "No" if en else "Nahi"}] if q[0] == "yn" else []
+        fields=remaining_checks(c) if c.channel=="web" else []
+        if len(fields)>1 and "state" not in fields:
+            questions=[]
+            for k in fields:
+                label=prompts[k] if en else QUESTIONS[k][1]
+                if k in LAND_HI and not en:
+                    label=f"{LAND_HI[k]} zameen kitne acre hai? Nahi hai toh 0 likhein."
+                questions.append(dict(label=label,kind="yn" if QUESTIONS[k][0]=="yn" else
+                                      "land" if k in LAND_HI else k))
+            return _r("question", message, buttons, field=field, checks=questions, check_version=c.version)
         return _r("question", message, buttons, field=field)
 
     def money_prompts(c):
@@ -448,7 +475,7 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
                            [{"id":f"private:{c.version}", "title":"Track build" if J.lang_of(c)==J.EN else "Kaam dekhein"}])]
             if c.scheme_choice not in CORE:
                 d = CATALOG[c.scheme_choice]
-                return [_r("review_pending",d["name"] + " · " + ("Verify current rules and payments with " if J.lang_of(c)==J.EN else "Niyam aur kisht yahan jaanchein — ")+d["office"]+"\n"+d["source"])]
+                return [_r("review_pending",d["name"] + " · " + ("Verify current rules and payments with " if J.lang_of(c)==J.EN else "Niyam aur kisht yahan jaanchein — ")+d["office"], source=d["source"])]
             result = next((r for r in svc.screening(c.id) if r.scheme == c.scheme_choice), None)
             if not svc._apply_ready(c) and result:
                 field = next((f for f in ASK_ORDER if f in result.unknown_fields and getattr(c.facts, f) is None), None)
@@ -698,6 +725,8 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
         # Keep its numbers out of the general purpose language model.
         if parcel_request(text) is not None:
             return {"understanding": None, "events": events + ["understand: local parcel question"]}
+        if c.facts_pending.get("_stage")=="cost_asked" and c.facts_pending.get("_ask") in J.COST_FIELDS and not c.facts_pending.get("_editing") and not dialogue.intercept(text,c):
+            return {"understanding":None,"events":events+["estimate: explicit input"]}
         if dialogue.intercept(text,c) or c.facts_pending.get("_editing"):
             return {"understanding":None, "events":events+["scheme question: local retrieval"]}
         # Skip remote interpretation only for commands or unambiguous guided answers.
@@ -742,7 +771,7 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
             r = "help"
         elif ib.kind == "button":
             prefix = (ib.button_id or "").split(":")[0]
-            r = {"private":"scheme", "scan": "document", "consent": "consent", "confirm": "confirm", "fact": "facts", "scheme": "scheme",
+            r = {"private":"scheme", "scan": "document", "consent": "consent", "confirm": "confirm", "fact": "facts", "factset":"facts", "scheme": "scheme",
                  "house": "cost", "funding": "funding", "fund": "funding", "approve": "approval",
                  "reject": "approval", "status": "status", "progress": "progress", "script": "script",
                  "cost": "cost", "qa": "qa", "lang": "lang"}.get(prefix, "help")
@@ -847,9 +876,47 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
                 svc.set_pending(c.id,_redo_budget="investable_inr")
         return {"results": [_r("stored", J.t(L, "stored"))] + next_prompts(case(state), set())}
 
+    def review_checks(c,button):
+        """Submit only the missing screen fields, in server order. Never infer unknown answers."""
+        en=J.lang_of(c)==J.EN
+        _,version,answers=button.split(":")
+        values=answers.split(",")
+        fields=remaining_checks(c)
+        if (c.channel!="web" or str(c.version)!=version or len(fields)<2 or len(values)!=len(fields)
+                or "state" in fields or fields[0]!=c.facts_pending.get("_ask") or
+                any(c.facts_pending.get(k) for k in ("facts","_editing","_await"))):
+            return [_r("error","Use the current checks." if en else "Abhi wali jaanch kholein.")]
+        pending={}
+        summary=[]
+        for k,v in zip(fields,values):
+            label=J.FIELD_LABEL[J.lang_of(c)][k]
+            if k in LAND_HI and re.fullmatch(r"\d{1,3}(?:\.\d{1,3})?",v) and float(v)<=100:
+                pending[k]=float(v)
+                shown=v+" acres"
+            elif k=="rooms" and v.isdigit() and int(v)<=20:
+                pending[k]=int(v)
+                shown=v
+            elif k=="house_condition" and v in ("1","2","3"):
+                pending[k]={"1":"kutcha","2":"pucca_roof","3":"pucca_wall"}[v]
+                shown=pending[k].replace("_"," ")
+            elif QUESTIONS[k][0]=="yn" and v in ("0","1"):
+                pending[k]=QUESTIONS[k][2 if v=="1" else 3]
+                shown=("Yes" if en else "Haan") if v=="1" else ("No" if en else "Nahi")
+                if k in ("kcc_limit_inr","max_member_income_month_inr"):
+                    label+=" ≥ ₹50,000" if k=="kcc_limit_inr" else " > ₹15,000"
+            else:
+                return [_r("error","Check the values and try again." if en else "Jawab jaanch kar phir bhejein.")]
+            summary.append(label+" — "+shown)
+        svc.set_pending(c.id,facts=pending)
+        return [_r("readback",J.t(J.lang_of(c),"readback",parts="\n".join(summary)),
+                   [{"id":"confirm:yes","title":J.t(J.lang_of(c),"yes_right")},
+                    {"id":"confirm:no","title":J.t(J.lang_of(c),"no_wrong")}])]
+
     def facts(state: TurnState):
         ib, c, u = state["inbound"], case(state), state.get("understanding")
         if ib.kind == "button":
+            if (ib.button_id or "").startswith("factset:"):
+                return {"results":review_checks(c,ib.button_id)}
             _, f, ans = (ib.button_id or "::").split(":")
             if f in LAND_HI:
                 if ans == "no":
@@ -886,6 +953,34 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
         if asked in LAND_HI and not said_type and set(got) & set(LAND_HI) == {LAND_OTHER[asked]}:
             got[asked] = got.pop(LAND_OTHER[asked])  # bare "1 acre" answers the land question just asked
         raw=(ib.text or "").strip().lower()
+        if asked=="build_location":
+            split=estimate_input.plan_at_intake(ib.text)
+            if split:
+                place,details=split
+                location=fallbacks.answer_for("build_location",place)
+                if location:
+                    return {"results":store_facts(c,{**location,**details},"chat")}
+        if asked in J.COST_FIELDS and c.facts_pending.get("_stage")=="cost_asked" and not fallbacks.labelled_intake(raw).get("monthly_expenses_inr"):
+            values=estimate_input.extract(raw,asked)
+            if asked=="pincode" and not values and re.fullmatch(r"[0-9०-९ ]+",raw):
+                values=fallbacks.answer_for("pincode",raw.translate(estimate_input.DIGITS))
+            # Older clients can still supply a full site at the PIN prompt.
+            address = asked=="site_address" or (asked=="pincode" and "," in raw and not re.search(r"\d",raw))
+            if address and not {"floor_sqft","desired_floors"} & values.keys():
+                loc=fallbacks.answer_for("site_address",ib.text)
+                if loc and not re.fullmatch(r"(?:village|city|town|gaon|shehar|kasba)",raw):
+                    values.update(loc)
+                    values["build_location"]=loc["site_address"]
+                    code=fallbacks.answer_for("build_location",ib.text).get("state")
+                    if code:
+                        values["state"]=code
+            values={k:v for k,v in values.items() if getattr(c.facts,k)!=v}
+            if values:
+                return {"results":store_facts(c,values,"chat")}
+            retry=ask(c,asked)
+            retry["text_hint"]=True
+            retry["draft_hi"]=estimate_input.hint(asked,J.lang_of(c)==J.EN)
+            return {"results":[retry]}
         if asked in ("savings_inr","investable_inr") or re.search(r"savings?|invest|bachat|nivesh",raw):
             if re.search(r"\d(?!(?:k|lac|lakhs?|hazaar|hazar|hajar|thousand|crore|rs|inr)\b)[a-z]|\d\s*[/+%]\s*\d*",raw):
                 return {"results":retry_budget(c)}
@@ -928,6 +1023,16 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
                 got = {asked: QUESTIONS[asked][2]}
             elif no:
                 got = {asked: QUESTIONS[asked][3]}
+        if c.facts_pending.get("_checking") and asked in ("rooms","house_condition"):
+            # Rooms now and floors in the future are distinct facts.
+            rooms = re.search(r"(?<![\d.])([0-9०-९]{1,2}|one|two|three|four|five|ek|do|teen|एक|दो|तीन|चार)\s*(?:rooms?|kamr[ae]|कमर[ेा])",raw)
+            if rooms and not re.search(r"want|build|plan|banan|चाह|बनाना",raw):
+                value=rooms[1].translate(estimate_input.DIGITS)
+                n=int(value) if value.isdigit() else estimate_input.NUM.get(value)
+                if n is not None and n<=20:
+                    got["rooms"]=n
+            if asked=="rooms" and "rooms" not in got:
+                return {"results":[_r("question","Count the rooms where you live today. Enter 0 to 20, for example 2." if J.lang_of(c)==J.EN else "Abhi jis ghar mein rehte hain uske kamre ginein. 0 se 20 tak sankhya likhein, jaise 2.",field="rooms",text_hint=True)]}
         if asked in ("savings_inr","investable_inr") and not got:
             return {"results":retry_budget(c)}
         if c.facts_pending.get("_redo_budget")=="savings_inr" and "investable_inr" in got and "savings_inr" not in got:
@@ -1199,6 +1304,9 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
                 return {"results": [_r("any_query", J.t(J.lang_of(c), "any_query"))]}
             stage = c.facts_pending.get("_stage")
             if stage != "cost_done" or ib.button_id == "cost:start":
+                known=estimate_input.known_site(c.facts)
+                if known and not c.facts.site_address and not c.facts_pending.get("facts"):
+                    svc.update_facts(c.id,Facts.from_dict(known),"saved_location")
                 svc.set_pending(c.id, _stage="cost_asked")
                 return {"results": next_prompts(case(state), set())}
             return {"results": qa_answer(c, ib.text or "cost")}
@@ -1371,8 +1479,11 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
         p = svc.passport(state["case_id"])
         L = J.lang_of(case(state))
         text = render_whatsapp(p) if L == J.HI else render_whatsapp_en(p)
-        return {"results": [_r("passport", text, passport=json.loads(dumps(asdict(p))), tts_hi=render_tts_hi(p))]
-                + next_prompts(case(state), {"blocker", "scheme_shown"})}
+        card=_r("passport", text, passport=json.loads(dumps(asdict(p))), tts_hi=render_tts_hi(p))
+        pending=case(state).facts_pending
+        if state["inbound"].button_id!="status:checks" and (pending.get("_ask") in J.INTAKE+J.COST_FIELDS or pending.get("facts")):
+            return {"results":[card]}
+        return {"results":[card]+next_prompts(case(state), {"blocker", "scheme_shown"})}
 
     def help_(state: TurnState):
         c = case(state)

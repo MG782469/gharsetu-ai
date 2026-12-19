@@ -44,7 +44,7 @@ def spoken_card(r, hi):
     if hi and kind in {"voice_failed", "voice_off"}:
         reason = "mock" if kind == "voice_off" else d.get("voice_reason")
         return VOICE_PROMPTS.get(reason, VOICE_PROMPTS["service"])
-    if hi and kind == "question" and d.get("field") in QUESTIONS:
+    if hi and kind == "question" and not d.get("text_hint") and d.get("field") in QUESTIONS:
         return QUESTIONS[d["field"]]
     if kind == "cost" and "low_inr" in d:
         total, low, high, gap = (d[k] for k in ("total_inr","low_inr","high_inr","gap_inr"))

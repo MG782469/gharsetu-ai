@@ -23,7 +23,7 @@ def test_real_turns(env,stage):
         out=say(g,q)
         t=texts(out)
         assert all(a in t for a in expected),t
-        assert "https://" in t
+        assert "https://" not in t and out.replies[0]["data"]["citations"][0]["source_url"].startswith("https://")
         if q!=QUESTIONS[2]:
             assert "₹" not in t
     assert "bank account" in texts(say(g,"Where will I receive it?"))
@@ -42,7 +42,7 @@ def test_hindi_and_more(env):
     assert "₹2,39,000" in texts(say(g,"kitna paisa milega?"))
     a=texts(say(g,"aur batao"))
     b=texts(say(g,"aur batao"))
-    assert a!=b and "https://" in a and "https://" in b,(a,b)
+    assert a!=b and "https://" not in a+b,(a,b)
 
 def test_verified_pages(env):
     svc,g=env

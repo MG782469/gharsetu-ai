@@ -66,6 +66,18 @@ def edit(text,c):
 
 def intercept(text,c):
     q=(text or "").lower().strip()
+    if c.facts_pending.get("_ask")=="build_location":
+        from app.ai.estimate_input import plan_at_intake
+        if plan_at_intake(q) and not mention(q) and not edit(text,c):
+            return False
+    if c.facts_pending.get("_stage")=="cost_asked" and c.facts_pending.get("_ask") in ("site_address","place_kind","pincode","desired_floors","floor_sqft"):
+        from app.ai.estimate_input import extract
+        if not mention(q) and extract(q,c.facts_pending["_ask"]) and not re.search(ASK+"|"+QUESTION+"|"+HOW_EDIT,q) and not edit(text,c):
+            return False
+    if c.facts_pending.get("_ask") in ("house_condition","rooms","prior_housing_benefit","land_acres_irrigated","land_acres_unirrigated") and not re.search(ASK+"|"+QUESTION,q):
+        return False
+    if search.constraints(q) and (c.scheme_choice or mention(q) or re.search(r"nahi|nhi|नहीं|without|rent|kiray",q)) and not re.search(r"^(change|switch|select|choose) ",q):
+        return True
     if q in {"my status","mera status"}:
         return False
     if re.search(search.MORE,q) or re.search(search.STATUS,q) or re.fullmatch(r"(?:docs?|documents[?]|documents needed|eligibility|amount|apply|application process|how to apply|कागज़|पात्रता|आवेदन)[?.! ]*",q):
@@ -172,6 +184,20 @@ def guidance(c,svc,topic,en,missing):
     return "\n".join(lines)
 
 
+def retrieve_exact(llm, raw, key, evidence, previous):
+    if key == "S-KL" and not re.search(r"\bsc\b|scheduled caste|अनुसूचित जाति",raw):
+        evidence={k:v for k,v in evidence.items() if k not in ("documents","apply","list")}
+    if not evidence:
+        return None
+    try:
+        match = llm.select_evidence(raw, previous, key, evidence)
+        if match is not None:
+            return match if match in evidence else None
+    except Exception:
+        pass
+    return search.rank(raw,evidence,CATALOG[key]["name"])
+
+
 def respond(c,svc,llm,q,en,missing):
     raw=q.lower().strip()
     previous=next((e.payload for e in svc.repo.events(c.id,12) if e.type=="CHAT_TOPIC" and e.payload.get("version")==c.version),{})
@@ -179,9 +205,9 @@ def respond(c,svc,llm,q,en,missing):
     key=ids[0] if len(ids)==1 else c.scheme_choice
     follow=re.search(r"^(and |aur |what about|how about|iska|uska|usme|what else|और |फिर )|\b(it|that one|this one|there|that scheme)\b",raw)
     explicit_current=re.search(CURRENT,raw) or re.search(r"my (?:selected )?scheme|selected scheme|meri yojana|मेरी योजना",raw)
-    detail=any(re.search(pattern,raw) for pattern in search.DETAIL.values())
+    detail=bool(search.constraints(raw)) or any(re.search(pattern,raw) for pattern in search.DETAIL.values())
     if not ids and not explicit_current and previous.get("scheme") in CATALOG and (
-            follow or detail or qa.topics(raw) or re.search(SHORT_FOLLOW,raw)):
+            follow or detail or qa.topics(raw) or re.search(SHORT_FOLLOW,raw) or (not key and re.search(ASK,raw))):
         key=previous["scheme"]
     more=bool(re.search(search.MORE,raw))
     if more and previous.get("scheme") in CATALOG:
@@ -252,13 +278,40 @@ def respond(c,svc,llm,q,en,missing):
                 if not remaining:
                     return {"kind":"clarify","draft_hi":("All verified topics for this scheme have been shown. Ask about a specific rule or contact " if en else "Is yojana ke sabhi verified vishay dikha diye hain. Koi khaas sawaal poochhein ya sampark karein — ")+CATALOG[key]["office"]}
                 topics=remaining[:1]
+    comparing = re.search(qa.COMPARE+"|"+search.DETAIL["deadline"],raw)
+    if key in CATALOG and not comparing and not more:
+        focused = search.focused(raw,key,topics)
+        if not ids and key=="S-TS" and previous.get("topic")=="mobile" and re.search(
+                r"how .*check|how .*find|where .*check|check kaise|कैसे देख",raw):
+            focused=["tracking"]
+        if focused and topic not in ("readiness","labour","gap","case_docs"):
+            topic, topics, detail = None, focused, True
+        elif not topic and not detail and re.search(search.CONDITIONAL,raw) and set(topics) <= {"apply","eligibility","documents"}:
+            # An application procedure cannot establish eligibility for a specific circumstance.
+            evidence = CATALOG[key].get("evidence",{})
+            eligible = {k:v for k,v in evidence.items() if k not in ("apply","amount","payment","documents")}
+            hit = retrieve_exact(llm,raw,key,eligible,previous.get("topic",""))
+            if not hit:
+                svc.log(c.id,"CHAT_TOPIC",{"topic":"unverified","scheme":key,"version":c.version,"seen":previous.get("seen",[])})
+                office = CATALOG[key]["office"]
+                return {"kind":"scheme_info","draft_hi":CATALOG[key]["name"]+"\n"+(
+                    f"I could not verify that exception. Ask {office} whether it affects eligibility before applying."
+                    if en else f"इस खास स्थिति का नियम स्पष्ट नहीं मिला। आवेदन से पहले {office} से पात्रता की पुष्टि करें।")}
+            topics=[hit]
     if not topic and not topics and not detail and not re.search(qa.COMPARE+"|deadline|last date|closing date|अंतिम तिथि",raw):
         available=CATALOG.get(key,{}).get("evidence",{})
-        hit=search.rank(raw,available,CATALOG[key]["name"]) if available else None
+        hit=retrieve_exact(llm,raw,key,available,previous.get("topic","")) if available else None
         if hit:
             topics=[hit]
+        elif available and not re.search(OVERVIEW, raw):
+            svc.log(c.id,"CHAT_TOPIC",{"topic":"unverified","scheme":key,"version":c.version,
+                                       "seen":previous.get("seen",[]) if previous.get("scheme")==key else []})
+            return {"kind":"clarify","draft_hi":(
+                "I couldn't verify that detail for " + CATALOG[key]["name"] + ". Try asking about " +
+                ", ".join(t.replace("_"," ") for t in list(available)[:3]) + "." if en else
+                CATALOG[key]["name"] + " में इस बात की पुष्टि नहीं मिली। आप पात्रता या सहायता के बारे में पूछ सकते हैं।")}
         labels=LABELS[:-1]+tuple(k for k in available if k not in LABELS)+("unknown",)
-        resolve=None if hit else getattr(llm,"resolve_topic",None)
+        resolve=None if hit or available else getattr(llm,"resolve_topic",None)
         if resolve:
             try:
                 match=resolve(q,previous.get("topic",""),key,labels)
