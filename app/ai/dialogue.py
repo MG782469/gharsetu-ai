@@ -319,8 +319,16 @@ def respond(c,svc,llm,q,en,missing):
     if not topic and not topics and not detail and not re.search(qa.COMPARE+"|deadline|last date|closing date|अंतिम तिथि",raw):
         available=CATALOG.get(key,{}).get("evidence",{})
         hit=retrieve_exact(llm,raw,key,available,previous.get("topic","")) if available else None
+        reworded=None if hit else scheme_faq.similar(raw)
         if hit:
             topics=[hit]
+        elif reworded and key in CATALOG:
+            # Not found in the evidence: a reworded form of one of the listed questions.
+            info = scheme_faq.render(c, key, reworded, en, q)
+            used = info.pop("evidence_topics")
+            svc.log(c.id, "CHAT_TOPIC", {"topic":reworded, "scheme":key, "version":c.version,
+                                       "seen":list(dict.fromkeys((previous.get("seen", []) if key == previous.get("scheme") else []) + used))})
+            return info
         elif available and not re.search(OVERVIEW, raw):
             svc.log(c.id,"CHAT_TOPIC",{"topic":"unverified","scheme":key,"version":c.version,
                                        "seen":previous.get("seen",[]) if previous.get("scheme")==key else []})
@@ -355,6 +363,18 @@ def respond(c,svc,llm,q,en,missing):
             info={"kind":"clarify","draft_hi":("I couldn't verify that point. Do you mean eligibility, payment timing, documents or the next step in your plan?" if en else "Is baat ki pushti nahi hui. Aap paatrata, kisht, kagaz ya apna agla kadam poochh rahe hain?")}
         if not ids and key not in CATALOG and not re.search(SCHEME+"|pmay|"+qa.COMPARE,raw) and not topics:
             info={"kind":"clarify","draft_hi":"I can help with readiness, documents, schemes, costs and loans. Which part should we look at?" if en else "Taiyaari, kagaz, yojana, lagat ya loan mein kis baat par madad chahiye?"}
+    if info.get("kind")=="clarify":
+        # Not answered above: a reworded form of one of the listed questions, for the scheme in context.
+        reworded=scheme_faq.similar(raw)
+        talked=next((e.payload["scheme"] for e in svc.repo.events(c.id,200) if e.type=="CHAT_TOPIC"
+                     and e.payload.get("version")==c.version and e.payload.get("scheme") in CATALOG),None)
+        scheme=key if key in CATALOG else ids[0] if len(ids)==1 else talked
+        if reworded and scheme in CATALOG:
+            info=scheme_faq.render(c, scheme, reworded, en, q)
+            used=info.pop("evidence_topics")
+            seen=previous.get("seen",[]) if scheme==previous.get("scheme") else []
+            svc.log(c.id,"CHAT_TOPIC",{"topic":reworded,"scheme":scheme,"version":c.version,"seen":list(dict.fromkeys(seen+used))})
+            return info
     used=info.pop("evidence_topics",[])
     seen=previous.get("seen",[]) if key==previous.get("scheme") else []
     svc.log(c.id,"CHAT_TOPIC",{"topic":topic or (used or topics or ["general"])[0],"scheme":key,"version":c.version,

@@ -4,6 +4,7 @@ import re
 import unicodedata
 from pathlib import Path
 
+from app.ai.faq_match import Matcher
 from app.domain.catalog import CATALOG, mention
 from app.domain.states import state_code
 
@@ -20,6 +21,15 @@ def normalize(q):
 
 
 INDEX = {normalize(q): name for name, variants in QUESTIONS.items() for q in variants}
+# Reworded questions, used only when no other answer is found: close in meaning to a listed one, in English, Hinglish or Hindi.
+SIMILAR = Matcher(QUESTIONS, [d["name"] for d in CATALOG.values()] + [
+    "pmay g", "pmay gramin", "pmay u", "pmay u 2 0", "blc", "janman", "pm janman", "basava vasathi", "basava",
+    "abua", "abua awas", "aay", "indiramma", "life mission", "ramai", "banglar bari", "cmhap", "mmay g", "mmgay"])
+
+
+def similar(question):
+    """The listed topic a reworded question asks about, or None. Exact wordings go through intent()."""
+    return None if len(mention(question)) > 1 else SIMILAR.match(question)
 
 
 def intent(question):
