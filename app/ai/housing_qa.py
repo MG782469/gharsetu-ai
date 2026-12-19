@@ -133,6 +133,9 @@ def answer(c, question, english, *, scope=None, requested_topics=None):
             requested = ["fit","amount"]
         if not compare and "deadline" not in requested:
             requested = search.focused(q, key, requested) or requested
+        # When there is no category-specific rule, still give the known criteria.
+        if "women" in requested and "women" not in passages and "eligibility" in d.get("evidence", {}):
+            requested = [*requested, "eligibility"]
         found = []
         for topic in requested:
             if topic in passages and passages[topic] not in found:
@@ -189,6 +192,10 @@ def answer(c, question, english, *, scope=None, requested_topics=None):
             "helpline": ("the current helpline number", "सही हेल्पलाइन नंबर"),
         }
         for t in missing:
+            if t == "women":
+                lines.append("I could not verify a separate eligibility rule for this family situation." if english
+                             else "इस पारिवारिक स्थिति के लिए अलग पात्रता नियम की पुष्टि नहीं मिली।")
+                continue
             if t in unresolved:
                 en_point, hi_point = unresolved[t]
                 lines.append(f"I could not verify {en_point}. Please confirm this with {d['office']}." if english
