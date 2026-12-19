@@ -1,6 +1,6 @@
 """Conversational detours. Retrieval can answer questions but cannot authorise an edit."""
 import re
-from app.ai import housing_qa as qa
+from app.ai import housing_qa as qa, scheme_search as search
 from app.domain.amounts import format_inr as money
 from app.domain.catalog import CATALOG, CORE, NAMES, mention
 from app.domain.cashflow import labour_saving
@@ -66,6 +66,12 @@ def edit(text,c):
 
 def intercept(text,c):
     q=(text or "").lower().strip()
+    if q in {"my status","mera status"}:
+        return False
+    if re.search(search.MORE,q) or re.search(search.STATUS,q) or re.fullmatch(r"(?:docs?|documents[?]|documents needed|eligibility|amount|apply|application process|how to apply|कागज़|पात्रता|आवेदन)[?.! ]*",q):
+        return True
+    if q.endswith("?") and qa.topics(q):
+        return True
     if not q or q.rstrip(" ?") in {"mera status kya hai","what is my status"} or q in {"my status","mera status","status","what next?","what next","documents","house cost","my documents","ghar ka kharch"}:
         return False
     if edit(text,c) or qa.is_question(text,c):
@@ -81,6 +87,8 @@ def intercept(text,c):
 
 
 def classify(q):
+    if re.search(search.STATUS,q):
+        return "readiness"
     if re.search(r"mere paas kya kami|kya (?:baaki|baki|missing)|what.*(?:still missing|left to do)|क्या बाकी|क्या कमी",q):
         return "readiness"
     if re.search(SAVINGS,q) and not re.search(r"eligib|limit|qualify|eligible|criteria|paatrata",q):
@@ -171,9 +179,15 @@ def respond(c,svc,llm,q,en,missing):
     key=ids[0] if len(ids)==1 else c.scheme_choice
     follow=re.search(r"^(and |aur |what about|how about|iska|uska|usme|what else|और |फिर )|\b(it|that one|this one|there|that scheme)\b",raw)
     explicit_current=re.search(CURRENT,raw) or re.search(r"my (?:selected )?scheme|selected scheme|meri yojana|मेरी योजना",raw)
+    detail=any(re.search(pattern,raw) for pattern in search.DETAIL.values())
     if not ids and not explicit_current and previous.get("scheme") in CATALOG and (
-            follow or qa.topics(raw) or re.search(SHORT_FOLLOW,raw)):
+            follow or detail or qa.topics(raw) or re.search(SHORT_FOLLOW,raw)):
         key=previous["scheme"]
+    more=bool(re.search(search.MORE,raw))
+    if more and previous.get("scheme") in CATALOG:
+        key=previous["scheme"]
+    if not ids and re.search(search.DETAIL["pvtg"],raw):
+        key="JANMAN"
     topic=classify(raw)
     if re.search(r"what.*(?:next step|should i do next)|how.*(?:move forward|proceed)|ab kya kar|aage kya|अगला कदम",raw) and not ids:
         topic="readiness"
@@ -222,12 +236,33 @@ def respond(c,svc,llm,q,en,missing):
         topic=previous["topic"]
     elif not topic and not topics and follow and ids and previous.get("topic") in LABELS[8:-1]:
         topics=[previous["topic"]]
-    if not topic and not topics and not re.search(qa.COMPARE+"|deadline|last date|closing date|अंतिम तिथि",raw):
-        resolve=getattr(llm,"resolve_topic",None)
+    if key in CATALOG and (detail or more) and not re.search(qa.COMPARE,raw):
+        if not topic or ids or more or topic=="case_docs":
+            topic=None
+            if more:
+                available=list(CATALOG[key].get("evidence",{}))
+                if key=="S-KL":
+                    available=[item for item in available if item not in ("documents","apply","list")]
+                if "amount" not in available:
+                    available.append("amount")
+                if "eligibility" not in available:
+                    available.append("eligibility")
+                seen=set(previous.get("seen",[]))
+                remaining=[k for k in available if k not in seen and k!="deadline"]
+                if not remaining:
+                    return {"kind":"clarify","draft_hi":("All verified topics for this scheme have been shown. Ask about a specific rule or contact " if en else "Is yojana ke sabhi verified vishay dikha diye hain. Koi khaas sawaal poochhein ya sampark karein — ")+CATALOG[key]["office"]}
+                topics=remaining[:1]
+    if not topic and not topics and not detail and not re.search(qa.COMPARE+"|deadline|last date|closing date|अंतिम तिथि",raw):
+        available=CATALOG.get(key,{}).get("evidence",{})
+        hit=search.rank(raw,available,CATALOG[key]["name"]) if available else None
+        if hit:
+            topics=[hit]
+        labels=LABELS[:-1]+tuple(k for k in available if k not in LABELS)+("unknown",)
+        resolve=None if hit else getattr(llm,"resolve_topic",None)
         if resolve:
             try:
-                match=resolve(q,previous.get("topic",""),key,LABELS)
-                if match in LABELS and match!="unknown":
+                match=resolve(q,previous.get("topic",""),key,labels)
+                if match in labels and match!="unknown":
                     if match in LABELS[:8]:
                         topic=match
                     else:
@@ -245,9 +280,12 @@ def respond(c,svc,llm,q,en,missing):
         info=qa.answer(c,q,en,scope=key,requested_topics=topics)
         if grant_question:
             info["draft_hi"]+=("\nGharSetu keeps scheme assistance separate from a repayable SHG loan. Choosing a scheme does not create a loan. Confirm the exact terms with the office." if en else "\nYojana ki madad aur chukane wala SHG loan alag hain. Yojana chunne se loan nahi liya jaata. Shartein daftar se jaanchein.")
-        if not topics and not info.get("citations") and not re.search(qa.COMPARE+"|deadline|last date|अंतिम तिथि",raw):
+        if not topics and not detail and not info.get("citations") and not re.search(qa.COMPARE+"|deadline|last date|अंतिम तिथि",raw):
             info={"kind":"clarify","draft_hi":("I couldn't verify that point. Do you mean eligibility, payment timing, documents or the next step in your plan?" if en else "Is baat ki pushti nahi hui. Aap paatrata, kisht, kagaz ya apna agla kadam poochh rahe hain?")}
         if not ids and key not in CATALOG and not re.search(SCHEME+"|pmay|"+qa.COMPARE,raw) and not topics:
             info={"kind":"clarify","draft_hi":"I can help with readiness, documents, schemes, costs and loans. Which part should we look at?" if en else "Taiyaari, kagaz, yojana, lagat ya loan mein kis baat par madad chahiye?"}
-    svc.log(c.id,"CHAT_TOPIC",{"topic":topic or (topics or ["general"])[0],"scheme":key,"version":c.version})
+    used=info.pop("evidence_topics",[])
+    seen=previous.get("seen",[]) if key==previous.get("scheme") else []
+    svc.log(c.id,"CHAT_TOPIC",{"topic":topic or (used or topics or ["general"])[0],"scheme":key,"version":c.version,
+                                "seen":list(dict.fromkeys(seen+used))})
     return info

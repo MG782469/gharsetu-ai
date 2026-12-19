@@ -93,10 +93,17 @@ def spoken_card(r, hi):
                               ("sahi hai?", "क्या यह सही है?")):
             text = text.replace(before, after)
     text = re.sub(r"[*_•✅📋🧱👉⚠⏳🔊🙏📷]", " ", text)
+    if kind=="scheme_info":
+        text = text.replace("₹2 lakh (₹2,00,000)", "₹2 lakh")
+        text = re.sub(r"([.!?।])\s*\n+",r"\1 ",text)
+        text = text.replace("PM-JANMAN housing", "पी एम जनमन आवास" if hi else "P M Janman housing")
+        text = text.replace("MGNREGS", "मनरेगा" if hi else "M G N R E G S")
     text = re.sub(r"₹\s*(\d[\d,]*\d|\d)(\.\d+)?(?:\s+(lakh|crore)\b)?",
                   lambda m: m[1].replace(",", "") + (m[2] or "") +
                   (" " + m[3] if m[3] else "") + (" रुपये" if hi else " rupees"), text)
     text = text.replace("%", " प्रतिशत" if hi else " percent").replace("sq ft","वर्ग फुट" if hi else "square feet")
+    text = re.sub(r"\bPM-JANMAN\b", "पी एम जनमन" if hi else "P M Janman", text)
+    text = re.sub(r"\bPVTG\b", "पी वी टी जी" if hi else "P V T G", text)
     text = re.sub(r"\bPMAY-G\b","पी एम आवास योजना ग्रामीण" if hi else "P M A Y Gramin",text)
     text = re.sub(r"\bEMI\b","ई एम आई" if hi else "E M I",text)
     return re.sub(r"\s+", " ", re.sub(r"\n+", ". ", text)).strip(" .")

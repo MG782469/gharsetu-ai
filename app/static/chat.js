@@ -311,29 +311,29 @@
       window.dispatchEvent(new CustomEvent('gs-reply', { detail: r.kind }));  // the demo guide ticks its steps
     });
     const group=hist.filter(m=>m.turn===turn);
-    const voiceAnswer=request?.reviewed_voice && !replies.some(r=>['erased','voice_preview','consent','rate_limited'].includes(r.kind));
-    const main=voiceAnswer && primaryReply(group);
+    const readable=request && !replies.some(r=>['erased','voice_preview','scan_review','rate_limited','voice_failed','consent'].includes(r.kind));
+    const main=readable && primaryReply(group);
     let note=group.find(m=>m.kind==='audio' && m.audio);
-    if (main && !note) note=add({dir:'in',kind:'audio',localVoice:true,turn});
+    if (main && request.reviewed_voice && !note) note=add({dir:'in',kind:'audio',localVoice:true,turn});
     if (deck) {
       const card=group.find(m=>m.data?.cards);
       revealInChat(document.getElementById('m-'+card.id));
     }
-    // Only play the immediate response to a confirmed voice message. Never replay
+    // Speak only the latest foreground turn initiated on this phone. Never replay
     // history, background polls, a transcript preview, or an older queued request.
-    if (main && request.qid===liveVoice && !queue.length && !document.hidden && !log.hidden &&
+    if (autoRead && main && request.qid===liveReply && !queue.length && !document.hidden && !log.hidden &&
         !reading && !rec && !holding && ![...log.querySelectorAll('audio')].some(el=>!el.paused)) {
-      readReply(main,note.audio,note.id);
+      readReply(main,note?.audio,note?.id);
     }
   }
 
   /* ---------- sending with offline queue ---------- */
-  let liveVoice=null;
-  document.addEventListener('visibilitychange',()=>{ if (document.hidden) liveVoice=null; });
+  let liveReply=null;
+  document.addEventListener('visibilitychange',()=>{ if (document.hidden) liveReply=null; });
   function enqueue(item, bubble) {
     stopSpeech();
     const m = add(Object.assign({ dir: 'out', status: navigator.onLine ? 'sent' : 'pending' }, bubble));
-    liveVoice=item.reviewed_voice && navigator.onLine ? m.id : null;
+    liveReply=(item.reviewed_voice || item.text || item.button_id) && navigator.onLine && !document.hidden && !log.hidden ? m.id : null;
     queue.push(Object.assign({ qid: m.id, msg_id: uid() }, item)); save();
     if (!navigator.onLine) toast(ui('offlineQ'));
     flush();
@@ -420,7 +420,7 @@
         }
         if (j?.replies?.some(r => r.kind === 'erased')) newCase();
         showReplies(j?.replies || [], j?.trace, q);
-        if (q.qid===liveVoice) liveVoice=null;
+        if (q.qid===liveReply) liveReply=null;
       }
     } finally { flushing = false; typing(false); }
   }
@@ -551,14 +551,23 @@
   /* One audio source at a time. Reuse audio from the same bot turn only. */
   const listenButton = $('chips').querySelector('[data-speak]');
   let reading = null;
+  let autoRead = localStorage.getItem('gs_auto_read') !== 'off';
+  function toggleRead() {
+    autoRead = !autoRead;
+    localStorage.setItem('gs_auto_read', autoRead ? 'on' : 'off');
+    stopSpeech();
+    if (autoRead && !queue.length && !rec && !holding && !log.hidden) readLastTurn();
+  }
   function busySpeech(active) {
     for (const btn of log.querySelectorAll('[data-reply-play]')) {
       const playing = active && reading?.replyId === btn.dataset.replyPlay;
       btn.setAttribute('aria-pressed',String(playing));
       btn.textContent = playing ? (lang==='hi'?'■ Roko':'■ Stop') : (lang==='hi'?'▶ Sunao':'▶ Play reply');
     }
-    listenButton.setAttribute('aria-pressed',String(active));
-    listenButton.querySelector('span').textContent = active ? (lang==='hi'?'Roko':'Stop') : ui('chips')[0];
+    listenButton.setAttribute('aria-pressed',String(autoRead));
+    listenButton.title = lang==='hi' ? (autoRead?'Har jawab sunana band karein':'Jawab apne aap sunayein') :
+      (autoRead?'Turn off automatic read aloud':'Read replies automatically');
+    listenButton.querySelector('span').textContent = active && autoRead ? (lang==='hi'?'Roko':'Stop') : ui('chips')[0];
   }
   function stopSpeech() {
     const current = reading;
@@ -608,8 +617,9 @@
     busySpeech(true);
     const unavailable = () => {
       if (reading!==state) return;
+      // Keep the preference for future replies even when playback is blocked.
       stopSpeech();
-      toast(lang==='hi'?'Audio nahi chala. Sunao dobara dabayein.':'Audio unavailable. Tap Read aloud to retry.');
+      toast(lang==='hi'?'Audio nahi chala. Sunao off karke phir on karein.':'Audio unavailable. Toggle Read aloud off and on to retry.');
     };
     // No arbitrary text is sent. Ask only for a previously returned reply in this session.
     async function remotePart(part) {
@@ -869,7 +879,7 @@
     } else if (b.dataset.send === ui('sendCost')) sendButton('cost:start', ui('chips')[3]);
     else if (b.dataset.send) sendText(b.dataset.send);
     else if (b.dataset.docs) $('file').click();
-    else if (b.dataset.speak) readLastTurn();
+    else if (b.dataset.speak) toggleRead();
   });
   $('btnScript').addEventListener('click', () => {
     const next = lang === 'hi' ? 'en' : 'hi';

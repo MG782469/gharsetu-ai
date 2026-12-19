@@ -42,6 +42,10 @@ with sync_playwright() as pw:
         page.set_viewport_size({"width":width,"height":780})
         assert page.locator("#chips button span").all_text_contents()[:2] == ["Sunao","Mera status"]
         assert page.locator("#chips").evaluate("el=>el.scrollWidth<=el.clientWidth && [...el.children].every(b=>b.scrollWidth<=b.clientWidth)")
+    assert button.get_attribute("aria-pressed")=="true"
+    button.click()
+    assert button.get_attribute("aria-pressed")=="false"
+    assert page.evaluate("window.played===undefined")
     button.click()
     assert page.evaluate("played") == "/test.wav"
     assert page.evaluate("calls") == [["hi-IN","घर की लागत 100 रुपये"]]
@@ -54,7 +58,8 @@ with sync_playwright() as pw:
     button.click()
     assert page.evaluate("calls.length") == 1
     page.evaluate("clip.onended()")
-    assert button.get_attribute("aria-pressed") == "false"
+    assert button.get_attribute("aria-pressed") == "true"
+    button.click()
     assert "Gnani" not in page.locator("body").inner_text()
     assert page.locator('#log audio[controls]').count()==3
     assert not page.locator('.reply-original,[data-reply-play]').count()
@@ -94,6 +99,7 @@ with sync_playwright() as pw:
     assert button.inner_text().strip()=="Sunao"
     assert page.evaluate("played===null")
     button.click()
+    button.click()
     assert page.evaluate("calls.at(-1)[0]")=="hi-IN"
     assert "आवाज़ नहीं सुनाई दी" in page.evaluate("calls.at(-1)[1]")
     button.click()
@@ -101,7 +107,7 @@ with sync_playwright() as pw:
     button.click()
     assert page.evaluate("calls.at(-1)[0]")=="en-IN"
     assert "I could not hear" in page.evaluate("calls.at(-1)[1]")
-    # A typed turn has no clip and must not autoplay or reuse a previous answer.
+    # When muted a typed turn has no clip and must not autoplay or reuse a previous answer.
     button.click()
     requests=[]
     def speak(route):
@@ -120,13 +126,13 @@ with sync_playwright() as pw:
     assert len(requests)==1 and requests[0]["msg_id"]==page.evaluate("JSON.parse(localStorage.gs_hist).at(-2).readRef")
     page.evaluate("clip.onended()")
     button.click()
+    button.click()
     assert len(requests)==1
     page.evaluate("clip.onended()")
     # A browser may accept speak() but never start speaking.
     page.evaluate("() => { window.played=null; speechSynthesis.getVoices=()=>[{lang:'hi-IN'}]; speechSynthesis.speak=()=>{} }")
     page.evaluate("GSChat.sendText('next question')")
     page.wait_for_function("JSON.parse(localStorage.gs_hist).filter(m=>m.text==='Scheme details').length===2")
-    button.click()
     page.wait_for_function("window.played?.startsWith('blob:')", timeout=8000)
     assert len(requests)==2 and requests[1]["msg_id"]!=requests[0]["msg_id"]
     page.evaluate("clip.onended()")
@@ -141,9 +147,24 @@ with sync_playwright() as pw:
     page.evaluate("document.querySelector('#text').dataset.voiceDraft='1'")
     page.press("#text","Enter")
     page.wait_for_function("document.querySelectorAll('[data-reply-play]').length===1")
-    page.wait_for_function("document.querySelector('[data-speak]').getAttribute('aria-pressed')==='false'")
+    page.wait_for_function("document.querySelector('[data-speak]').innerText.trim()==='Sunao'")
     page.evaluate("() => {window.speechSynthesis.speak=u=>window.replayed=u.text}")
     page.locator('[data-reply-play]').last.click()
     assert page.evaluate("window.replayed")=="Your savings?"
+    assert button.get_attribute("aria-pressed")=="true"
+    button.click()
+    page.reload()
+    assert button.get_attribute("aria-pressed")=="false"
+    assert page.evaluate("calls.length===0")
+    assert button.evaluate("el=>getComputedStyle(el).backgroundColor")=="rgb(229, 247, 241)"
+    button.click()
+    assert button.evaluate("el=>getComputedStyle(el).backgroundColor")=="rgb(7, 94, 84)"
+    page.evaluate("window.calls=[]")
+    page.fill("#text","typed only")
+    page.press("#text","Enter")
+    page.wait_for_function("window.calls.some(c=>c[1]==='Your savings?')")
+    assert button.inner_text().strip()=="Roko"
+    button.click()
+    assert button.get_attribute("aria-pressed")=="false"
     browser.close()
     print("PASS layout, primary answer, fallback, Hindi voice, stop and audio completion")

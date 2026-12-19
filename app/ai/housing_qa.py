@@ -2,13 +2,13 @@
 import re
 from app.domain.catalog import CATALOG, mention
 from app.domain.states import state_code
-from app.ai import rag
+from app.ai import rag, scheme_search as search
 
 CHANGE = {"change scheme","switch scheme","yojana badlo","yojna badlo","योजना बदलें"}
 TOPICS = {
     "income":r"income (?:limit|cap|threshold)|salary limit|aay seema|आय सीमा",
     "size":r"how many rooms|kitne kamre|कितने कमरे|floor area|house size",
-    "delay":r"delay|late\b|stuck|pending payment|not received|nahi (?:aayi|mili)|ruk gay|देरी|किस्त नहीं",
+    "delay":r"delay|\blate\b|stuck|pending payment|not received|nahi (?:aayi|mili)|ruk gay|देरी|किस्त नहीं",
     "list":r"\blist\b|rejected|rejection|appeal|complain|grievance|excluded from|not included|suchi|shikayat|सूची|शिकायत|नाम नहीं",
     "documents":r"document|paper|proof|certificate|kagaz|kaagaz|dastave|दस्तावेज|कागज",
     "apply":r"apply|application|where do i go|visit|contact|register|office|where to go|kahan ja|aavedan|avedan|आवेदन|दफ्तर|कहाँ जाना",
@@ -22,7 +22,35 @@ COST = r"construction cost|house cost|build cost|ghar ka kharch|निर्म�
 
 
 def topics(q):
+    q=q.lower()
+    explicit_money=r"how much|amount|money|cash|kitna paisa|kitne paise|rakam|राशि|कितना पैसा"
     requested = [key for key, pattern in TOPICS.items() if re.search(pattern, q)]
+    if re.search(r"paatr|patr ho|eligible|hakdar|haqdaar|योग्यता|शर्त|can we avail|do we qualify|who qualifies",q):
+        requested.append("eligibility")
+    if re.search(r"बैंक|भुगतान|पैसे कहाँ|paise kahan|where will .*receive",q):
+        requested.append("payment")
+    if re.search(r"gov(?:ernment|t)\.? (?:job|employee)|pucca (?:house|home)|sarkari naukri|सरकारी नौकरी|पक्का घर|can (?:my family|we|i) (?:qualify|avail|get a house)|patra hu|पात्रता",q):
+        requested.append("eligibility")
+    if re.search(r"\bdocs?\b|aadhaar|passbook|दस्तावेज़|कागज़|kya chahiye",q):
+        requested.append("documents")
+    if re.search(r"form (?:kaise|kahan)|kahan apply|आवेदन|फॉर्म|how (?:can|do) (?:we|i) (?:enrol|sign up)",q):
+        requested.append("apply")
+    if re.search(r"plot size|carpet area|square (?:met|yard)|कितने कमरे|कितनी जगह|kitne room",q):
+        requested.append("size")
+    if re.search(r"how many|kitni (?:kist|kisht)|कितनी किस्त",q) and not re.search(explicit_money,q):
+        requested=[t for t in requested if t!="amount"]
+    if any(t in requested for t in ("eligibility","documents","apply","list")) and not re.search(explicit_money,q):
+        requested=[t for t in requested if t!="amount"]
+    if "documents" in requested and not re.search(r"payment|credited|instal|kisht|भुगतान",q):
+        requested=[t for t in requested if t!="payment"]
+    if "eligibility" in requested and not re.search(r"waiting list|missing|beneficiary list|appeal|शिकायत",q):
+        requested=[t for t in requested if t!="list"]
+    if "documents" in requested and not re.search(r"eligib|qualif|पात्र|patrat|kaun apply",q):
+        requested=[t for t in requested if t!="eligibility"]
+    if "apply" in requested and "documents" in requested:
+        requested.remove("apply")
+        requested.insert(0,"apply")
+    requested=list(dict.fromkeys(requested))
     if "amount" in requested and ("size" in requested or "income" in requested):
         requested.remove("amount")
     return requested
@@ -60,12 +88,16 @@ def answer(c, question, english, *, scope=None, requested_topics=None):
         return {"kind":"scheme_info","draft_hi":"No scheme selected. Your budget includes ₹0 grant. Type change scheme to explore options." if english else "Bina yojana budget mein ₹0 madad hai. Vikalp dekhne ke liye yojana badlo likhein.","citations":[]}
     if not ids:
         return {"kind":"scheme_info", "draft_hi":"Which scheme do you mean? Please use its name." if english else "Kaunsi yojana? Kripya naam likhein.", "citations":[]}
-    parts, citations = [], []
+    parts, citations, used = [], [], []
     for key in ids[:2]:
         d = CATALOG[key]
         lang = "en" if english else "hi"
         passages = dict(d.get("evidence",{}))
-        passages["amount"] = dict(en=d["benefit"],hi=d["hiBenefit"],source=d["source"])
+        if key=="S-KL" and not re.search(r"\bsc\b|scheduled caste|अनुसूचित जाति",q):
+            # A category-specific checklist must not become a universal requirement.
+            for restricted in ("documents","apply","list"):
+                passages.pop(restricted,None)
+        passages.setdefault("amount",dict(en=d["benefit"],hi=d["hiBenefit"],source=d["source"]))
         passages["fit"] = dict(en=d["fit"],hi=d["hi"],source=d["source"])
         if "eligibility" not in passages:
             passages["eligibility"] = passages["fit"]
@@ -76,16 +108,36 @@ def answer(c, question, english, *, scope=None, requested_topics=None):
             requested.remove("amount")
         if "income" in requested and "income" not in passages and key in {"BLC","S-UK","S-GJ"}:
             passages["income"]=passages["fit"]
-        if "amount" in requested and "payment" not in requested and "payment" in passages:
-            requested.append("payment")
+        if not compare:
+            details=[t for t,pattern in search.DETAIL.items() if re.search(pattern,q)]
+            if "first_release" in details and "first_release" not in passages:
+                details.remove("first_release")
+            if "instalments" not in passages or "delay" in requested or "first_release" in details:
+                details=[t for t in details if t!="instalments"]
+            if "documents" in requested:
+                details=[t for t in details if t!="wages"]
+            if "survey" in details and "survey" not in passages and "list" in requested:
+                details.remove("survey")
+            if details and "deadline" not in requested:
+                keep={"documents","apply"}
+                if re.search(r"and |aur |और ",q):
+                    keep.update(("eligibility","payment","amount"))
+                requested=details+[t for t in requested if t in keep and t not in details]
+            if "amount" in requested and "payment" not in requested and re.search(r"where|how .*receive|kahan|कहाँ",q):
+                requested.append("payment")
+            if not requested:
+                hit=search.rank(q,passages,d["name"])
+                if hit:
+                    requested=[hit]
         if not requested and re.search(r"^(what is this scheme|what is pmay|what is abua)|kya hai$|क्या है$|overview",q):
             requested = ["fit","amount"]
         found = []
         for topic in requested:
             if topic in passages and passages[topic] not in found:
                 found.append(passages[topic])
+                used.append(topic)
         # For open questions require lexical evidence beyond the scheme name.
-        if not requested:
+        if not requested and english:
             tokens = set(re.findall(r"[a-z]{4,}",q)) - set("what where does this pmay under scheme yojana about when will have from with that name tell more eligibility abua awas housing".split())
             scored = []
             for p in rag.load_corpus():
@@ -113,11 +165,13 @@ def answer(c, question, english, *, scope=None, requested_topics=None):
             if p["source"] not in links:
                 links.append(p["source"])
             citations.append({"title":d["name"],"text":p[lang],"source_url":p["source"]})
-        unknown_amount = "amount" in requested and "₹" not in d["benefit"] and not compare
+        unknown_amount = "amount" in requested and "₹" not in passages["amount"][lang] and "amount" not in d.get("evidence",{}) and not compare
         if unknown_amount:
             lines.append("No verified cash amount for this case." if english else "Is case ki nakad rakam ki pushti nahi hai.")
         missing = [t for t in requested if t not in passages]
         if not found or unknown_amount or missing:
+            if missing and missing[0] in search.DETAIL:
+                lines.append(("No verified rule here for " if english else "Is vishay ka niyam verify nahi hua — ")+missing[0].replace("_"," ")+".")
             prompts = {
                 "documents": ("Ask for the current document checklist and accepted alternatives.", "Kagazon ki nayi list aur maanya vikalp poochhein."),
                 "apply": ("Ask whether applications are open and where to submit the form.", "Aavedan khule hain ya nahi aur form kahan dena hai, poochhein."),
@@ -131,7 +185,7 @@ def answer(c, question, english, *, scope=None, requested_topics=None):
             lines.extend(prompts[t][0 if english else 1] for t in missing if t in prompts)
             if not links:
                 links.append(d["source"])
-        if "amount" in requested or compare:
+        if ("amount" in requested and "₹" in passages["amount"][lang]) or compare:
             lines.append("Check eligibility and current sanction before budgeting." if english else "Budget se pehle eligibility aur manzoori jaanchein.")
         parts.append("\n".join(lines+["Source: "+url for url in links]))
-    return {"kind":"scheme_info","draft_hi":"\n\n".join(parts),"citations":citations,"question":question}
+    return {"kind":"scheme_info","draft_hi":"\n\n".join(parts),"citations":citations,"question":question,"evidence_topics":used}
