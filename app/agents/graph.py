@@ -1449,8 +1449,9 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
                 replies[0]["data"]["hindi_alternative"] = inbound.hindi_alternative[:500]
                 replies[0]["data"]["villages"] = village_readings(inbound.text[:500], inbound.hindi_alternative[:500])
         from app.voice.readout import spoken_turn
+        from app.voice.money import verbalize_rupees
         hi = J.lang_of(c)==J.HI
-        spoken = spoken_turn(replies,hi) if inbound.channel=="web" else ""
+        spoken = verbalize_rupees(spoken_turn(replies, hi), hi) if inbound.channel=="web" else ""
         if spoken and replies:
             replies[0]["readout"] = spoken
             replies[0]["readout_lang"] = "hi" if hi else "en"

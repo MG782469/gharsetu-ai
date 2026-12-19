@@ -462,3 +462,11 @@ def test_abbreviated_document_requests_full_name_before_progress(env):
     assert "does not match" not in texts(out)
     assert any(r["kind"] == "blocker" for r in out.replies)
     assert not any(r["kind"] in {"cost", "verified", "process"} for r in out.replies)
+
+
+def test_janman_money_speech(env):
+    _, g = env
+    say(g, button="consent:yes")
+    reply = say(g, "How much financial assistance does the government provide for building a house under PM-JANMAN?").replies[0]
+    assert "₹2,39,000" in reply["text"]
+    assert "two lakh thirty nine thousand rupees" in reply["readout"]

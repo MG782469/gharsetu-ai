@@ -98,7 +98,7 @@ def spoken_card(r, hi):
         text = re.sub(r"([.!?।])\s*\n+",r"\1 ",text)
         text = text.replace("PM-JANMAN housing", "पी एम जनमन आवास" if hi else "P M Janman housing")
         text = text.replace("MGNREGS", "मनरेगा" if hi else "M G N R E G S")
-    text = re.sub(r"₹\s*(\d[\d,]*\d|\d)(\.\d+)?(?:\s+(lakh|crore)\b)?",
+    text = re.sub(r"₹\s*(\d[\d,]*\d|\d)(\.\d+)?(?:\s+(lakh|crore|लाख|करोड़)(?![A-Za-z]))?",
                   lambda m: m[1].replace(",", "") + (m[2] or "") +
                   (" " + m[3] if m[3] else "") + (" रुपये" if hi else " rupees"), text)
     text = text.replace("%", " प्रतिशत" if hi else " percent").replace("sq ft","वर्ग फुट" if hi else "square feet")
