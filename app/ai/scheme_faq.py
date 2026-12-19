@@ -79,9 +79,10 @@ def render(c, key, topic, en, question):
     if d["kind"] == "legacy":
         say("Historical record. New applications are unconfirmed.", "पुराना रिकॉर्ड है। नए आवेदन खुले होने की पुष्टि नहीं है।")
 
-    if topic == "about":
-        include("target")
-        include("objective")
+    if topic in ("about", "objective"):
+        include("purpose") or include("objective")
+        if topic == "about":
+            include("target")
     elif topic == "coverage" and not include(topic):
         if d["state"] == "IN":
             say("A central programme for eligible " + d["kind"] + " areas across India. Local selection applies.",

@@ -71,3 +71,15 @@ def test_no_guessed_scheme(env):
     say(g,button="consent:yes")
     assert "Which housing scheme" in texts(say(g,"Is there any application fee?"))
     assert case(svc).scheme_choice is None
+
+
+def test_distinguish_objective_and_assistance(env):
+    svc,g = env
+    say(g, button="consent:yes")
+    c = case(svc)
+    for key in CATALOG:
+        for i in range(2):
+            purpose = answer(c, faq.QUESTIONS["objective"][i], i == 0, scope=key)
+            assert "₹" not in purpose["draft_hi"]
+    for key in ("PMAY-G", "BLC", "AAY"):
+        assert "₹" in answer(c, faq.QUESTIONS["amount"][0], True, scope=key)["draft_hi"]

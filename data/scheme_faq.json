@@ -79,6 +79,11 @@
       "en": "Gram Panchayat / Block Office",
       "hi": "ग्राम पंचायत या ब्लॉक कार्यालय",
       "source": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2288998&lang=1&reg=48"
+    },
+    "purpose": {
+      "en": "The aim is to help rural families without adequate housing build a pucca home with basic amenities.",
+      "hi": "उद्देश्य है कि जिन ग्रामीण परिवारों के पास पर्याप्त आवास नहीं है, वे बुनियादी सुविधाओं वाला पक्का घर बना सकें।",
+      "source": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2082688"
     }
   },
   "BLC": {
@@ -146,6 +151,11 @@
       "en": "Municipality / PMAY-U portal",
       "hi": "नगर निकाय या पीएमएवाई-यू पोर्टल",
       "source": "https://pmaymis.gov.in/pmaymis2_2024/EligiblityCheck.aspx"
+    },
+    "purpose": {
+      "en": "BLC helps eligible urban families in the economically weaker section build a new permanent home on their own land.",
+      "hi": "बीएलसी का उद्देश्य आर्थिक रूप से कमज़ोर पात्र शहरी परिवारों को अपनी ज़मीन पर नया पक्का घर बनाने में मदद देना है।",
+      "source": "https://pmaymis.gov.in/PMAYMIS2_2024/PmayBLC.aspx"
     }
   },
   "JANMAN": {
@@ -182,6 +192,11 @@
     "office": {
       "en": "Gram Panchayat / Block Office",
       "hi": "ग्राम पंचायत या ब्लॉक कार्यालय",
+      "source": "https://rhodisha.gov.in/guidelines/PM_JANMAN_Guidelines.pdf#page=2"
+    },
+    "purpose": {
+      "en": "The housing component helps eligible families from Particularly Vulnerable Tribal Groups build a safe permanent home.",
+      "hi": "आवास घटक का उद्देश्य विशेष रूप से कमज़ोर जनजातीय समूहों के पात्र परिवारों को सुरक्षित पक्का घर बनाने में मदद देना है।",
       "source": "https://rhodisha.gov.in/guidelines/PM_JANMAN_Guidelines.pdf#page=2"
     }
   },
@@ -262,6 +277,11 @@
       "en": "Indiramma Indlu / District Housing Office",
       "hi": "इंदिरम्मा इंदलु या ज़िला आवास कार्यालय",
       "source": "https://mulugu.telangana.gov.in/scheme/indiramma-indlu/"
+    },
+    "purpose": {
+      "en": "The programme helps eligible families without permanent housing construct a home on an approved site.",
+      "hi": "इसका उद्देश्य पक्के घर से वंचित पात्र परिवारों को स्वीकृत भूखंड पर घर बनाने में मदद देना है।",
+      "source": "https://mulugu.telangana.gov.in/scheme/indiramma-indlu/"
     }
   },
   "AAY": {
@@ -308,6 +328,11 @@
     "office": {
       "en": "Block / District Office",
       "hi": "ब्लॉक या ज़िला कार्यालय",
+      "source": "https://cm.jharkhand.gov.in/sites/default/files/press-release/2024-11/Press_Release_3-18-10-2023%2528English%2529.pdf#page=2"
+    },
+    "purpose": {
+      "en": "The aim is to help eligible families in Jharkhand move from homelessness or kutcha housing into a pucca house with three rooms and a kitchen.",
+      "hi": "उद्देश्य है कि झारखंड के पात्र बेघर या कच्चे मकान में रहने वाले परिवार तीन कमरे और रसोई वाला पक्का घर बना सकें।",
       "source": "https://cm.jharkhand.gov.in/sites/default/files/press-release/2024-11/Press_Release_3-18-10-2023%2528English%2529.pdf#page=2"
     }
   },
@@ -397,6 +422,11 @@
       "en": "Scheduled Caste Welfare Office",
       "hi": "अनुसूचित जाति कल्याण कार्यालय",
       "source": "https://sje.gujarat.gov.in/DSCW/schemes/1596?lang=English"
+    },
+    "purpose": {
+      "en": "The urban BCK-51 programme helps eligible Scheduled Caste households access housing through a subsidy.",
+      "hi": "शहरी बीसीके-51 का उद्देश्य पात्र अनुसूचित जाति परिवारों को सब्सिडी के ज़रिए आवास पाने में मदद देना है।",
+      "source": "https://sje.gujarat.gov.in/DSCW/schemes/1596?lang=English"
     }
   },
   "S-UK": {
@@ -444,6 +474,11 @@
       "en": "Village Development Officer",
       "hi": "ग्राम विकास अधिकारी",
       "source": "https://tribalwelfare.uk.gov.in/page/atal-awas-yojana"
+    },
+    "purpose": {
+      "en": "The scheme supports home construction for eligible rural SC and ST families who have land but no home.",
+      "hi": "उद्देश्य ग्रामीण अनुसूचित जाति और जनजाति के उन पात्र परिवारों को घर बनाने में मदद देना है जिनके पास ज़मीन है लेकिन घर नहीं।",
+      "source": "https://tribalwelfare.uk.gov.in/page/atal-awas-yojana"
     }
   },
   "S-AP": {
@@ -460,6 +495,11 @@
     "office": {
       "en": "District Housing Office",
       "hi": "ज़िला आवास कार्यालय",
+      "source": "https://apfinance.gov.in/...Bud%40et25-26/documents/Volume-VII-1.pdf#page=162"
+    },
+    "purpose": {
+      "en": "The cited budget provision was intended to clear pending payments for existing rural housing beneficiaries.",
+      "hi": "उद्धृत बजट प्रावधान का उद्देश्य पहले से चयनित ग्रामीण आवास लाभार्थियों का बकाया चुकाना था।",
       "source": "https://apfinance.gov.in/...Bud%40et25-26/documents/Volume-VII-1.pdf#page=162"
     }
   },
@@ -495,6 +535,11 @@
       "en": "Block Rural Development Office",
       "hi": "ब्लॉक ग्रामीण विकास कार्यालय",
       "source": "https://vidhansabha.bihar.gov.in/pdf/proceeding/18th%20Assembly/18th_1st/05.12.2025.pdf#page=39"
+    },
+    "purpose": {
+      "en": "The programme helps eligible households finish incomplete homes sanctioned under Indira Awas before April 2010.",
+      "hi": "योजना का उद्देश्य अप्रैल 2010 से पहले इंदिरा आवास के तहत मंज़ूर अधूरे घर पूरे करने में पात्र परिवारों की मदद करना है।",
+      "source": "https://vidhansabha.bihar.gov.in/pdf/proceeding/18th%20Assembly/18th_1st/05.12.2025.pdf#page=39"
     }
   },
   "S-CG": {
@@ -511,6 +556,11 @@
     "office": {
       "en": "Panchayat / Block Office",
       "hi": "पंचायत या ब्लॉक कार्यालय",
+      "source": "https://newsonair.gov.in/hi/%E0%A4%AA%E0%A5%8D%E0%A4%B0%E0%A4%A6%E0%A5%87%E0%A4%B6-%E0%A4%AE%E0%A5%87%E0%A4%82-%E0%A4%9B%E0%A4%A4%E0%A5%8D%E0%A4%A4%E0%A5%80%E0%A4%B8%E0%A4%97%E0%A4%A2%E0%A4%BC-%E0%A4%97/"
+    },
+    "purpose": {
+      "en": "The 2023 programme aimed to support housing for rural households identified through the state selection process.",
+      "hi": "2023 की योजना का उद्देश्य राज्य की चयन प्रक्रिया से चिन्हित ग्रामीण परिवारों को आवास सहायता देना था।",
       "source": "https://newsonair.gov.in/hi/%E0%A4%AA%E0%A5%8D%E0%A4%B0%E0%A4%A6%E0%A5%87%E0%A4%B6-%E0%A4%AE%E0%A5%87%E0%A4%82-%E0%A4%9B%E0%A4%A4%E0%A5%8D%E0%A4%A4%E0%A5%80%E0%A4%B8%E0%A4%97%E0%A4%A2%E0%A4%BC-%E0%A4%97/"
     }
   },
@@ -545,6 +595,11 @@
     "office": {
       "en": "Block Development Office",
       "hi": "ब्लॉक विकास अधिकारी",
+      "source": "https://planning.hp.gov.in/plg_evaluation/MMAY.pdf#page=76"
+    },
+    "purpose": {
+      "en": "The earlier programme aimed to help poor rural households secure housing.",
+      "hi": "पुरानी योजना का उद्देश्य गरीब ग्रामीण परिवारों को आवास पाने में मदद देना था।",
       "source": "https://planning.hp.gov.in/plg_evaluation/MMAY.pdf#page=76"
     }
   },
@@ -752,6 +807,11 @@
     "office": {
       "en": "Rural Development / Panchayat",
       "hi": "ग्रामीण विकास विभाग या पंचायत",
+      "source": "https://tnrd.tn.gov.in/rdweb_newsite/project/reports/Public/public_page_table_content_details_view.php?page_id=Ng%3D%3D&tabular_content_id=MjY5"
+    },
+    "purpose": {
+      "en": "The aim is to help eligible rural households living in huts move into permanent homes.",
+      "hi": "उद्देश्य झोपड़ी में रहने वाले पात्र ग्रामीण परिवारों को पक्का घर उपलब्ध कराना है।",
       "source": "https://tnrd.tn.gov.in/rdweb_newsite/project/reports/Public/public_page_table_content_details_view.php?page_id=Ng%3D%3D&tabular_content_id=MjY5"
     }
   },
