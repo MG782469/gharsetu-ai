@@ -188,3 +188,12 @@ footer#composer{display:flex;align-items:flex-end;gap:6px;padding:6px 7px 9px}
 .comparison table{table-layout:fixed;width:100%;border-collapse:collapse;text-align:left}
 .comparison th,.comparison td{padding:5px;border:1px solid #dce6e4;vertical-align:top}
 .comparison th{color:#075749;background:#eef7f3}
+
+.estimate-input { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:10px 0 2px; white-space:normal }
+.estimate-input label { display:flex;flex-direction:column;justify-content:space-between;gap:4px;font-size:12px;font-weight:600;color:#355451 }
+.estimate-input input,.estimate-input select { box-sizing:border-box;min-width:0;width:100%;height:38px;padding:4px;border:1px solid #a8c6c0;border-radius:7px;background:white;color:#17332f;font-size:16px }
+.estimate-input button { grid-column:1/-1;padding:10px;border:0;border-radius:8px;background:#076653;color:white;font-size:14px;font-weight:600;cursor:pointer }
+.estimate-input button:disabled { opacity:.55 }
+.check-list summary { color:#076653;font-weight:600;padding:10px 0;cursor:pointer }
+.estimate-input.grouped-checks { grid-template-columns:minmax(0,1fr);gap:12px }
+.grouped-checks label { font-size:13px;line-height:1.35 }

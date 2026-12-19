@@ -46,3 +46,65 @@ def rank(question, passages, scheme_name, excluded=()):
         score=sum(idf[w]*doc[w]*2.2/(doc[w]+1.2*(0.25+0.75*sum(doc.values())/avg)) for w in common)
         scores.append((score,key))
     return max(scores)[1] if scores else None
+
+# Detect the constraint independently of the verb ("apply", "qualify", etc.).
+CONDITIONS = {
+    "disability": r"disabil|disabled|wheelchair|divyang|दिव्यांग|विकलांग",
+    "prior": r"(?:previous|earlier|already|prior|once|pehle|पहले).{0,44}(?:got|received|availed|allot|help|benefit|subsid|scheme|yojana|लाभ|योजना|मकान)|(?:another|other) housing scheme",
+    "residence": r"(?:years?|saal|साल|वर्ष).{0,25}(?:resid|liv|stay|reh|रह|निवास)|residency|domicile|how long .*liv|निवास अवधि",
+    "multistorey": r"multi[ -]?(?:stor|floor)|(?:two|three|four|multiple|2|3|4|do|teen) (?:stor|floor|man[ zj])|build together|small plot|कई मंज़?िल|दो मंज़?िल",
+    "death": r"(?:applicant|beneficiary|head of family).{0,20}(?:die[sd]|death|passed away)|legal heir|उत्तराधिकारी|मृत्यु",
+    "sanction_copy": r"sanction (?:order|letter|copy)|approval letter|मंजूरी पत्र|स्वीकृति पत्र|sanction ka letter",
+    "registration": r"nominee|job card number|नामित व्यक्ति|जॉब कार्ड नंबर",
+
+    "renter": r"\brent(?:s|al|ed|ing|er|ers)?\b|\btenants?\b|kir[aā]y|kiraay|kir[ae]e|kiraye|भाड़े|किरा[यए]|किराये|किराए",
+    "mobile": r"\b(?:mobile|cellphone|smartphone|phone|handset|sim card|otp|mobail)\b|मोबाइल|फ़?ोन|ओटीपी",
+    "landless": DETAIL["landless"] + r"|(?:don.t|dont|do not|doesn.t|not|no|without|lack).{0,18}\b(?:land|plot|site)\b|(?:jameen|zamin|plot|zameen).{0,10}(?:nahi|nhi)|प्लॉट नहीं",
+    "tracking": r"track|application (?:id|number|status|search)|check (?:my |the )?status|आवेदन की स्थिति|status kaise",
+    "food_card": r"ration card|food security card|\bfsc\b|राशन कार्ड|खाद्य सुरक्षा कार्ड",
+    "women": r"single wom[ae]n|widower|unmarried wom[ae]n|akeli mahila|अकेली महिला|विधुर",
+}
+CONDITIONAL = r"\b(?:if|without|despite|although|agar|bina|unless|even though)\b|अगर|बिना|यदि"
+
+
+def constraints(q):
+    q = q.lower().replace("’", "'")
+    hits = [t for t, pattern in CONDITIONS.items() if re.search(pattern, q)]
+    if "tracking" in hits:
+        return ["tracking"]
+    if re.search(r"rent (?:out|my house)|give .*on rent|किराए पर दे", q):
+        return ["letting"]
+    if re.search(r"helpline|help line|हेल्पलाइन|customer care|contact (number|no)|office (phone|mobile)|phone number of", q):
+        return ["helpline"]
+    return hits
+
+
+def focused(q, key, requested):
+    hits = constraints(q)
+    if key=="BLC" and re.search(r"parents?|mother|father|माता|पिता",q) and re.search(r"benefit|received|scheme|allot|मिला|योजना|लाभ",q):
+        hits=["parents"]
+    if key=="BLC" and re.search(r"aadhaa?r|aadhar|आधार|virtual id",q) and re.search(CONDITIONAL+"|missing|no |nahi|नहीं",q):
+        hits=["aadhaar"]
+    if key=="BLC" and re.search(r"\bwidow\b|विधवा",q):
+        hits=["women"]
+    if key=="PMAY-G" and "tracking" in hits and re.search("sanction|approval",q):
+        hits=["sanction_copy"]
+    if key == "JANMAN" and not hits and re.search(r"gov(?:ernment|t)\.? (?:job|employee)|pucca (?:house|home)|sarkari naukri|सरकारी नौकरी|पक्का घर",q):
+        hits=["eligibility"]
+    if key == "S-TS" and not hits:
+        for topic, pattern in (
+            ("survey", r"who .*?(approve|sanction|verify|check|select)|ward sabha|kaun.*(manzoor|check)|कौन.*मंज़ूर"),
+            ("documents", r"papers|documents|checklist|kagaz|कागज|दस्तावेज"),
+            ("ownership",r"whose name|wife.s name|किसके नाम"),
+            ("size", r"minimum area|square feet|sq ?ft|kitchen|rcc|design|toilet|रसोई|शौचालय"),
+            ("instalments", r"stage.?wise|stages|roof casting|second instal|third instal|चरण"),
+        ):
+            if re.search(pattern, q):
+                hits = [topic]
+                break
+    if not hits:
+        return []
+    if re.search(r"\band\b|\baur\b|और|[?].+|how (?:can|do|to)|kaise|कैसे", q):
+        hits.extend(t for t in requested if t in ("apply","documents","payment","amount") and
+                    (t != "apply" or re.search(r"how (?:can|do|to).*apply|where .*apply|apply kaise|आवेदन कैसे", q)))
+    return list(dict.fromkeys(hits))

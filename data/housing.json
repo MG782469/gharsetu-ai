@@ -79,6 +79,16 @@
         "en": "The 2024 plan describes three direct bank instalments and 95 days of unskilled work under MGNREGS.",
         "hi": "2024 की योजना में तीन बैंक किस्तें और 95 दिन का मनरेगा काम है।",
         "source": "https://parliamentaryaffairs.assam.gov.in/sites/default/files/public_utility/honble_governor_address_2024_english.pdf#page=17"
+      },
+      "wages": {
+        "en": "The Assam report provides for 95 days of unskilled MGNREGS work. Ask the Panchayat to record the work against your job card. Wages are separate from construction instalments.",
+        "hi": "असम की रिपोर्ट में 95 दिन के अकुशल मनरेगा काम का प्रावधान है। पंचायत में जॉब कार्ड पर काम दर्ज कराएँ। मज़दूरी निर्माण की किस्त से अलग है।",
+        "source": "https://parliamentaryaffairs.assam.gov.in/sites/default/files/public_utility/honble_governor_address_2024_english.pdf#page=17"
+      },
+      "instalments": {
+        "en": "Assam describes three direct transfers for selected households. Confirm the release stage for each with your Panchayat.",
+        "hi": "असम में चुने गए परिवारों को खाते में तीन किस्तें मिलती हैं। हर किस्त का निर्माण चरण पंचायत से जाँचें।",
+        "source": "https://parliamentaryaffairs.assam.gov.in/sites/default/files/public_utility/honble_governor_address_2024_english.pdf#page=17"
       }
     }
   },
@@ -157,6 +167,16 @@
         "en": "The 2024–25 memorandum listed ₹12,500 for repairs and ₹25,000 for construction. Confirm revised rates before budgeting.",
         "hi": "2024–25 में मरम्मत ₹12,500 और निर्माण ₹25,000 दर्ज था। नई दर जाँचें।",
         "source": "https://www.dpse.goa.gov.in/Explanatory-Memorandum-2024-25.pdf#page=159"
+      },
+      "amount": {
+        "en": "The 2024–25 memorandum listed ₹25,000 for new construction and ₹12,500 for repairs. Verify the current rate before budgeting.",
+        "hi": "2024–25 के दस्तावेज़ में नए घर के लिए ₹25,000 और मरम्मत के लिए ₹12,500 थे। बजट बनाने से पहले आज की दर जाँचें।",
+        "source": "https://www.dpse.goa.gov.in/Explanatory-Memorandum-2024-25.pdf#page=159"
+      },
+      "residence": {
+        "en": "The 2024–25 memorandum required 15 years of residence in Goa. Confirm the current rule with the local office.",
+        "hi": "2024–25 में गोवा में 15 साल निवास की शर्त थी। वर्तमान नियम स्थानीय कार्यालय से पूछें।",
+        "source": "https://www.dpse.goa.gov.in/Explanatory-Memorandum-2024-25.pdf#page=159"
       }
     }
   },
@@ -213,6 +233,11 @@
       "amount": {
         "en": "The report lists a ₹1,000 allotment price for the plot. Building assistance requires a separate check.",
         "hi": "रिपोर्ट में प्लॉट की आवंटन कीमत ₹1,000 है। निर्माण सहायता अलग जाँचें।",
+        "source": "https://haryanaassembly.gov.in/hrauploads/committee-reports-doc/THE%20WELFARE%20OF%20SCHEDULED%20CASTES%2C%20SCHEDULED%20TRIBES%20AND%20BACKWARD%20CLASSES/1775033751-5_2.pdf#page=84"
+      },
+      "landless": {
+        "en": "This route is intended for landless families. Check that your Parivar Pehchan Patra shows annual income up to ₹1.80 lakh. Ask the Panchayat about plot availability and selection.",
+        "hi": "यह भूमिहीन परिवारों के लिए है। परिवार पहचान पत्र में सालाना आय ₹1.80 लाख तक होनी चाहिए। पंचायत से उपलब्ध प्लॉट और चयन पूछें।",
         "source": "https://haryanaassembly.gov.in/hrauploads/committee-reports-doc/THE%20WELFARE%20OF%20SCHEDULED%20CASTES%2C%20SCHEDULED%20TRIBES%20AND%20BACKWARD%20CLASSES/1775033751-5_2.pdf#page=84"
       }
     }
@@ -312,6 +337,31 @@
         "en": "Check plot ownership, prior housing benefits and inclusion in the local list. Ask for the applicable annual income ceiling.",
         "hi": "प्लॉट, पुरानी आवास सहायता और स्थानीय सूची जाँचें। वर्तमान आय सीमा पूछें।",
         "source": "https://cdn.s3waas.gov.in/s386b122d4358357d834a87ce618a55de0/uploads/2026/06/17823856169513.pdf#page=2"
+      },
+      "women": {
+        "en": "The district housing guidance includes married and single women. Exceptions for male applicants include widowers, ex-servicemen, seniors and persons with disabilities. Confirm the category with your Panchayat.",
+        "hi": "ज़िला मार्गदर्शिका में विवाहित और अकेली महिलाएँ शामिल हैं। पुरुषों में विधुर, पूर्व सैनिक, वरिष्ठ नागरिक और दिव्यांग व्यक्ति भी विचार योग्य हैं। पंचायत से श्रेणी जाँचें।",
+        "source": "https://cdn.s3waas.gov.in/s386b122d4358357d834a87ce618a55de0/uploads/2026/06/17823856169513.pdf#page=2"
+      },
+      "prior": {
+        "en": "The district guidance excludes households already assisted under another housing scheme. Tell the Panchayat about any earlier benefit before registering.",
+        "hi": "ज़िला निर्देश में पहले अन्य आवास सहायता ले चुके परिवार शामिल नहीं हैं। पंजीकरण से पहले पिछला लाभ पंचायत को बताएँ।",
+        "source": "https://cdn.s3waas.gov.in/s386b122d4358357d834a87ce618a55de0/uploads/2026/06/17823856169513.pdf#page=2"
+      },
+      "landless": {
+        "en": "This construction route requires your own site and the associated land account. If you have no site, ask the Panchayat about a separate site allotment before planning construction.",
+        "hi": "निर्माण के लिए अपना प्लॉट और उसका खाता चाहिए। प्लॉट न हो तो पंचायत में अलग से जगह आवंटन की जानकारी लें।",
+        "source": "https://cdn.s3waas.gov.in/s386b122d4358357d834a87ce618a55de0/uploads/2026/06/17823856169513.pdf#page=2"
+      },
+      "geotag": {
+        "en": "Construction progress is reported by GPS at each stage. If a GPS audit rejects a proposal, ask the local body to review it and resubmit it.",
+        "hi": "निर्माण के हर चरण की जीपीएस रिपोर्ट बनती है। रिपोर्ट अस्वीकार हो तो स्थानीय निकाय से समीक्षा कराकर फिर से जमा करने को कहें।",
+        "source": "https://cdn.s3waas.gov.in/s386b122d4358357d834a87ce618a55de0/uploads/2026/06/17823856169513.pdf#page=2"
+      },
+      "apply": {
+        "en": "Ask the local body to check its annually revised housing list. Selection and approval come before a work order. Wait for that order before relying on a grant.",
+        "hi": "स्थानीय निकाय की वार्षिक आवास सूची में नाम जाँचें। चयन और मंज़ूरी के बाद कार्य आदेश मिलता है। उससे पहले अनुदान पक्का न मानें।",
+        "source": "https://cdn.s3waas.gov.in/s386b122d4358357d834a87ce618a55de0/uploads/2026/06/17823856169513.pdf#page=2"
       }
     }
   },
@@ -390,6 +440,16 @@
         "en": "Check SC or Neo-Buddhist status, 15 years in Maharashtra, a plot or kutcha home, no prior housing benefit and the SECC priority-list restriction.",
         "hi": "अनुसूचित जाति या नवबौद्ध, 15 साल महाराष्ट्र निवास, प्लॉट या कच्चा घर, पुरानी मदद और सर्वे प्राथमिकता सूची की शर्त जाँचें।",
         "source": "https://cdnbbsr.s3waas.gov.in/s3789b2d7a3378abf9543112425ab1ee9b/uploads/2025/07/20250701514713639.pdf#page=4"
+      },
+      "residence": {
+        "en": "The published residence requirement is at least 15 years in Maharashtra. Ask the Social Justice Department which records it accepts for this check.",
+        "hi": "प्रकाशित शर्त महाराष्ट्र में कम से कम 15 वर्ष निवास की है। मान्य प्रमाण समाज कल्याण विभाग से पूछें।",
+        "source": "https://cdnbbsr.s3waas.gov.in/s3789b2d7a3378abf9543112425ab1ee9b/uploads/2025/07/20250701514713639.pdf#page=4"
+      },
+      "prior": {
+        "en": "The published rules require that you have not already received a benefit from another housing scheme.",
+        "hi": "प्रकाशित शर्त के अनुसार किसी अन्य आवास योजना का लाभ पहले नहीं मिला होना चाहिए।",
+        "source": "https://cdnbbsr.s3waas.gov.in/s3789b2d7a3378abf9543112425ab1ee9b/uploads/2025/07/20250701514713639.pdf#page=4"
       }
     }
   },
@@ -410,6 +470,11 @@
       "amount": {
         "en": "The 2024 budget describes a project for 5,000 homes. Its total budget does not establish an individual payout.",
         "hi": "2024 के बजट में 5,000 घरों की परियोजना है। कुल बजट से परिवार की रकम तय नहीं होती।",
+        "source": "https://manipur.gov.in/wp-content/uploads/2024/07/Budget-Speech-July-2024_english.pdf#page=4"
+      },
+      "eligibility": {
+        "en": "The initial reconstruction programme identified displaced people whose homes had burned down. Ask your district administration to check your damage record. A programme budget is not an individual award.",
+        "hi": "शुरुआती कार्यक्रम में उन विस्थापित परिवारों का पुनर्निर्माण था जिनके घर जल गए थे। ज़िला प्रशासन से नुकसान का रिकॉर्ड जाँचें। कुल बजट व्यक्तिगत लाभ नहीं है।",
         "source": "https://manipur.gov.in/wp-content/uploads/2024/07/Budget-Speech-July-2024_english.pdf#page=4"
       }
     }
@@ -541,6 +606,16 @@
         "en": "Revenue officials verify the SVAMITVA survey to prepare a Record of Rights for houses within Lal Dora. Ask the Tehsildar to check your survey entry.",
         "hi": "लाल डोरा के घरों का स्वामित्व सर्वे जाँचकर अधिकार रिकॉर्ड बनता है। तहसीलदार से अपनी एंट्री पूछें।",
         "source": "https://cdnbbsr.s3waas.gov.in/s3f8bf09f5fceaea80e1f864a1b48938bf/uploads/2021/09/2025081395.pdf#page=44"
+      },
+      "eligibility": {
+        "en": "The programme records property rights for homes within a village or town’s Lal Dora boundary. Ask the revenue office whether your home is inside the surveyed area.",
+        "hi": "यह गाँव या शहर के लाल डोरा क्षेत्र के घरों के संपत्ति अधिकार दर्ज करता है। राजस्व कार्यालय से सर्वे सीमा जाँचें।",
+        "source": "https://cdnbbsr.s3waas.gov.in/s3f8bf09f5fceaea80e1f864a1b48938bf/uploads/2021/09/2025081395.pdf#page=44"
+      },
+      "mobile": {
+        "en": "Downloading the property card uses an OTP. If you cannot receive it, ask the revenue office about assisted access. The portal description does not confirm a phone-free download.",
+        "hi": "संपत्ति कार्ड डाउनलोड करने के लिए ओटीपी लगता है। ओटीपी न मिल सके तो राजस्व कार्यालय में सहायता पूछें। बिना फ़ोन के डाउनलोड की पुष्टि नहीं मिली।",
+        "source": "https://cdnbbsr.s3waas.gov.in/s3f8bf09f5fceaea80e1f864a1b48938bf/uploads/2021/09/2025081395.pdf#page=44"
       }
     }
   },
@@ -561,6 +636,11 @@
       "documents": {
         "en": "The 2015 policy mentions employer income certification for salaried applicants and authorised certification or notarised declarations for self-employed applicants. Follow the current project notice.",
         "hi": "2015 नीति में वेतनभोगी के लिए नियोक्ता और स्वरोज़गार के लिए अधिकृत प्रमाण या नोटरी घोषणा है। नई परियोजना सूचना देखें।",
+        "source": "https://bida.rajasthan.gov.in/content/dam/doitassets/bida/About_us/Acts/Chief_Minister%27s_Jan_Awas_Yojana-2015.pdf#page=41"
+      },
+      "income": {
+        "en": "The 2015 policy listed annual income up to ₹1.50 lakh for EWS and above ₹1.50 lakh through ₹3 lakh for LIG. The policy allows later revisions. Check the current project notice.",
+        "hi": "2015 की नीति में आर्थिक रूप से कमज़ोर वर्ग के लिए सालाना ₹1.50 लाख तक और निम्न आय वर्ग के लिए उससे ऊपर ₹3 लाख तक था। मौजूदा परियोजना की सीमा जाँचें।",
         "source": "https://bida.rajasthan.gov.in/content/dam/doitassets/bida/About_us/Acts/Chief_Minister%27s_Jan_Awas_Yojana-2015.pdf#page=41"
       }
     }
@@ -630,14 +710,17 @@
     "source": "https://mulugu.telangana.gov.in/scheme/indiramma-indlu/",
     "evidence": {
       "apply": {
-        "en": "Check your plot category with the district office or visit https://indirammaindlu.telangana.gov.in/",
-        "hi": "Plot ki shreni zila daftar ya https://indirammaindlu.telangana.gov.in/ par dekhein.",
-        "source": "https://mulugu.telangana.gov.in/scheme/indiramma-indlu/"
+        "en": "The first phase uses Praja Palana applications. If you submitted one, check that your household was surveyed and ask your Gram Sabha or Ward Sabha about the verified list. For a first application, ask the district housing office whether a fresh intake is open in your area.",
+        "hi": "पहले चरण में प्रजा पालना के आवेदन लिए गए थे। आवेदन किया है तो सर्वे की पुष्टि करें और ग्राम सभा या वार्ड सभा में सत्यापित सूची पूछें। पहली बार आवेदन करने के लिए ज़िला आवास कार्यालय से पता करें कि अभी नए आवेदन लिए जा रहे हैं या नहीं।",
+        "source": "https://indirammaindlu.telangana.gov.in/showContent?filename=%2FUploads%2FGRUHALAKSHMI%2FPDFS%2F4_1751019778055.pdf&filepath=basepath#page=2"
       },
       "landless": {
-        "en": "Mulugu distinguishes L1 families with a plot but no permanent home from priority L2 families with neither. Ask which category the local survey assigned.",
-        "hi": "एल 1 में प्लॉट है पर पक्का घर नहीं। एल 2 में घर और ज़मीन दोनों नहीं। स्थानीय सर्वे श्रेणी पूछें।",
-        "source": "https://mulugu.telangana.gov.in/scheme/indiramma-indlu/"
+        "en": "Without a plot or a permanent home, ask the local survey team to check your L2 entry. L1 is for households with a site but no permanent home. Construction still needs an owned or government-provided site. L2 does not guarantee allotment.",
+        "hi": "प्लॉट और पक्का घर दोनों नहीं हैं तो सर्वे टीम से एल 2 में नाम जाँचें। एल 1 में प्लॉट है पर पक्का घर नहीं है। निर्माण के लिए अपना या सरकार से मिला प्लॉट चाहिए। एल 2 से प्लॉट मिलने की गारंटी नहीं है।",
+        "source": "https://suryapet.telangana.gov.in/housing/",
+        "references": [
+          "https://indirammaindlu.telangana.gov.in/showContent?filename=%2FUploads%2FGRUHALAKSHMI%2FPDFS%2F4_1751019778055.pdf&filepath=basepath#page=1"
+        ]
       },
       "eligibility": {
         "en": "The first phase checks BPL status via the Food Security Card, local residence, housing condition and an owned or government-provided site. Renters are included in the conditions. Ask about your current phase.",
@@ -648,6 +731,82 @@
         "en": "The first-phase order specifies ₹5,00,000 for constructing an approved house. Confirm the sanction before starting work.",
         "hi": "पहले चरण के आदेश में मंज़ूर घर के निर्माण के लिए ₹5,00,000 हैं। काम शुरू करने से पहले मंज़ूरी जाँचें।",
         "source": "https://indirammaindlu.telangana.gov.in/showContent?filename=%2FUploads%2FGRUHALAKSHMI%2FPDFS%2F4_1751019778055.pdf&filepath=basepath#page=1"
+      },
+      "renter": {
+        "en": "Yes. Families living in a rented house can be considered. Your family must also live in the local village or urban area, qualify as BPL through its Food Security Card and have a site of its own or one provided by the government. If you have no site, ask the survey team to check your L2 category.",
+        "hi": "हाँ, किराए पर रहने वाले परिवार पर भी विचार हो सकता है। स्थानीय निवासी होना, खाद्य सुरक्षा कार्ड से गरीबी रेखा के नीचे होने की पुष्टि और अपना या सरकार से मिला प्लॉट ज़रूरी है। प्लॉट न हो तो सर्वे टीम से एल 2 श्रेणी पूछें।",
+        "source": "https://indirammaindlu.telangana.gov.in/showContent?filename=%2FUploads%2FGRUHALAKSHMI%2FPDFS%2F4_1751019778055.pdf&filepath=basepath#page=1",
+        "references": [
+          "https://suryapet.telangana.gov.in/housing/"
+        ]
+      },
+      "mobile": {
+        "en": "Owning a mobile phone is not listed as an eligibility condition. A new application may still need a contact number. If you have none, ask the district housing office how to register and receive updates without one. Already applied? You can look up your application with its ID or Food Security Card number instead.",
+        "hi": "पात्रता की सूची में अपना मोबाइल रखना ज़रूरी नहीं लिखा है। नए आवेदन में संपर्क नंबर माँगा जा सकता है। नंबर नहीं है तो ज़िला आवास कार्यालय से पूछें कि बिना नंबर आवेदन और सूचना कैसे मिलेगी। आवेदन हो चुका है तो आवेदन आईडी या खाद्य सुरक्षा कार्ड नंबर से स्थिति देखें।",
+        "source": "https://indirammaindlu.telangana.gov.in/showContent?filename=%2FUploads%2FGRUHALAKSHMI%2FPDFS%2F4_1751019778055.pdf&filepath=basepath#page=1",
+        "references": [
+          "https://indirammaindlu.telangana.gov.in/applicantSearch"
+        ]
+      },
+      "tracking": {
+        "en": "Open Indiramma Indlu → Application Search. Under Search By, choose Application ID, Food Security Card number, Aadhaar or mobile number. Enter the matching value there and select Go. Keep personal numbers out of this chat.",
+        "hi": "इंदिरम्मा इंद्लु पोर्टल पर Application Search खोलें। Search By में आवेदन आईडी, खाद्य सुरक्षा कार्ड, आधार या मोबाइल नंबर चुनें। चुना हुआ नंबर वहीं डालकर Go दबाएँ। यहाँ निजी नंबर न भेजें।",
+        "source": "https://indirammaindlu.telangana.gov.in/applicantSearch"
+      },
+      "documents": {
+        "en": "Start with the Food Security Card for the BPL check. Ask which proof of local residence and plot ownership or government allotment your office accepts. The eligibility order does not give a complete filing checklist.",
+        "hi": "गरीबी श्रेणी की जाँच के लिए खाद्य सुरक्षा कार्ड तैयार रखें। स्थानीय निवास और अपने या सरकारी प्लॉट के कौन से प्रमाण मान्य हैं, कार्यालय से पूछें। पात्रता आदेश में सभी कागज़ों की पूरी सूची नहीं है।",
+        "source": "https://indirammaindlu.telangana.gov.in/showContent?filename=%2FUploads%2FGRUHALAKSHMI%2FPDFS%2F4_1751019778055.pdf&filepath=basepath#page=1"
+      },
+      "food_card": {
+        "en": "The order uses the Food Security Card to check BPL status. If you lack the card, ask the district housing office whether it accepts another proof before filing. I could not verify a substitute.",
+        "hi": "गरीबी श्रेणी खाद्य सुरक्षा कार्ड से जाँची जाती है। कार्ड न हो तो आवेदन से पहले ज़िला आवास कार्यालय में पूछें कि कोई दूसरा प्रमाण चलेगा या नहीं। किसी विकल्प की पुष्टि नहीं मिली।",
+        "source": "https://indirammaindlu.telangana.gov.in/showContent?filename=%2FUploads%2FGRUHALAKSHMI%2FPDFS%2F4_1751019778055.pdf&filepath=basepath#page=1"
+      },
+      "women": {
+        "en": "Single women and widowers can also be considered if they meet the other conditions. The order provides for sanction in the name of a woman or widower.",
+        "hi": "अकेली महिला या विधुर भी बाकी शर्तें पूरी करने पर पात्र हो सकते हैं। आदेश के अनुसार मंज़ूरी महिला या विधुर के नाम होती है।",
+        "source": "https://indirammaindlu.telangana.gov.in/showContent?filename=%2FUploads%2FGRUHALAKSHMI%2FPDFS%2F4_1751019778055.pdf&filepath=basepath#page=2"
+      },
+      "ownership": {
+        "en": "The sanction order is issued in the name of a woman or widower. This concerns the housing sanction. It does not establish land title.",
+        "hi": "आवास की मंज़ूरी महिला या विधुर के नाम दी जाती है। इससे ज़मीन का मालिकाना हक तय नहीं होता।",
+        "source": "https://indirammaindlu.telangana.gov.in/showContent?filename=%2FUploads%2FGRUHALAKSHMI%2FPDFS%2F4_1751019778055.pdf&filepath=basepath#page=2"
+      },
+      "survey": {
+        "en": "Teams appointed by the District Collector verify households. The Gram Sabha or Ward Sabha reviews the eligible list. The District Collector issues the final sanction.",
+        "hi": "ज़िला कलेक्टर की टीम परिवारों की जाँच करती है। ग्राम सभा या वार्ड सभा पात्र सूची देखती है। अंतिम मंज़ूरी ज़िला कलेक्टर देते हैं।",
+        "source": "https://indirammaindlu.telangana.gov.in/showContent?filename=%2FUploads%2FGRUHALAKSHMI%2FPDFS%2F4_1751019778055.pdf&filepath=basepath#page=2"
+      },
+      "size": {
+        "en": "For individual construction, the minimum house area is 400 square feet. The house needs an RCC roof, a kitchen and a toilet. This is the house area, not a minimum plot measurement.",
+        "hi": "व्यक्तिगत निर्माण के लिए घर कम से कम 400 वर्ग फुट का हो। आरसीसी छत, रसोई और शौचालय ज़रूरी हैं। यह घर का क्षेत्रफल है, प्लॉट का नहीं।",
+        "source": "https://indirammaindlu.telangana.gov.in/showContent?filename=%2FUploads%2FGRUHALAKSHMI%2FPDFS%2F4_1751019778055.pdf&filepath=basepath#page=2"
+      },
+      "instalments": {
+        "en": "The first-phase order splits ₹5,00,000 into four stages. Basement level ₹1,00,000, walls up to roof level ₹1,00,000, roof cast ₹2,00,000 and completion ₹1,00,000. Each stage requires verification.",
+        "hi": "पहले चरण में चार किस्तें हैं। बेसमेंट स्तर पर ₹1,00,000, छत तक दीवारों पर ₹1,00,000, छत ढलने पर ₹2,00,000 और घर पूरा होने पर ₹1,00,000। हर चरण की जाँच होती है।",
+        "source": "https://indirammaindlu.telangana.gov.in/showContent?filename=%2FUploads%2FGRUHALAKSHMI%2FPDFS%2F4_1751019778055.pdf&filepath=basepath#page=3"
+      },
+      "first_release": {
+        "en": "The first ₹1,00,000 is tied to reaching basement level and approval of that stage. Do not count it as an advance before work starts.",
+        "hi": "पहली किस्त ₹1,00,000 बेसमेंट स्तर की जाँच और मंज़ूरी के बाद है। काम शुरू करने से पहले इसे अग्रिम रकम न मानें।",
+        "source": "https://indirammaindlu.telangana.gov.in/showContent?filename=%2FUploads%2FGRUHALAKSHMI%2FPDFS%2F4_1751019778055.pdf&filepath=basepath#page=3"
+      },
+      "payment": {
+        "en": "After stage verification and approval, the Telangana State Housing Corporation sends the money directly to the beneficiary’s bank account through Aadhaar-based direct benefit transfer.",
+        "hi": "चरण की जाँच और मंज़ूरी के बाद तेलंगाना राज्य आवास निगम आधार आधारित प्रत्यक्ष लाभ अंतरण से पैसा लाभार्थी के बैंक खाते में भेजता है।",
+        "source": "https://indirammaindlu.telangana.gov.in/showContent?filename=%2FUploads%2FGRUHALAKSHMI%2FPDFS%2F4_1751019778055.pdf&filepath=basepath#page=3"
+      },
+      "income": {
+        "en": "The order uses BPL status checked through the Food Security Card. It does not specify a monthly salary cutoff.",
+        "hi": "आदेश में खाद्य सुरक्षा कार्ड से गरीबी श्रेणी की जाँच होती है। मासिक वेतन की कोई निश्चित सीमा इसमें नहीं दी गई।",
+        "source": "https://indirammaindlu.telangana.gov.in/showContent?filename=%2FUploads%2FGRUHALAKSHMI%2FPDFS%2F4_1751019778055.pdf&filepath=basepath#page=1"
+      },
+      "helpline": {
+        "en": "The state housing portal lists 040-29390057 for Indiramma Indlu enquiries. Keep your application ID ready if you have one. Never share an OTP.",
+        "hi": "राज्य आवास पोर्टल पर इंदिरम्मा इंद्लु की हेल्पलाइन 040-29390057 है। आवेदन किया है तो आईडी तैयार रखें। ओटीपी किसी को न बताएँ।",
+        "source": "https://indirammaindlu.telangana.gov.in/getPostDynamicData?optionId=3&type=1"
       }
     },
     "reviewed": "2026-12-19",
@@ -670,6 +829,11 @@
       "payment": {
         "en": "The October 2023 order uses bank transfers with stages for starting work and completing the plinth. Ask for the damage category and current order.",
         "hi": "अक्टूबर 2023 आदेश में काम शुरू करने और प्लिंथ पूरा होने पर बैंक भुगतान है। नुकसान की श्रेणी और नया आदेश पूछें।",
+        "source": "https://tdma.tripura.gov.in/sites/default/files/2025-08/Extending%20interim%20relief%20pending%20final%20assessment%20and%20assistance%20as%20per%20SDRF%20%281%29.pdf#page=2"
+      },
+      "instalments": {
+        "en": "The damage relief order separates initial relief, a construction-start payment and a payment after plinth completion. The schedule depends on damage assessment and terrain. Ask the district authority which category was recorded.",
+        "hi": "आपदा सहायता में शुरुआती राहत, निर्माण शुरू करने और नींव का स्तर पूरा करने की अलग किस्तें हैं। नुकसान और क्षेत्र की श्रेणी ज़िला कार्यालय से जाँचें।",
         "source": "https://tdma.tripura.gov.in/sites/default/files/2025-08/Extending%20interim%20relief%20pending%20final%20assessment%20and%20assistance%20as%20per%20SDRF%20%281%29.pdf#page=2"
       }
     }
@@ -899,6 +1063,61 @@
         "en": "The implementing agency checks land ownership, economic eligibility, the building plan where required and the current house on site.",
         "hi": "एजेंसी ज़मीन का मालिकाना प्रमाण, आर्थिक पात्रता, जहाँ ज़रूरी हो नक्शा और मौके पर मौजूदा घर जाँचती है।",
         "source": "https://mahahousing.mahaonline.gov.in/Upload/PDF/Operational-Guidelines-of-PMAY-U-2.pdf#page=21"
+      },
+      "parents": {
+        "en": "If your parents received a permanent house under an earlier housing scheme, you may be considered after other eligible families whose parents received no such benefit. Your own household must still meet the eligibility rules.",
+        "hi": "माता-पिता को पहले सरकारी योजना से पक्का घर मिला हो तो पहले उन पात्र परिवारों पर विचार होगा जिनके माता-पिता को लाभ नहीं मिला। आपके परिवार की पात्रता भी अलग से जाँची जाएगी।",
+        "source": "https://mahahousing.mahaonline.gov.in/Upload/PDF/Operational-Guidelines-of-PMAY-U-2.pdf#page=17"
+      },
+      "prior": {
+        "en": "An allotment of a house to the beneficiary under a central, state or local government housing scheme in the last 20 years excludes them, even if the earlier home was in a rural area.",
+        "hi": "पिछले 20 वर्ष में केंद्र, राज्य या स्थानीय निकाय की आवास योजना में लाभार्थी को घर आवंटित हुआ हो तो पात्रता नहीं बनती। यह गाँव में मिले घर पर भी लागू है।",
+        "source": "https://mahahousing.mahaonline.gov.in/Upload/PDF/Operational-Guidelines-of-PMAY-U-2.pdf#page=17"
+      },
+      "income": {
+        "en": "BLC is for urban EWS households. The standard EWS ceiling is ₹3 lakh a year per household. Confirm any approved local variation with the municipality.",
+        "hi": "बीएलसी शहरी आर्थिक रूप से कमज़ोर परिवारों के लिए है। सामान्य सीमा पूरे परिवार की सालाना ₹3 लाख है। स्थानीय बदलाव नगर निकाय से जाँचें।",
+        "source": "https://mahahousing.mahaonline.gov.in/Upload/PDF/Operational-Guidelines-of-PMAY-U-2.pdf#page=17"
+      },
+      "aadhaar": {
+        "en": "If a family member lacks Aadhaar or a Virtual ID, ask the municipality for priority enrolment. The guidelines require identification of eligible family members before sanction.",
+        "hi": "आधार या वर्चुअल आईडी न हो तो नगर निकाय से प्राथमिकता पर नामांकन पूछें। मंज़ूरी से पहले पात्र पारिवारिक सदस्यों की पहचान ज़रूरी है।",
+        "source": "https://mahahousing.mahaonline.gov.in/Upload/PDF/Operational-Guidelines-of-PMAY-U-2.pdf#page=17"
+      },
+      "women": {
+        "en": "Widows and single women receive preference. BLC still requires urban EWS eligibility and a site for construction.",
+        "hi": "विधवा और अकेली महिलाओं को प्राथमिकता है। फिर भी शहरी आर्थिक पात्रता और निर्माण की जगह आवश्यक हैं।",
+        "source": "https://mahahousing.mahaonline.gov.in/Upload/PDF/Operational-Guidelines-of-PMAY-U-2.pdf#page=17"
+      },
+      "disability": {
+        "en": "People with disabilities receive preference during selection. Mention your accessibility needs to the municipality. Preference does not guarantee approval.",
+        "hi": "दिव्यांग व्यक्तियों को चयन में प्राथमिकता है। नगर निकाय में सुगम पहुँच की ज़रूरत बताएँ। प्राथमिकता से मंज़ूरी पक्की नहीं होती।",
+        "source": "https://mahahousing.mahaonline.gov.in/Upload/PDF/Operational-Guidelines-of-PMAY-U-2.pdf#page=17"
+      },
+      "ownership": {
+        "en": "Normally the woman heading the family owns the home, or spouses hold it jointly. A male head may hold it if there is no adult woman. Individual title applies to widowed men, unmarried or separated applicants and transgender applicants.",
+        "hi": "आमतौर पर महिला मुखिया या पति-पत्नी के संयुक्त नाम पर घर होता है। वयस्क महिला न हो तो पुरुष मुखिया का नाम हो सकता है। विधुर, अविवाहित, अलग रह रहे या ट्रांसजेंडर आवेदक के अपने नाम पर घर होता है।",
+        "source": "https://mahahousing.mahaonline.gov.in/Upload/PDF/Operational-Guidelines-of-PMAY-U-2.pdf#page=16"
+      },
+      "death": {
+        "en": "The legal heir can receive the scheme benefit after a beneficiary dies. Ask the municipality to verify succession before changing the application.",
+        "hi": "लाभार्थी की मृत्यु पर कानूनी उत्तराधिकारी को लाभ मिल सकता है। आवेदन बदलने से पहले नगर निकाय से उत्तराधिकार की जाँच कराएँ।",
+        "source": "https://mahahousing.mahaonline.gov.in/Upload/PDF/Operational-Guidelines-of-PMAY-U-2.pdf#page=16"
+      },
+      "survey": {
+        "en": "A district or municipal committee selects beneficiaries. Ask your urban local body whether your application has reached the committee.",
+        "hi": "ज़िला या नगर निकाय की समिति लाभार्थी चुनती है। नगर निकाय से पूछें कि आवेदन समिति तक पहुँचा या नहीं।",
+        "source": "https://mahahousing.mahaonline.gov.in/Upload/PDF/Operational-Guidelines-of-PMAY-U-2.pdf#page=18"
+      },
+      "multistorey": {
+        "en": "If the plot is under 30 square metres, a multi-storey design can be considered to achieve the minimum 30 square metres of housing. It needs approval by the state sanctioning and monitoring committee.",
+        "hi": "प्लॉट 30 वर्ग मीटर से छोटा हो तो कम से कम 30 वर्ग मीटर का घर कई मंज़िलों पर बनाने की अनुमति मिल सकती है। राज्य मंज़ूरी और निगरानी समिति की अनुमति चाहिए।",
+        "source": "https://mahahousing.mahaonline.gov.in/Upload/PDF/Operational-Guidelines-of-PMAY-U-2.pdf#page=21"
+      },
+      "instalments": {
+        "en": "Central assistance is split into three progress-linked transfers of 40%, 40% and 20%. Ask your municipality about the state part and the date of your next inspection.",
+        "hi": "केंद्रीय मदद निर्माण के अनुसार तीन किस्तों में 40%, 40% और 20% मिलती है। राज्य की राशि और अगली जाँच नगर निकाय से पूछें।",
+        "source": "https://mahahousing.mahaonline.gov.in/Upload/PDF/Operational-Guidelines-of-PMAY-U-2.pdf#page=21"
       }
     },
     "reviewed": "2026-12-19",
@@ -990,6 +1209,36 @@
         "en": "Ask the block for trained mason contacts, an example house and stage-wise material estimates for your selected design.",
         "hi": "ब्लॉक से प्रशिक्षित मिस्त्री के संपर्क, नमूना घर और चुने नक्शे के अनुसार हर चरण की अनुमानित सामग्री पूछें।",
         "source": "https://pmayg.dord.gov.in/netiayHome/Uploaded/Guidelines-English_Book_Final.pdf#page=40"
+      },
+      "mobile": {
+        "en": "For a selected household, AwaasSoft records a mobile number if available. If you have no phone, ask the block office for a printed sanction order after approval. The survey and selection requirements still apply.",
+        "hi": "चयनित परिवार का मोबाइल नंबर उपलब्ध हो तो दर्ज होता है। फ़ोन न हो तो मंज़ूरी के बाद ब्लॉक कार्यालय से आदेश की प्रति लें। सर्वे और चयन फिर भी ज़रूरी हैं।",
+        "source": "https://pmayg.dord.gov.in/netiayHome/Uploaded/Guidelines-English_Book_Final.pdf#page=33"
+      },
+      "landless": {
+        "en": "A selected landless family should ask the Gram Panchayat and block office to record its need for a site. The state is responsible for arranging land. The housing sanction alone does not identify your plot.",
+        "hi": "चयनित भूमिहीन परिवार ग्राम पंचायत और ब्लॉक में ज़मीन की ज़रूरत दर्ज कराए। जगह उपलब्ध कराने की ज़िम्मेदारी राज्य की है। केवल आवास मंज़ूरी से प्लॉट तय नहीं होता।",
+        "source": "https://pmayg.dord.gov.in/netiayHome/Uploaded/Guidelines-English_Book_Final.pdf#page=32"
+      },
+      "sanction_copy": {
+        "en": "Once registered and bank-verified, the official sanction order carries a PMAY-G ID and QR code. Collect it from the block office or use the PMAY-G ID to download it from the government portal. The GharSetu QR only shares readiness.",
+        "hi": "पंजीकरण और बैंक जाँच के बाद सरकारी आदेश में पीएमएवाई जी आईडी और क्यूआर होता है। आदेश ब्लॉक से लें या आईडी से सरकारी पोर्टल पर डाउनलोड करें। घरसेतु का क्यूआर केवल तैयारी दिखाता है।",
+        "source": "https://pmayg.dord.gov.in/netiayHome/Uploaded/Guidelines-English_Book_Final.pdf#page=33"
+      },
+      "registration": {
+        "en": "For a household on the annual selection list, registration needs bank details, a nominee and the MGNREGS job card number. Take these to the block office. Aadhaar seeding requires consent.",
+        "hi": "वार्षिक चयन सूची में नाम हो तो बैंक विवरण, नामित व्यक्ति का नाम और मनरेगा जॉब कार्ड नंबर ब्लॉक कार्यालय में दें। आधार जोड़ने के लिए सहमति ज़रूरी है।",
+        "source": "https://pmayg.dord.gov.in/netiayHome/Uploaded/Guidelines-English_Book_Final.pdf#page=33"
+      },
+      "multistorey": {
+        "en": "Selected households can build together on multiple floors. If one beneficiary owns the land, obtain consent and a written agreement protecting the other families’ rights before construction.",
+        "hi": "चयनित परिवार मिलकर कई मंज़िलों पर घर बना सकते हैं। ज़मीन एक लाभार्थी की हो तो सहमति और बाकी परिवारों के अधिकारों के लिए लिखित समझौता ज़रूरी है।",
+        "source": "https://pmayg.dord.gov.in/netiayHome/Uploaded/Guidelines-English_Book_Final.pdf#page=32"
+      },
+      "disability": {
+        "en": "For a disability-quota selection the home should be allotted to that person. Request an accessible ground floor and ramp during planning.",
+        "hi": "दिव्यांग कोटे में चयन होने पर घर उसी व्यक्ति के नाम होना चाहिए। योजना बनाते समय नीचे की मंज़िल और रैंप की ज़रूरत बताएँ।",
+        "source": "https://pmayg.dord.gov.in/netiayHome/Uploaded/Guidelines-English_Book_Final.pdf#page=33"
       }
     },
     "reviewed": "2026-12-19",

@@ -62,11 +62,20 @@ def selected_results(c, results):
 
 def mention(text):
     q = re.sub("[‐‑–—]", "-", text.lower())
-    aliases = {"PMAY-G":r"\bpmay[\s-]*(?:g|gramin)\b|पीएमएवाई ग्रामीण",
+    aliases = {"S-TS":r"\bindiramma\b|इंदिरम्मा|इन्दिरम्मा", "PMAY-G":r"\bpmay[\s-]*(?:g|gramin)\b|पीएमएवाई ग्रामीण",
                "AAY":r"\babua\b|^aay$|\baay (?:yojana|scheme)|अबुआ", "BLC":r"\bpmay[- ]?u(?:rban)?\b|\bblc\b|शहरी आवास",
                "JANMAN":r"jan[- ]?man|जन[- ]?मन"}
-    return [k for k,d in CATALOG.items() if d["name"].lower() in q or
-            (k in aliases and re.search(aliases[k],q))]
+    aliases.update({"S-AS":r"\bmmay[ -]?g\b", "S-HR":r"\bmmgay\b", "S-KA":r"\bbasava vasath?i",
+                    "S-KL":r"\blife mission\b","S-MH":r"\bramai\b|रमाई","S-OD":r"antyodaya (?:gruha|griha)",
+                    "S-WB":r"banglar bari","S-ML":r"\bcmhap\b","S-UP":r"mukhyamantri awas yojana (?:gramin )?(?:up|uttar pradesh)"})
+    normalize=lambda value: re.sub(r"[^a-z0-9ऀ-ॿ]+"," ",value.lower().replace("awaas","awas").replace("yojna","yojana")).strip()
+    normalized=" "+normalize(q)+" "
+    # The Himachal name is a prefix of the longer Assam title.
+    hits=[k for k,d in CATALOG.items() if " "+normalize(d["name"])+" " in normalized or
+          (k in aliases and re.search(aliases[k],q))]
+    if "S-AS" in hits and "S-HP" in hits and " mukhya mantri awas yojana " not in normalized.replace(" mukhya mantri awas yojana gramin "," "):
+        hits.remove("S-HP")
+    return hits
 
 
 def housing_cards(facts, results, en=True):

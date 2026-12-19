@@ -154,7 +154,8 @@ def test_scheme_suggestion_names_pending_checks_in_plain_words(env):
     svc, g = env
     out = _intake(g)
     t = texts(out)
-    assert "motor vehicle" in t and "has_motor_vehicle" not in t and "Source: https://" in t
+    assert "motor vehicle" in t and "has_motor_vehicle" not in t and "Source: https://" not in t
+    assert next(r for r in out.replies if r["kind"] == "scheme")["data"]["citations"]
 
 
 def test_low_confidence_doc_no_blocker(env):

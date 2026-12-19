@@ -344,7 +344,7 @@ def test_cost_estimate_uses_pincode_and_floors_and_explains_itself(tmp_path):
     for d in (b"AADHAAR", b"LAND2", b"PANCARD"):
         say(g, image=d, who="e1")
     out = say(g, "How do I apply? Who checks the list?", who="e1")
-    assert any(r["kind"] == "scheme_info" and "Source:" in r["text"] for r in out.replies)
+    assert any(r["kind"] == "scheme_info" and "Source:" not in r["text"] and r["data"]["citations"] for r in out.replies)
     say(g, button="cost:start", who="e1")
     say(g, "Andheri, Mumbai, Maharashtra", who="e1")
     say(g, "400053", who="e1")
