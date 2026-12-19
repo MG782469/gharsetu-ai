@@ -939,9 +939,12 @@
         "source": "https://adivaani.tribal.gov.in/access/housing/pmjanman"
       },
       "payment": {
-        "en": "After sanction and plot verification the first instalment goes to your bank account. Further releases depend on construction inspections. Ask the block office for your specific schedule.",
-        "hi": "मंज़ूरी और ज़मीन की जाँच के बाद पहली किस्त बैंक खाते में आती है। आगे की किस्तें काम की जाँच से जुड़ी हैं। अपनी तारीखें ब्लॉक कार्यालय से पूछें।",
-        "source": "https://adivaani.tribal.gov.in/access/housing/pmjanman"
+        "en": "The Ministry of Rural Development runs the housing programme. Your state sanctions the house. After sanction and plot verification the first instalment goes to your bank account. Further releases depend on construction inspections. Ask the block office for your specific schedule.",
+        "hi": "ग्रामीण विकास मंत्रालय आवास कार्यक्रम चलाता है। राज्य सरकार घर की मंज़ूरी देती है। मंज़ूरी और ज़मीन की जाँच के बाद पहली किस्त बैंक खाते में आती है। आगे की किस्तें काम की जाँच से जुड़ी हैं। अपनी तारीखें ब्लॉक कार्यालय से पूछें।",
+        "source": "https://adivaani.tribal.gov.in/access/housing/pmjanman",
+        "references": [
+          "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2226301"
+        ]
       },
       "eligibility": {
         "en": "First check whether your family belongs to a listed Particularly Vulnerable Tribal Group (PVTG). A pucca house or even one government employee in the household excludes the family. Ask your Gram Panchayat to verify your household in the Awaas+ survey. Only the authorities can confirm selection.",
