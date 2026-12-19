@@ -84,6 +84,43 @@ def constraints(q):
     return hits
 
 
+# Only refine evidence after entering scheme Q&A. Keep intake and actions untouched.
+WIDOW = (r"\b(?:widows?|widowed woman|vidhwa|vidhva|vidhawa|vidwa)\b|विधवा"
+         r"|(?:husband|pati|पति).{0,24}(?:passed away|died|expired|is no more|death|dehant|gu[zs]ar|maut|nahi rahe|निधन|मृत्यु|देहांत|गुज़र|गुजर|नहीं रहे)"
+         r"|(?:lost my|death of my|late) husband")
+CHILDREN = r"\b(?:children|child|kids?|sons?|daughters?|bac+h?c?h?e|bac+h?c?h?on)\b|बच्च"
+PROCESS = r"(?:where|how).{0,30}apply|apply (?:online|offline|kaise|kaha)|(?:kaise|kaha).{0,20}apply|आवेदन (?:कैसे|कहाँ)|(?:कैसे|कहाँ) आवेदन"
+CAN_APPLY = (r"\b(?:can|could|may) (?:i|we|she|he|my family|they) (?:still |also )?apply|who can apply"
+             r"|(?:apply|avedan|aavedan) (?:kar )?sakt|आवेदन कर सक|कौन आवेदन|kaun apply")
+
+
+def applicant_topics(q, key, hits, requested):
+    # Succession on an existing sanction is different from a new application.
+    if re.search(r"legal heir|succession|उत्तराधिकारी|(?:applicant|beneficiary).{0,22}(?:died|passed away)|after sanction", q):
+        return hits
+    widow = re.search(WIDOW, q)
+    if widow:
+        hits = [t for t in hits if t not in ("death", "women")]
+        hits.insert(0, "widow" if key == "S-KA" else "women")
+    if key == "S-KA":
+        if re.search(r"senior citizen|ex[ -]?serviceman|married wom[ae]n|वरिष्ठ नागरिक|पूर्व सैनिक", q) or "disability" in hits:
+            hits = ["women" if t == "disability" else t for t in hits] + ["women"]
+        if re.search(CHILDREN, q) and (widow or re.search(CAN_APPLY, q) or "eligibility" in requested):
+            hits.append("children")
+        if hits and set(hits) <= {"women", "widow", "children"} and not re.search(PROCESS, q):
+            hits.append("eligibility")
+        if not hits and "eligibility" in requested and not re.search(CONDITIONAL, q) and set(requested) <= {"eligibility","apply"} and not re.search(r"why|recommend|suggest", q):
+            hits = ["women", "eligibility"]
+    if hits:
+        if "income" in requested:
+            hits.append("income")
+        return hits
+    if (re.search(CAN_APPLY, q) and not re.search(PROCESS, q)
+            and not re.search(CONDITIONAL + r"|online|offline|last date|deadline|कहाँ|kaise|kahan", q)):
+        return ["eligibility"] + [t for t in requested if t != "apply"]
+    return []
+
+
 def focused(q, key, requested):
     hits = constraints(q)
     if "missed_survey" in hits:
@@ -109,8 +146,11 @@ def focused(q, key, requested):
             if re.search(pattern, q):
                 hits = [topic]
                 break
+    hits = applicant_topics(q, key, hits, requested)
     if not hits:
         return []
+    if re.search(PROCESS, q):
+        hits.append("apply")
     if re.search(r"\band\b|\baur\b|और|[?].+|how (?:can|do|to)|kaise|कैसे", q):
         hits.extend(t for t in requested if t in ("apply","documents","payment","amount") and
                     (t != "apply" or re.search(r"how (?:can|do|to).*apply|where .*apply|apply kaise|आवेदन कैसे", q)))

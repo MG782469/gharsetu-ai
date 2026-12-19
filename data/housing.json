@@ -334,13 +334,13 @@
         "source": "https://cdn.s3waas.gov.in/s386b122d4358357d834a87ce618a55de0/uploads/2026/06/17823856169513.pdf#page=2"
       },
       "eligibility": {
-        "en": "Check plot ownership, prior housing benefits and inclusion in the local list. Ask for the applicable annual income ceiling.",
-        "hi": "प्लॉट, पुरानी आवास सहायता और स्थानीय सूची जाँचें। वर्तमान आय सीमा पूछें।",
+        "en": "Basava is for disadvantaged rural families in Karnataka. The household must meet the current income limit, have its own plot with a land account and have received no previous housing assistance. No family member should own a house in Karnataka. Families in huts or dilapidated homes can be considered.",
+        "hi": "बसव योजना कर्नाटक के ग्रामीण वंचित परिवारों के लिए है। परिवार की आय तय सीमा में हो, अपना प्लॉट और उसका खाता हो और पहले आवास सहायता न मिली हो। कर्नाटक में परिवार के किसी सदस्य के नाम घर नहीं होना चाहिए। झोपड़ी या जर्जर घर में रहने वालों पर विचार हो सकता है।",
         "source": "https://cdn.s3waas.gov.in/s386b122d4358357d834a87ce618a55de0/uploads/2026/06/17823856169513.pdf#page=2"
       },
       "women": {
-        "en": "The district housing guidance includes married and single women. Exceptions for male applicants include widowers, ex-servicemen, seniors and persons with disabilities. Confirm the category with your Panchayat.",
-        "hi": "ज़िला मार्गदर्शिका में विवाहित और अकेली महिलाएँ शामिल हैं। पुरुषों में विधुर, पूर्व सैनिक, वरिष्ठ नागरिक और दिव्यांग व्यक्ति भी विचार योग्य हैं। पंचायत से श्रेणी जाँचें।",
+        "en": "Married and single women can be considered. Men can qualify as widowers, senior citizens, ex-servicemen or persons with disabilities.",
+        "hi": "विवाहित और अकेली महिलाएँ आवेदन कर सकती हैं। पुरुषों में विधुर, वरिष्ठ नागरिक, पूर्व सैनिक या दिव्यांग आवेदक भी पात्र हो सकते हैं।",
         "source": "https://cdn.s3waas.gov.in/s386b122d4358357d834a87ce618a55de0/uploads/2026/06/17823856169513.pdf#page=2"
       },
       "prior": {
@@ -349,8 +349,8 @@
         "source": "https://cdn.s3waas.gov.in/s386b122d4358357d834a87ce618a55de0/uploads/2026/06/17823856169513.pdf#page=2"
       },
       "landless": {
-        "en": "This construction route requires your own site and the associated land account. If you have no site, ask the Panchayat about a separate site allotment before planning construction.",
-        "hi": "निर्माण के लिए अपना प्लॉट और उसका खाता चाहिए। प्लॉट न हो तो पंचायत में अलग से जगह आवंटन की जानकारी लें।",
+        "en": "Construction assistance requires your own plot and its land account. Ashraya Grameen Niveshan Yojana is a separate site allotment route for eligible rural households without a house or plot. The Gram Panchayat verifies the site-less list annually.",
+        "hi": "निर्माण सहायता के लिए अपना प्लॉट और उसका खाता चाहिए। जिन पात्र ग्रामीण परिवारों के पास घर या प्लॉट नहीं है उनके लिए आश्रय ग्रामीण निवेशन योजना में भूखंड आवंटन का अलग प्रावधान है। ग्राम पंचायत सालाना सूची की जाँच करती है।",
         "source": "https://cdn.s3waas.gov.in/s386b122d4358357d834a87ce618a55de0/uploads/2026/06/17823856169513.pdf#page=2"
       },
       "geotag": {
@@ -359,8 +359,23 @@
         "source": "https://cdn.s3waas.gov.in/s386b122d4358357d834a87ce618a55de0/uploads/2026/06/17823856169513.pdf#page=2"
       },
       "apply": {
-        "en": "Ask the local body to check its annually revised housing list. Selection and approval come before a work order. Wait for that order before relying on a grant.",
-        "hi": "स्थानीय निकाय की वार्षिक आवास सूची में नाम जाँचें। चयन और मंज़ूरी के बाद कार्य आदेश मिलता है। उससे पहले अनुदान पक्का न मानें।",
+        "en": "Start by checking your entry on the Gram Panchayat’s housing list, updated annually. After selection and approval, a work order is issued. The next steps are documentation, a savings account and stage-wise GPS verification for payment.",
+        "hi": "पहले ग्राम पंचायत की सालाना आवास सूची में अपना नाम जाँचें। चयन और मंज़ूरी के बाद कार्य आदेश मिलता है। फिर दस्तावेज़, बचत खाता और भुगतान के लिए हर चरण की जीपीएस जाँच होती है।",
+        "source": "https://cdn.s3waas.gov.in/s386b122d4358357d834a87ce618a55de0/uploads/2026/06/17823856169513.pdf#page=2"
+      },
+      "widow": {
+        "en": "You may qualify as a single woman after your husband's death. The district guidance includes single women but does not specify a separate preference for widows.",
+        "hi": "पति के निधन के बाद अकेली महिला के रूप में आपके आवेदन पर विचार हो सकता है। ज़िला निर्देशों में अकेली महिलाएँ शामिल हैं। विधवाओं के लिए अलग प्राथमिकता का ज़िक्र नहीं मिला।",
+        "source": "https://cdn.s3waas.gov.in/s386b122d4358357d834a87ce618a55de0/uploads/2026/06/17823856169513.pdf#page=2"
+      },
+      "children": {
+        "en": "The district guide lists no restriction based on the number of children.",
+        "hi": "ज़िला निर्देशों में बच्चों की संख्या पर कोई रोक नहीं लिखी है।",
+        "source": "https://cdn.s3waas.gov.in/s386b122d4358357d834a87ce618a55de0/uploads/2026/06/17823856169513.pdf#page=2"
+      },
+      "income": {
+        "en": "The government sets an annual household income limit. The district guide does not give a current figure.",
+        "hi": "परिवार की वार्षिक आय की सीमा सरकार तय करती है। ज़िला निर्देशों में मौजूदा राशि नहीं दी गई है।",
         "source": "https://cdn.s3waas.gov.in/s386b122d4358357d834a87ce618a55de0/uploads/2026/06/17823856169513.pdf#page=2"
       }
     }
