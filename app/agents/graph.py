@@ -184,7 +184,7 @@ def _r(kind: str, text: str, buttons: list[dict] | None = None, polish: bool = F
     return d
 
 
-def scheme_summary(key: str, en: bool) -> str:
+def chosen_scheme_text(key: str, en: bool) -> str:
     """A chosen local scheme: its name, then short bullet points that describe it."""
     if key == "SELF":
         return ("No scheme\n• No subsidy is counted in your budget.\n• You can still ask about any scheme here."
@@ -1178,7 +1178,7 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
         svc.set_pending(c.id, _ask=None)
         change = [{"id":"qa:back","title":"Change scheme" if L==J.EN else "Yojana badlein"}]
         if chosen not in CORE:
-            text = scheme_summary(chosen, L == J.EN)
+            text = chosen_scheme_text(chosen, L == J.EN)
             return {"results":[_r("scheme_chosen",text,change,scheme_name=NAMES[chosen])] + next_prompts(case(state),set())}
         return {"results": [_r("scheme_chosen", J.t(L, "scheme_chosen", s=J.SCHEME_NAME.get(chosen, chosen)),change)]
                 + next_prompts(case(state), set())}

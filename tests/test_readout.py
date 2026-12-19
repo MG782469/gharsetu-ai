@@ -80,7 +80,7 @@ def test_readout_whole_turn():
 
 
 def test_scheme_summary_bullets():
-    from app.agents.graph import scheme_summary
+    from app.agents.graph import chosen_scheme_text as scheme_summary
     for en in (True, False):
         text = scheme_summary("S-KA", en)
         lines = text.split("\n")
@@ -89,3 +89,13 @@ def test_scheme_summary_bullets():
         assert "Gram Panchayat / RGHCL" in text and ".." not in text
     assert "disadvantaged rural families" in scheme_summary("S-KA", True)
     assert scheme_summary("SELF", True).startswith("No scheme\n• ")
+
+
+def test_choosing_a_local_scheme_by_name(env):
+    from tests.test_graph import _intake, say
+    _, g = env
+    _intake(g)
+    out = say(g, "PM-JANMAN housing")
+    assert not any(r.get("kind") == "error" for r in out.replies), out.replies
+    chosen = next(r for r in out.replies if r.get("kind") == "scheme_chosen")
+    assert chosen["text"].startswith("PM-JANMAN housing\n• ")
