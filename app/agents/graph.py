@@ -184,6 +184,31 @@ def _r(kind: str, text: str, buttons: list[dict] | None = None, polish: bool = F
     return d
 
 
+def scheme_summary(key: str, en: bool) -> str:
+    """A chosen local scheme: its name, then short bullet points that describe it."""
+    if key == "SELF":
+        return ("No scheme\n• No subsidy is counted in your budget.\n• You can still ask about any scheme here."
+                if en else "No scheme\n• Budget mein koi subsidy nahi jodi hai.\n• Kisi bhi yojana ke baare mein yahin poochh sakte hain.")
+    d = CATALOG[key]
+    title = d["name"] + ("" if d["state"] == "IN" else f" ({d['region']})")
+    if en:
+        about = (d.get("evidence", {}).get("eligibility") or {}).get("en") or d["fit"]
+        points = [f"What it is: {d['benefit']}.",
+                  f"Who it is for: {about}",
+                  f"Where to apply: {d['office']}. Confirm eligibility and current intake there.",
+                  "Your budget: No subsidy is counted until the scheme is approved.",
+                  "Ask any question about this scheme here.",
+                  "The document list below is for your home budget, not the official application."]
+    else:
+        points = [f"Yojana kya hai: {d['hiBenefit']}.",
+                  f"Kiske liye: {d['hi']}.",
+                  f"Kahan aavedan karein: {d['office']}. Wahin paatrata aur abhi ki bharti jaanchein.",
+                  "Aapka budget: Manzoori tak koi subsidy nahi jodi gayi hai.",
+                  "Is yojana ke baare mein yahin sawaal poochhein.",
+                  "Neeche ke kagaz ghar ke budget ke liye hain, sarkari aavedan ke liye nahi."]
+    return title + "".join("\n• " + p.replace("..", ".") for p in points)
+
+
 def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable | None = None, *, demo_samples=False, review_scans=False, voice_reader=None):
     svc = service
     reviews = ScanReviews()
@@ -1153,10 +1178,7 @@ def build_graph(service, llm, transcribe: Callable | None = None, tts: Callable 
         svc.set_pending(c.id, _ask=None)
         change = [{"id":"qa:back","title":"Change scheme" if L==J.EN else "Yojana badlein"}]
         if chosen not in CORE:
-            text = NAMES[chosen]+(" · No subsidy counted in your budget. " if L==J.EN else " · Budget mein subsidy nahi jodi hai. ")
-            if chosen!="SELF":
-                text += ("Explore only. Verify eligibility and intake with " if L==J.EN else "Pehle jaanch karayein — ")+CATALOG[chosen]["office"]
-                text += (". Ask about this option here. The document checklist below is for a separate home budget, not an official application." if L==J.EN else ". Yahin sawaal poochhein. Neeche ke kagaz ghar ke alag budget ke liye hain, sarkari aavedan ke liye nahi.")
+            text = scheme_summary(chosen, L == J.EN)
             return {"results":[_r("scheme_chosen",text,change,scheme_name=NAMES[chosen])] + next_prompts(case(state),set())}
         return {"results": [_r("scheme_chosen", J.t(L, "scheme_chosen", s=J.SCHEME_NAME.get(chosen, chosen)),change)]
                 + next_prompts(case(state), set())}

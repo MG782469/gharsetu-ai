@@ -65,3 +65,27 @@ def test_spoken_hindi_prompts():
         assert spoken_turn([card], False) == "Roman Hindi"
     for text in [*QUESTIONS.values(), *VOICE_PROMPTS.values()]:
         assert not re.search("[a-zA-Z]", text)
+
+
+def test_readout_whole_turn():
+    cards = [{"kind": "sample_match", "text": "Synthetic sample matched exactly."},
+             {"kind": "document", "text": "✅ Got your PAN card: name 'Ramesh Lal'."},
+             {"kind": "verified", "text": "✅ All your documents are read and the names match."},
+             {"kind": "scheme_info", "text": "Basava Vasathi Yojane\nStart by checking your entry on the housing list."}]
+    said = spoken_turn(cards, False)
+    assert "Synthetic" not in said
+    for part in ("PAN card", "names match", "Basava Vasathi Yojane", "housing list"):
+        assert part in said
+    assert ".." not in said
+
+
+def test_scheme_summary_bullets():
+    from app.agents.graph import scheme_summary
+    for en in (True, False):
+        text = scheme_summary("S-KA", en)
+        lines = text.split("\n")
+        assert lines[0] == "Basava Vasathi Yojane (Karnataka)"
+        assert len(lines) > 3 and all(line.startswith("• ") for line in lines[1:])
+        assert "Gram Panchayat / RGHCL" in text and ".." not in text
+    assert "disadvantaged rural families" in scheme_summary("S-KA", True)
+    assert scheme_summary("SELF", True).startswith("No scheme\n• ")

@@ -1,4 +1,4 @@
-"""Speak a single meaningful turn, without links or trailing generic prompts."""
+"""Speak a whole turn, every message in order, without links or generic prompts."""
 import re
 
 VOICE_PROMPTS = {
@@ -93,9 +93,9 @@ def spoken_card(r, hi):
                               ("sahi hai?", "क्या यह सही है?")):
             text = text.replace(before, after)
     text = re.sub(r"[*_•✅📋🧱👉⚠⏳🔊🙏📷]", " ", text)
+    text = re.sub(r"([.!?।])[ \t]*\n+", r"\1 ", text)
     if kind=="scheme_info":
         text = text.replace("₹2 lakh (₹2,00,000)", "₹2 lakh")
-        text = re.sub(r"([.!?।])\s*\n+",r"\1 ",text)
         text = text.replace("PM-JANMAN housing", "पी एम जनमन आवास" if hi else "P M Janman housing")
         text = text.replace("MGNREGS", "मनरेगा" if hi else "M G N R E G S")
     text = re.sub(r"₹\s*(\d[\d,]*\d|\d)(\.\d+)?(?:\s+(lakh|crore|लाख|करोड़)(?![A-Za-z]))?",
@@ -121,14 +121,14 @@ def spoken_turn(replies, hi):
     cards = [r for r in replies if r.get("text") and r.get("kind") not in skip] or replies
     if not cards:
         return ""
-    important = {"blocker","invalid_budget","funding_chosen","cost","scheme_info","case_answer","passport","readback","approval_request"}
-    primary = next((r for r in cards if r.get("kind") in important),cards[0])
-    text = spoken_card(primary,hi)
-    last = cards[-1]
-    if last is not primary and last.get("kind") in {"question","ask_document","loan_pending","offer_cost"}:
-        text += "। " if hi else ". "
-        text += spoken_card(last,hi)
-    return text.strip()
+    # Read every message of the turn in order, not only the first one.
+    spoken = []
+    for r in cards:
+        line = spoken_card(r, hi)
+        if line and line not in spoken:
+            spoken.append(line)
+    # Join with one full stop, keeping the last message's own ending.
+    return ("। " if hi else ". ").join([s.rstrip("।. ") for s in spoken[:-1]] + spoken[-1:]).strip()
 
 
 def speech_parts(text):
