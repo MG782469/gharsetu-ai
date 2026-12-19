@@ -32,6 +32,8 @@ def local_options(f):
             continue
         if permanent and key in ("JANMAN", "BLC", "S-UK", "S-TS"):
             continue
+        if key=="JANMAN" and f.govt_employee_in_family:
+            continue
         if key == "S-AR" and f.govt_employee_in_family is False:
             continue
         if key in ("S-UK", "S-MH") and f.prior_housing_benefit:
@@ -59,10 +61,10 @@ def selected_results(c, results):
 
 
 def mention(text):
-    q = text.lower()
+    q = re.sub("[‐‑–—]", "-", text.lower())
     aliases = {"PMAY-G":r"\bpmay[\s-]*(?:g|gramin)\b|पीएमएवाई ग्रामीण",
                "AAY":r"\babua\b|^aay$|\baay (?:yojana|scheme)|अबुआ", "BLC":r"\bpmay[- ]?u(?:rban)?\b|\bblc\b|शहरी आवास",
-               "JANMAN":r"jan[- ]?man|जनमन"}
+               "JANMAN":r"jan[- ]?man|जन[- ]?मन"}
     return [k for k,d in CATALOG.items() if d["name"].lower() in q or
             (k in aliases and re.search(aliases[k],q))]
 
@@ -91,6 +93,8 @@ def housing_cards(facts, results, en=True):
                 reason = "You reported a pucca home." if en else "Aapne pakka ghar bataya hai."
             elif key in ("S-UK","S-MH") and facts.prior_housing_benefit:
                 reason = "You reported previous housing assistance." if en else "Aapne pehle ghar ki madad li hai."
+            elif key=="JANMAN" and facts.govt_employee_in_family:
+                reason="Government employee in household" if en else "Parivaar mein sarkari karmchari hai"
             elif key == "S-AR":
                 reason = "No government employee in the household." if en else "Parivaar mein sarkari karmchari nahi hai."
             else:

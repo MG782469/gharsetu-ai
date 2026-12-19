@@ -11,7 +11,14 @@
     "office": "District Housing Office",
     "source": "https://apfinance.gov.in/...Bud%40et25-26/documents/Volume-VII-1.pdf#page=162",
     "reviewed": "2026-12-19",
-    "hiBenefit": "2025–26 budget mein purana bhugtan. Naye aavedan ki pushti nahi"
+    "hiBenefit": "2025–26 budget mein purana bhugtan. Naye aavedan ki pushti nahi",
+    "evidence": {
+      "list": {
+        "en": "The 2025–26 budget addresses pending NTR payments. Ask the district office to trace your existing sanction before assuming a new application is possible.",
+        "hi": "2025–26 बजट पुरानी बकाया किस्तों के लिए है। ज़िले से पुरानी मंज़ूरी का रिकॉर्ड जाँचें।",
+        "source": "https://apfinance.gov.in/...Bud%40et25-26/documents/Volume-VII-1.pdf#page=162"
+      }
+    }
   },
   "S-AR": {
     "state": "AR",
@@ -25,7 +32,24 @@
     "office": "SBI / employing department",
     "source": "https://ahvdd.arunachal.gov.in/pdf/eBook/Government%20Scheme%20Handbook.pdf#page=130",
     "reviewed": "2026-12-19",
-    "hiBenefit": "SBI home loan ke byaaj mein madad"
+    "hiBenefit": "SBI home loan ke byaaj mein madad",
+    "evidence": {
+      "eligibility": {
+        "en": "The handbook describes permanent Arunachal government employees with at least five years of service left. Verify the current SBI loan terms.",
+        "hi": "स्थायी राज्य कर्मचारी की कम से कम पाँच साल की सेवा बची हो। एसबीआई से नई शर्तें पूछें।",
+        "source": "https://ahvdd.arunachal.gov.in/pdf/eBook/Government%20Scheme%20Handbook.pdf#page=130"
+      },
+      "amount": {
+        "en": "The handbook describes 3.5 percentage points of interest relief on the SBI rate. Confirm the rate for your loan date.",
+        "hi": "हैंडबुक में एसबीआई ब्याज दर पर 3.5 प्रतिशत अंक की राहत है। आज की दर बैंक से जाँचें।",
+        "source": "https://ahvdd.arunachal.gov.in/pdf/eBook/Government%20Scheme%20Handbook.pdf#page=130"
+      },
+      "ownership": {
+        "en": "The handbook allows buying an existing house or constructing a new one. Buying an ancestral plot from close family is excluded.",
+        "hi": "पुराना मकान खरीदना या नया बनाना शामिल है। करीबी रिश्तेदार से पुश्तैनी प्लॉट खरीदना शामिल नहीं है।",
+        "source": "https://ahvdd.arunachal.gov.in/pdf/eBook/Government%20Scheme%20Handbook.pdf#page=130"
+      }
+    }
   },
   "S-AS": {
     "state": "AS",
@@ -39,7 +63,24 @@
     "office": "Panchayat / Rural Development",
     "source": "https://parliamentaryaffairs.assam.gov.in/sites/default/files/public_utility/honble_governor_address_2024_english.pdf#page=16",
     "reviewed": "2026-12-19",
-    "hiBenefit": "Rajya se gramin aawas sahayata"
+    "hiBenefit": "Rajya se gramin aawas sahayata",
+    "evidence": {
+      "eligibility": {
+        "en": "Assam targeted rural families left out of PMAY-G, including a tea garden allocation. Check your district list.",
+        "hi": "असम में पीएम आवास ग्रामीण से छूटे परिवारों और चाय बागान क्षेत्रों के लिए प्रावधान था। ज़िला सूची देखें।",
+        "source": "https://parliamentaryaffairs.assam.gov.in/sites/default/files/public_utility/honble_governor_address_2024_english.pdf#page=16"
+      },
+      "amount": {
+        "en": "The 2024 address describes ₹1,30,000 per eligible house. Verify the latest sanction.",
+        "hi": "2024 के अभिभाषण में ₹1,30,000 प्रति पात्र घर हैं। नई मंज़ूरी जाँचें।",
+        "source": "https://parliamentaryaffairs.assam.gov.in/sites/default/files/public_utility/honble_governor_address_2024_english.pdf#page=17"
+      },
+      "payment": {
+        "en": "The 2024 plan describes three direct bank instalments and 95 days of unskilled work under MGNREGS.",
+        "hi": "2024 की योजना में तीन बैंक किस्तें और 95 दिन का मनरेगा काम है।",
+        "source": "https://parliamentaryaffairs.assam.gov.in/sites/default/files/public_utility/honble_governor_address_2024_english.pdf#page=17"
+      }
+    }
   },
   "S-BR": {
     "state": "BR",
@@ -53,7 +94,14 @@
     "office": "Block Rural Development Office",
     "source": "https://vidhansabha.bihar.gov.in/pdf/proceeding/18th%20Assembly/18th_1st/05.12.2025.pdf#page=39",
     "reviewed": "2026-12-19",
-    "hiBenefit": "Adhoora ghar poora karne ke liye ₹50,000"
+    "hiBenefit": "Adhoora ghar poora karne ke liye ₹50,000",
+    "evidence": {
+      "eligibility": {
+        "en": "Check whether your unfinished Indira Awas house received assistance before 1 April 2010. This completion scheme covers SC, ST or extremely backward class households.",
+        "hi": "अधूरे इंदिरा आवास को 1 अप्रैल 2010 से पहले मदद मिली हो। यह सहायता अनुसूचित जाति, जनजाति या अति पिछड़े वर्ग के लिए है।",
+        "source": "https://vidhansabha.bihar.gov.in/pdf/proceeding/18th%20Assembly/18th_1st/05.12.2025.pdf#page=39"
+      }
+    }
   },
   "S-CG": {
     "state": "CG",
@@ -67,7 +115,19 @@
     "office": "Panchayat / Block Office",
     "source": "https://newsonair.gov.in/hi/%E0%A4%AA%E0%A5%8D%E0%A4%B0%E0%A4%A6%E0%A5%87%E0%A4%B6-%E0%A4%AE%E0%A5%87%E0%A4%82-%E0%A4%9B%E0%A4%A4%E0%A5%8D%E0%A4%A4%E0%A5%80%E0%A4%B8%E0%A4%97%E0%A4%A2%E0%A4%BC-%E0%A4%97/",
     "reviewed": "2026-12-19",
-    "hiBenefit": "Purani ghoshna. Maujooda vikalp jaanchein"
+    "hiBenefit": "Purani ghoshna. Maujooda vikalp jaanchein",
+    "evidence": {
+      "list": {
+        "en": "The launch report mentions the state socioeconomic survey and PMAY permanent waiting list. Confirm which list is used now.",
+        "hi": "शुरुआत में राज्य सर्वे और पीएम आवास प्रतीक्षा सूची का ज़िक्र था। अभी कौन सी सूची मान्य है, पूछें।",
+        "source": "https://newsonair.gov.in/hi/%E0%A4%AA%E0%A5%8D%E0%A4%B0%E0%A4%A6%E0%A5%87%E0%A4%B6-%E0%A4%AE%E0%A5%87%E0%A4%82-%E0%A4%9B%E0%A4%A4%E0%A5%8D%E0%A4%A4%E0%A5%80%E0%A4%B8%E0%A4%97%E0%A4%A2%E0%A4%BC-%E0%A4%97/"
+      },
+      "survey": {
+        "en": "The 2024 Assembly reply records 47,090 houseless households identified through the 2023 survey. Check the current list with your Panchayat.",
+        "hi": "2024 के विधानसभा उत्तर के अनुसार 2023 के सर्वे में 47,090 बेघर परिवार मिले थे। वर्तमान सूची पंचायत में जाँचें।",
+        "source": "https://www.cgvidhansabha.gov.in/hindi_new/satra/sixth_assembly/second/proc08022024.pdf#page=20"
+      }
+    }
   },
   "S-GA": {
     "state": "GA",
@@ -81,7 +141,24 @@
     "office": "Directorate of Panchayats",
     "source": "https://www.dpse.goa.gov.in/Explanatory-Memorandum-2024-25.pdf#page=159",
     "reviewed": "2026-12-19",
-    "hiBenefit": "Nirmaan ya marammat, dar dobara jaanchein"
+    "hiBenefit": "Nirmaan ya marammat, dar dobara jaanchein",
+    "evidence": {
+      "apply": {
+        "en": "The 2024–25 memorandum names the Director of Panchayats for rural sanctions and Director of Social Welfare for urban ones. Check the latest process there.",
+        "hi": "2024–25 के अनुसार ग्रामीण क्षेत्र में पंचायत निदेशक और शहरी क्षेत्र में समाज कल्याण निदेशक से प्रक्रिया पूछें।",
+        "source": "https://www.dpse.goa.gov.in/Explanatory-Memorandum-2024-25.pdf#page=159"
+      },
+      "income": {
+        "en": "The 2024–25 note mentions 15 years of Goa residence and combined family income up to ₹1.5 lakh. Recheck the current ceiling.",
+        "hi": "2024–25 में गोवा में 15 साल का निवास और कुल पारिवारिक आय ₹1.5 लाख तक थी। वर्तमान सीमा पूछें।",
+        "source": "https://www.dpse.goa.gov.in/Explanatory-Memorandum-2024-25.pdf#page=159"
+      },
+      "repair": {
+        "en": "The 2024–25 memorandum listed ₹12,500 for repairs and ₹25,000 for construction. Confirm revised rates before budgeting.",
+        "hi": "2024–25 में मरम्मत ₹12,500 और निर्माण ₹25,000 दर्ज था। नई दर जाँचें।",
+        "source": "https://www.dpse.goa.gov.in/Explanatory-Memorandum-2024-25.pdf#page=159"
+      }
+    }
   },
   "S-GJ": {
     "state": "GJ",
@@ -95,7 +172,19 @@
     "office": "Scheduled Caste Welfare Office",
     "source": "https://sje.gujarat.gov.in/DSCW/schemes/1596?lang=English",
     "reviewed": "2026-12-19",
-    "hiBenefit": "Prakashit madad ₹45,000, nayi dar jaanchein"
+    "hiBenefit": "Prakashit madad ₹45,000, nayi dar jaanchein",
+    "evidence": {
+      "apply": {
+        "en": "The urban BCK-51 page names housing boards and the slum clearance board as implementing agencies. Ask the local board for its current form.",
+        "hi": "शहरी बीसीके 51 के लिए स्थानीय आवास बोर्ड या स्लम क्लीयरेंस बोर्ड से वर्तमान फॉर्म पूछें।",
+        "source": "https://sje.gujarat.gov.in/DSCW/schemes/1596?lang=English"
+      },
+      "amount": {
+        "en": "The urban BCK-51 schedule lists ₹45,000. It is an older publication. Verify the latest amount and participating board before applying.",
+        "hi": "बीसीके 51 की पुरानी शहरी सूची में ₹45,000 दर्ज हैं। आवेदन से पहले वर्तमान राशि और संबंधित बोर्ड जाँचें।",
+        "source": "https://sje.gujarat.gov.in/dscw/downloads/dscw_rti_14_2016_eng.pdf#page=8"
+      }
+    }
   },
   "S-HR": {
     "state": "HR",
@@ -109,7 +198,24 @@
     "office": "Housing for All / Panchayat",
     "source": "https://haryanaassembly.gov.in/hrauploads/committee-reports-doc/THE%20WELFARE%20OF%20SCHEDULED%20CASTES%2C%20SCHEDULED%20TRIBES%20AND%20BACKWARD%20CLASSES/1775033751-5_2.pdf#page=84",
     "reviewed": "2026-12-19",
-    "hiBenefit": "Rehne ka plot, ghar banane ka paisa nahi"
+    "hiBenefit": "Rehne ka plot, ghar banane ka paisa nahi",
+    "evidence": {
+      "income": {
+        "en": "The report specifies landless families with annual income up to ₹1.80 lakh verified through Parivar Pehchan Patra.",
+        "hi": "भूमिहीन परिवार की वार्षिक आय ₹1.80 लाख तक परिवार पहचान पत्र से जाँची जाती है।",
+        "source": "https://haryanaassembly.gov.in/hrauploads/committee-reports-doc/THE%20WELFARE%20OF%20SCHEDULED%20CASTES%2C%20SCHEDULED%20TRIBES%20AND%20BACKWARD%20CLASSES/1775033751-5_2.pdf#page=84"
+      },
+      "size": {
+        "en": "The stated plot size is 50 square yards in Mahagram Panchayats and 100 in regular Gram Panchayats.",
+        "hi": "महाग्राम में 50 और सामान्य ग्राम पंचायत में 100 वर्ग गज का प्लॉट है।",
+        "source": "https://haryanaassembly.gov.in/hrauploads/committee-reports-doc/THE%20WELFARE%20OF%20SCHEDULED%20CASTES%2C%20SCHEDULED%20TRIBES%20AND%20BACKWARD%20CLASSES/1775033751-5_2.pdf#page=84"
+      },
+      "amount": {
+        "en": "The report lists a ₹1,000 allotment price for the plot. Building assistance requires a separate check.",
+        "hi": "रिपोर्ट में प्लॉट की आवंटन कीमत ₹1,000 है। निर्माण सहायता अलग जाँचें।",
+        "source": "https://haryanaassembly.gov.in/hrauploads/committee-reports-doc/THE%20WELFARE%20OF%20SCHEDULED%20CASTES%2C%20SCHEDULED%20TRIBES%20AND%20BACKWARD%20CLASSES/1775033751-5_2.pdf#page=84"
+      }
+    }
   },
   "S-HP": {
     "state": "HP",
@@ -123,7 +229,14 @@
     "office": "Block Development Office",
     "source": "https://planning.hp.gov.in/plg_evaluation/MMAY.pdf#page=76",
     "reviewed": "2026-12-19",
-    "hiBenefit": "Purana mulyankan. Nayi yojana aur aavedan jaanchein"
+    "hiBenefit": "Purana mulyankan. Nayi yojana aur aavedan jaanchein",
+    "evidence": {
+      "list": {
+        "en": "The historical evaluation says the Gram Sabha chose the priority list. Ask for the latest local resolution.",
+        "hi": "पुराने मूल्यांकन में ग्राम सभा ने प्राथमिकता सूची चुनी थी। नया प्रस्ताव जाँचें।",
+        "source": "https://planning.hp.gov.in/plg_evaluation/MMAY.pdf#page=12"
+      }
+    }
   },
   "AAY": {
     "state": "JH",
@@ -148,9 +261,9 @@
         "source": "https://cm.jharkhand.gov.in/sites/default/files/press-release/2024-11/Press_Release_3-18-10-2023%2528English%2529.pdf#page=2"
       },
       "documents": {
-        "en": "Check Aadhaar, bank passbook, job card, address proof and applicable caste certificate with the block office.",
-        "hi": "Aadhaar, passbook, job card, pata aur laagu jaati praman patra ki list block mein jaanchein.",
-        "source": "https://www.myscheme.gov.in/schemes/aay"
+        "en": "The Dhanbad checklist includes the form, land proof, Aadhaar, MGNREGA job card, bank passbook or account details, consent form and a photo with the old house. Confirm district requirements.",
+        "hi": "धनबाद सूची में फॉर्म, ज़मीन का प्रमाण, आधार, मनरेगा जॉब कार्ड, बैंक विवरण, सहमति पत्र और पुराने घर के साथ फोटो हैं। ज़िले में पुष्टि करें।",
+        "source": "https://cdnbbsr.s3waas.gov.in/s3ec052151b4c76b4dcb048d06a5c32942/uploads/2025/07/2025071047.pdf#page=7"
       },
       "eligibility": {
         "en": "Check kutcha or houseless status. Prior PMAY-R, IAY or Birsa Awas assistance excludes a repeat benefit.",
@@ -161,6 +274,16 @@
         "en": "Three rooms and a kitchen, about 31 square metres.",
         "hi": "Teen kamre aur rasoi, kareeb 31 varg metre.",
         "source": "https://www.myscheme.gov.in/schemes/aay"
+      },
+      "instalments": {
+        "en": "Dhanbad’s 2025 summary describes five bank instalments. Confirm the current order for your district.",
+        "hi": "धनबाद की 2025 सूची में बैंक की पाँच किस्तें हैं। अपने ज़िले का ताज़ा आदेश देखें।",
+        "source": "https://cdnbbsr.s3waas.gov.in/s3ec052151b4c76b4dcb048d06a5c32942/uploads/2025/07/2025071047.pdf#page=7"
+      },
+      "wages": {
+        "en": "The district guide describes 95 days of unskilled MGNREGA work for house construction. Check the work record separately from the housing grant.",
+        "hi": "ज़िला गाइड में घर बनाने के लिए 95 दिन का मनरेगा काम है। मज़दूरी का रिकॉर्ड अलग जाँचें।",
+        "source": "https://cdnbbsr.s3waas.gov.in/s3ec052151b4c76b4dcb048d06a5c32942/uploads/2025/07/2025071047.pdf#page=7"
       }
     },
     "reviewed": "2026-12-19",
@@ -178,7 +301,19 @@
     "office": "Gram Panchayat / RGHCL",
     "source": "https://cdn.s3waas.gov.in/s386b122d4358357d834a87ce618a55de0/uploads/2026/06/17823856169513.pdf#page=1",
     "reviewed": "2026-12-19",
-    "hiBenefit": "Gaon mein ghar ka nirmaan"
+    "hiBenefit": "Gaon mein ghar ka nirmaan",
+    "evidence": {
+      "payment": {
+        "en": "The district guide links GPS progress reporting to direct payments into a beneficiary account. Ask whether a rejected GPS record needs resubmission.",
+        "hi": "जीपीएस प्रगति रिपोर्ट से बैंक भुगतान जुड़ा है। रिपोर्ट अस्वीकृत हो तो दोबारा जमा करने की प्रक्रिया पूछें।",
+        "source": "https://cdn.s3waas.gov.in/s386b122d4358357d834a87ce618a55de0/uploads/2026/06/17823856169513.pdf#page=2"
+      },
+      "eligibility": {
+        "en": "Check plot ownership, prior housing benefits and inclusion in the local list. Ask for the applicable annual income ceiling.",
+        "hi": "प्लॉट, पुरानी आवास सहायता और स्थानीय सूची जाँचें। वर्तमान आय सीमा पूछें।",
+        "source": "https://cdn.s3waas.gov.in/s386b122d4358357d834a87ce618a55de0/uploads/2026/06/17823856169513.pdf#page=2"
+      }
+    }
   },
   "S-KL": {
     "state": "KL",
@@ -192,7 +327,24 @@
     "office": "Local self-government office",
     "source": "https://lsgd.kerala.gov.in/en/priority-projects-initiatives/life/",
     "reviewed": "2026-12-19",
-    "hiBenefit": "Shreni ke hisaab se ghar ya punarvaas"
+    "hiBenefit": "Shreni ke hisaab se ghar ya punarvaas",
+    "evidence": {
+      "apply": {
+        "en": "The Kerala SC housing chapter describes applying online or through district administration, followed by a field visit. Verify the open window for your category.",
+        "hi": "केरल के अनुसूचित जाति अध्याय में ऑनलाइन या ज़िला प्रशासन से आवेदन और फिर घर की जाँच है। अपनी श्रेणी की तारीख पूछें।",
+        "source": "https://budget.kerala.gov.in/keralabudgetdoc/2025_26/CEMS.pdf#page=144"
+      },
+      "documents": {
+        "en": "For the SC housing route the report lists caste, ration and income records, Aadhaar and a medical certificate where disability applies.",
+        "hi": "अनुसूचित जाति मार्ग में जाति, राशन, आय, आधार और दिव्यांगता होने पर मेडिकल प्रमाणपत्र बताए गए हैं।",
+        "source": "https://budget.kerala.gov.in/keralabudgetdoc/2025_26/CEMS.pdf#page=144"
+      },
+      "list": {
+        "en": "The SC housing chapter allows a local government appeal after the verified list is published.",
+        "hi": "अनुसूचित जाति आवास सूची जारी होने के बाद स्थानीय निकाय में अपील का प्रावधान है।",
+        "source": "https://budget.kerala.gov.in/keralabudgetdoc/2025_26/CEMS.pdf#page=144"
+      }
+    }
   },
   "S-MP": {
     "state": "MP",
@@ -206,7 +358,19 @@
     "office": "Revenue Office / Panchayat",
     "source": "https://cmhelpline.mp.gov.in/KnowYourEntitleDetail.aspx?Schemeid=973&pointvalue=2&status=ByVibhag",
     "reviewed": "2026-12-19",
-    "hiBenefit": "Rehne ke plot ka adhikar"
+    "hiBenefit": "Rehne ke plot ka adhikar",
+    "evidence": {
+      "apply": {
+        "en": "Apply through the state land portal. The Gram Panchayat secretary and Patwari examine applications before further processing.",
+        "hi": "राज्य के भूमि पोर्टल पर आवेदन करें। ग्राम सचिव और पटवारी जाँच रिपोर्ट बनाते हैं।",
+        "source": "https://cmhelpline.mp.gov.in/KnowYourEntitleDetail.aspx?Schemeid=973&pointvalue=2&status=ByVibhag"
+      },
+      "eligibility": {
+        "en": "This residential plot scheme targets households without their own home. Ask the Patwari to check village and land eligibility.",
+        "hi": "यह आवासीय प्लॉट योजना अपना घर न होने वाले परिवारों के लिए है। गाँव और ज़मीन की पात्रता पटवारी से जाँचें।",
+        "source": "https://cdn.s3waas.gov.in/s367c6a1e7ce56d3d6fa748ab6d9af3fd7/uploads/2023/02/2023021563.pdf#page=10"
+      }
+    }
   },
   "S-MH": {
     "state": "MH",
@@ -220,7 +384,14 @@
     "office": "Social Justice Department",
     "source": "https://sjsa.maharashtra.gov.in/en/scheme/ramai-awas-yojana-rural-urban/",
     "reviewed": "2026-12-19",
-    "hiBenefit": "Saalana seema gaon mein ₹1.20 lakh, shehar mein ₹3 lakh. SECC ki shartein jaanchein"
+    "hiBenefit": "Saalana seema gaon mein ₹1.20 lakh, shehar mein ₹3 lakh. SECC ki shartein jaanchein",
+    "evidence": {
+      "eligibility": {
+        "en": "Check SC or Neo-Buddhist status, 15 years in Maharashtra, a plot or kutcha home, no prior housing benefit and the SECC priority-list restriction.",
+        "hi": "अनुसूचित जाति या नवबौद्ध, 15 साल महाराष्ट्र निवास, प्लॉट या कच्चा घर, पुरानी मदद और सर्वे प्राथमिकता सूची की शर्त जाँचें।",
+        "source": "https://cdnbbsr.s3waas.gov.in/s3789b2d7a3378abf9543112425ab1ee9b/uploads/2025/07/20250701514713639.pdf#page=4"
+      }
+    }
   },
   "S-MN": {
     "state": "MN",
@@ -234,7 +405,14 @@
     "office": "District relief administration",
     "source": "https://manipur.gov.in/wp-content/uploads/2024/07/Budget-Speech-July-2024_english.pdf#page=4",
     "reviewed": "2026-12-19",
-    "hiBenefit": "Chune hue visthapit parivaaron ke ghar ka punarnirman"
+    "hiBenefit": "Chune hue visthapit parivaaron ke ghar ka punarnirman",
+    "evidence": {
+      "amount": {
+        "en": "The 2024 budget describes a project for 5,000 homes. Its total budget does not establish an individual payout.",
+        "hi": "2024 के बजट में 5,000 घरों की परियोजना है। कुल बजट से परिवार की रकम तय नहीं होती।",
+        "source": "https://manipur.gov.in/wp-content/uploads/2024/07/Budget-Speech-July-2024_english.pdf#page=4"
+      }
+    }
   },
   "S-ML": {
     "state": "ML",
@@ -248,7 +426,34 @@
     "office": "Housing Department",
     "source": "https://meghalaya.gov.in/schemes/content/37229",
     "reviewed": "2026-12-19",
-    "hiBenefit": "Shreni ke hisaab se chhat ka samaan ya ghar"
+    "hiBenefit": "Shreni ke hisaab se chhat ka samaan ya ghar",
+    "evidence": {
+      "eligibility": {
+        "en": "The 2017 guidelines distinguish EWS roofing support from LIG credit-linked housing in stabilised villages. Applicants must be Meghalaya residents aged at least 18. Check revisions.",
+        "hi": "2017 नियमों में स्थिर गाँवों के कमज़ोर वर्ग को छत और निम्न आय वर्ग को ऋण से जुड़ी मदद है। मेघालय निवासी की उम्र कम से कम 18 हो। नए नियम जाँचें।",
+        "source": "https://meghousing.gov.in/documents/CMHAP%20Scheme%20Guidelines.pdf#page=5"
+      },
+      "documents": {
+        "en": "The 2017 guidelines accept a voter ID or another address record for residence. Confirm the full updated checklist.",
+        "hi": "2017 नियमों में निवास के लिए मतदाता पहचान पत्र या दूसरा पता प्रमाण है। पूरी नई सूची पूछें।",
+        "source": "https://meghousing.gov.in/documents/CMHAP%20Scheme%20Guidelines.pdf#page=5"
+      },
+      "income": {
+        "en": "The 2017 thresholds were ₹1 lakh or below for EWS and ₹1,00,001–₹2 lakh for LIG. They are revisable. Confirm current limits.",
+        "hi": "2017 की सीमा कमज़ोर वर्ग के लिए ₹1 लाख तक और निम्न आय के लिए ₹1,00,001 से ₹2 लाख थी। नई सीमा पूछें।",
+        "source": "https://meghousing.gov.in/documents/CMHAP%20Scheme%20Guidelines.pdf#page=5"
+      },
+      "apply": {
+        "en": "The 2017 guidelines require the prescribed form. Start with the Block Development Officer or district housing office. Local screening precedes district approval. Check the current window.",
+        "hi": "2017 नियमों के अनुसार तय फॉर्म लेकर बीडीओ या ज़िला आवास कार्यालय से शुरू करें। स्थानीय जाँच के बाद ज़िला मंज़ूरी होती है। नई तारीख पूछें।",
+        "source": "https://meghousing.gov.in/documents/CMHAP%20Scheme%20Guidelines.pdf#page=7"
+      },
+      "landless": {
+        "en": "The 2017 housing guidelines require land where you plan to build. If you have no plot, ask the housing office for current alternatives.",
+        "hi": "2017 नियमों में निर्माण की जगह पर अपनी ज़मीन चाहिए। प्लॉट न हो तो आवास कार्यालय से विकल्प पूछें।",
+        "source": "https://meghousing.gov.in/documents/CMHAP%20Scheme%20Guidelines.pdf#page=6"
+      }
+    }
   },
   "S-MZ": {
     "state": "MZ",
@@ -262,7 +467,14 @@
     "office": "Rural Development Office",
     "source": "https://rd.mizoram.gov.in/page/rural-housing-scheme",
     "reviewed": "2026-12-19",
-    "hiBenefit": "Gaon mein chhat ki chaadarein"
+    "hiBenefit": "Gaon mein chhat ki chaadarein",
+    "evidence": {
+      "amount": {
+        "en": "The 2022 charter describes four bundles of GCI roofing sheets per selected family. Check the current allocation.",
+        "hi": "2022 के चार्टर में चुने परिवार को छत की चार गड्डी जीसीआई शीट हैं। ताज़ा आवंटन पूछें।",
+        "source": "https://rd.mizoram.gov.in/uploads/attachments/2022/09/10e812a07a2e6749d8ab0fd117cfa932/citizens-charter-2022.pdf#page=20"
+      }
+    }
   },
   "S-NL": {
     "state": "NL",
@@ -276,7 +488,19 @@
     "office": "District disaster authority",
     "source": "https://www.nsdma.nagaland.gov.in/storage/pages/content/drupal-final-irs-nsdma-2023.pdf#page=94",
     "reviewed": "2026-12-19",
-    "hiBenefit": "Nuksaan ki jaanch ke baad aapda sahayata"
+    "hiBenefit": "Nuksaan ki jaanch ke baad aapda sahayata",
+    "evidence": {
+      "eligibility": {
+        "en": "Ask the disaster office to assess the notified event, authorisation of your home and extent of damage before estimating relief.",
+        "hi": "आपदा कार्यालय से अधिसूचित घटना, मकान की अनुमति और नुकसान का आकलन कराएँ।",
+        "source": "https://www.nsdma.nagaland.gov.in/storage/pages/content/drupal-final-irs-nsdma-2023.pdf#page=94"
+      },
+      "repair": {
+        "en": "The 2023 table distinguishes huts, severe damage and partial damage. For partially damaged houses other than huts it specifies at least 15% damage and requires authorised construction certified by the competent authority. Check the applicable disaster order.",
+        "hi": "2023 तालिका में झोपड़ी की अलग श्रेणी है। अन्य घरों की आंशिक क्षति में कम से कम 15 प्रतिशत नुकसान और अधिकृत निर्माण का प्रमाण चाहिए। वर्तमान आपदा आदेश जाँचें।",
+        "source": "https://www.nsdma.nagaland.gov.in/storage/pages/content/drupal-final-irs-nsdma-2023.pdf#page=94"
+      }
+    }
   },
   "S-OD": {
     "state": "OD",
@@ -290,7 +514,14 @@
     "office": "Block Rural Housing Office",
     "source": "https://rh.odisha.gov.in/guidelines/Antyodaya_Gruha_Jojana_Guideline.pdf#page=3",
     "reviewed": "2026-12-19",
-    "hiBenefit": "Niyam 4.1 aur 4.2 ke mutabik naya ghar"
+    "hiBenefit": "Niyam 4.1 aur 4.2 ke mutabik naya ghar",
+    "evidence": {
+      "eligibility": {
+        "en": "Section 4.1 includes forest rights beneficiaries, households with a main earner with at least 40% disability and eligible low-income families left out of rural schemes. Housing and exclusion checks apply.",
+        "hi": "धारा 4.1 में वन अधिकार लाभार्थी, मुख्य कमाने वाले की कम से कम 40 प्रतिशत दिव्यांगता और ग्रामीण योजना से छूटे पात्र कम आय परिवार शामिल हैं। घर और अन्य शर्तें जाँचें।",
+        "source": "https://www.rhodisha.gov.in/guidelines/Antyodaya_Gruha_Jojana_Guideline.pdf#page=3"
+      }
+    }
   },
   "S-PB": {
     "state": "PB",
@@ -304,7 +535,14 @@
     "office": "Revenue Office",
     "source": "https://www.india.gov.in/category/governance-planning/subcategory/governance/details/website-of-mera-ghar-mere-naam-punjab",
     "reviewed": "2026-12-19",
-    "hiBenefit": "Sampatti ka adhikar, nirmaan ke paise nahi"
+    "hiBenefit": "Sampatti ka adhikar, nirmaan ke paise nahi",
+    "evidence": {
+      "survey": {
+        "en": "Revenue officials verify the SVAMITVA survey to prepare a Record of Rights for houses within Lal Dora. Ask the Tehsildar to check your survey entry.",
+        "hi": "लाल डोरा के घरों का स्वामित्व सर्वे जाँचकर अधिकार रिकॉर्ड बनता है। तहसीलदार से अपनी एंट्री पूछें।",
+        "source": "https://cdnbbsr.s3waas.gov.in/s3f8bf09f5fceaea80e1f864a1b48938bf/uploads/2021/09/2025081395.pdf#page=44"
+      }
+    }
   },
   "S-RJ": {
     "state": "RJ",
@@ -318,7 +556,14 @@
     "office": "Urban Local Body",
     "source": "https://www.lsg.urban.rajasthan.gov.in/content/dam/raj/udh/udh%20department/pdf/Rajnivesh/chief-minister-Jan-awas-yojana-2015_Rajasthan.pdf#page=55",
     "reviewed": "2026-12-19",
-    "hiBenefit": "Saste aawas ki khuli pariyojana jaanchein"
+    "hiBenefit": "Saste aawas ki khuli pariyojana jaanchein",
+    "evidence": {
+      "documents": {
+        "en": "The 2015 policy mentions employer income certification for salaried applicants and authorised certification or notarised declarations for self-employed applicants. Follow the current project notice.",
+        "hi": "2015 नीति में वेतनभोगी के लिए नियोक्ता और स्वरोज़गार के लिए अधिकृत प्रमाण या नोटरी घोषणा है। नई परियोजना सूचना देखें।",
+        "source": "https://bida.rajasthan.gov.in/content/dam/doitassets/bida/About_us/Acts/Chief_Minister%27s_Jan_Awas_Yojana-2015.pdf#page=41"
+      }
+    }
   },
   "S-SK": {
     "state": "SK",
@@ -332,7 +577,14 @@
     "office": "Rural Development Office",
     "source": "https://www.sikkim.gov.in/scheme/schemecontent?schemeid=30103",
     "reviewed": "2026-12-19",
-    "hiBenefit": "Ghar ka aavantan, abhi ki suchi jaanchein"
+    "hiBenefit": "Ghar ka aavantan, abhi ki suchi jaanchein",
+    "evidence": {
+      "size": {
+        "en": "The launch description lists a single-storey RCC house with two bedrooms, living room, kitchen and toilet. Check the current design order.",
+        "hi": "प्रारंभिक विवरण में एक मंज़िल, दो बेडरूम, बैठक, रसोई और शौचालय हैं। मौजूदा नक्शा जाँचें।",
+        "source": "https://www.sikkim.gov.in/uploads/SikkimHerald/ENG_13_0_20201013.pdf#page=1"
+      }
+    }
   },
   "S-TN": {
     "state": "TN",
@@ -352,6 +604,16 @@
         "en": "Direct transfer. Confirm the approved component and timing locally.",
         "hi": "Seedha khate mein. Manzoor rakam aur samay daftar se jaanchein.",
         "source": "https://tnrd.tn.gov.in/rdweb_newsite/project/reports/Public/public_page_table_content_details_view.php?page_id=Ng%3D%3D&tabular_content_id=MjY5"
+      },
+      "eligibility": {
+        "en": "The 2025 order prioritises households still living in huts and eligible in the KVVT resurvey. Verify your Village Panchayat entry.",
+        "hi": "2025 में झोपड़ी में रह रहे केवीवीटी पुनः सर्वे के पात्र परिवारों को प्राथमिकता थी। पंचायत में नाम जाँचें।",
+        "source": "https://tnrd.tn.gov.in/project/go_files/3_831_2025_41_en.pdf#page=5"
+      },
+      "documents": {
+        "en": "For construction on owned land check the patta or ownership record. Ask the Panchayat for the rest of the checklist.",
+        "hi": "अपनी भूमि पर निर्माण के लिए पट्टा या स्वामित्व रिकॉर्ड जाँचें। बाकी सूची पंचायत से लें।",
+        "source": "https://tnrd.tn.gov.in/project/go_files/3_831_2025_41_en.pdf#page=5"
       }
     }
   },
@@ -371,6 +633,21 @@
         "en": "Check your plot category with the district office or visit https://indirammaindlu.telangana.gov.in/",
         "hi": "Plot ki shreni zila daftar ya https://indirammaindlu.telangana.gov.in/ par dekhein.",
         "source": "https://mulugu.telangana.gov.in/scheme/indiramma-indlu/"
+      },
+      "landless": {
+        "en": "Mulugu distinguishes L1 families with a plot but no permanent home from priority L2 families with neither. Ask which category the local survey assigned.",
+        "hi": "एल 1 में प्लॉट है पर पक्का घर नहीं। एल 2 में घर और ज़मीन दोनों नहीं। स्थानीय सर्वे श्रेणी पूछें।",
+        "source": "https://mulugu.telangana.gov.in/scheme/indiramma-indlu/"
+      },
+      "eligibility": {
+        "en": "The first phase checks BPL status via the Food Security Card, local residence, housing condition and an owned or government-provided site. Renters are included in the conditions. Ask about your current phase.",
+        "hi": "पहले चरण में खाद्य सुरक्षा कार्ड से गरीबी श्रेणी, स्थानीय निवास, घर की स्थिति और निजी या सरकारी प्लॉट जाँचे जाते हैं। किराएदारों का भी ज़िक्र है। वर्तमान चरण पूछें।",
+        "source": "https://indirammaindlu.telangana.gov.in/showContent?filename=%2FUploads%2FGRUHALAKSHMI%2FPDFS%2F4_1751019778055.pdf&filepath=basepath#page=1"
+      },
+      "amount": {
+        "en": "The first-phase order specifies ₹5,00,000 for constructing an approved house. Confirm the sanction before starting work.",
+        "hi": "पहले चरण के आदेश में मंज़ूर घर के निर्माण के लिए ₹5,00,000 हैं। काम शुरू करने से पहले मंज़ूरी जाँचें।",
+        "source": "https://indirammaindlu.telangana.gov.in/showContent?filename=%2FUploads%2FGRUHALAKSHMI%2FPDFS%2F4_1751019778055.pdf&filepath=basepath#page=1"
       }
     },
     "reviewed": "2026-12-19",
@@ -388,7 +665,14 @@
     "office": "Revenue / District disaster authority",
     "source": "https://tdma.tripura.gov.in/sites/default/files/2025-08/Extending%20interim%20relief%20pending%20final%20assessment%20and%20assistance%20as%20per%20SDRF%20%281%29.pdf#page=1",
     "reviewed": "2026-12-19",
-    "hiBenefit": "Nuksaan ki jaanch tak antarim madad"
+    "hiBenefit": "Nuksaan ki jaanch tak antarim madad",
+    "evidence": {
+      "payment": {
+        "en": "The October 2023 order uses bank transfers with stages for starting work and completing the plinth. Ask for the damage category and current order.",
+        "hi": "अक्टूबर 2023 आदेश में काम शुरू करने और प्लिंथ पूरा होने पर बैंक भुगतान है। नुकसान की श्रेणी और नया आदेश पूछें।",
+        "source": "https://tdma.tripura.gov.in/sites/default/files/2025-08/Extending%20interim%20relief%20pending%20final%20assessment%20and%20assistance%20as%20per%20SDRF%20%281%29.pdf#page=2"
+      }
+    }
   },
   "S-UP": {
     "state": "UP",
@@ -402,7 +686,14 @@
     "office": "Block Office",
     "source": "https://cdn.s3waas.gov.in/s392c8c96e4c37100777c7190b76d28233/uploads/2019/08/2019080936.pdf#page=1",
     "reviewed": "2026-12-19",
-    "hiBenefit": "Aawas sahayata, nayi suchi jaanchein"
+    "hiBenefit": "Aawas sahayata, nayi suchi jaanchein",
+    "evidence": {
+      "eligibility": {
+        "en": "The historical district note covers rural poor families facing disaster or special hardship in unsafe or kutcha housing. Verify current categories with the block.",
+        "hi": "पुराने ज़िला विवरण में आपदा या विशेष कठिनाई वाले ग्रामीण गरीब परिवार हैं। नई श्रेणियाँ ब्लॉक से पूछें।",
+        "source": "https://cdn.s3waas.gov.in/s392c8c96e4c37100777c7190b76d28233/uploads/2019/08/2019080936.pdf#page=1"
+      }
+    }
   },
   "S-UK": {
     "state": "UK",
@@ -430,6 +721,11 @@
         "en": "Three bank instalments. Confirm timing with the local office.",
         "hi": "Bank mein teen kisht. Samay daftar se jaanchein.",
         "source": "https://tribalwelfare.uk.gov.in/page/atal-awas-yojana"
+      },
+      "instalments": {
+        "en": "The social welfare handbook lists three instalments for the SC route, totalling ₹1,30,000 in hills or ₹1,20,000 in plains. Confirm your category and release schedule.",
+        "hi": "समाज कल्याण पुस्तिका में अनुसूचित जाति मार्ग पर तीन किस्तों में पहाड़ के लिए कुल ₹1,30,000 या मैदान के लिए ₹1,20,000 हैं। श्रेणी और समय जाँचें।",
+        "source": "https://cdnbbsr.s3waas.gov.in/s39f329089b8d9644b96ba05d545355d67/uploads/2025/06/20250610949540433.pdf#page=6"
       }
     },
     "reviewed": "2026-12-19",
@@ -447,7 +743,14 @@
     "office": "Panchayat / Block Office",
     "source": "https://wb.gov.in/pdf/report_card/WBGovRC_English.pdf#page=8",
     "reviewed": "2026-12-19",
-    "hiBenefit": "Rajya ki gramin aawas madad"
+    "hiBenefit": "Rajya ki gramin aawas madad",
+    "evidence": {
+      "payment": {
+        "en": "The 2025 budget records a first instalment for selected households. It does not give your individual payment date. Ask for your sanction entry.",
+        "hi": "2025 बजट में चुने परिवारों की पहली किस्त दर्ज है। अपनी तारीख के लिए मंज़ूरी रिकॉर्ड पूछें।",
+        "source": "https://finance.wb.gov.in/writereaddata/Budget_Speech/2025_English.pdf#page=40"
+      }
+    }
   },
   "JANMAN": {
     "state": "IN",
@@ -455,25 +758,80 @@
     "hindi": "भारत",
     "name": "PM-JANMAN housing",
     "kind": "targeted",
-    "fit": "Listed PVTG household without a pucca home",
-    "hi": "Suchi mein PVTG parivaar, pakka ghar nahi",
+    "fit": "Listed PVTG family without a pucca home or government employee in the household",
+    "hi": "PVTG suchi mein parivaar, pakka ghar nahi aur ghar mein koi sarkari karmchari nahi",
     "benefit": "₹2 lakh unit assistance via the rural housing programme",
     "office": "Gram Panchayat / Block Office",
-    "source": "https://www.rhodisha.gov.in/guidelines/PM_JANMAN_Guidelines.pdf#page=2",
+    "source": "https://rhodisha.gov.in/guidelines/PM_JANMAN_Guidelines.pdf#page=2",
     "evidence": {
       "apply": {
-        "en": "Ask the Panchayat to check the listed PVTG household survey. Confirm the current intake with the block.",
-        "hi": "Panchayat mein PVTG list jaanchein aur block se aavedan khula hai ya nahi poochhein.",
+        "en": "At the Gram Panchayat, check the PVTG family list. Ask the secretary or field worker to help complete the housing form and verify the plot. Check with the block office whether new surveys or corrections are open locally.",
+        "hi": "ग्राम पंचायत में परिवार की सूची जाँचें। सचिव या फील्ड कर्मचारी की मदद से आवास फॉर्म भरें और ज़मीन की जाँच कराएँ। ब्लॉक कार्यालय से पूछें कि अभी नया सर्वे या सुधार हो सकता है या नहीं।",
         "source": "https://adivaani.tribal.gov.in/access/housing/pmjanman"
       },
       "documents": {
-        "en": "Indicative only. Check Aadhaar, community listing, passbook and housing certificate with the Panchayat.",
-        "hi": "Panchayat se Aadhaar, PVTG list, passbook aur ghar ke praman ki pushti karein.",
+        "en": "Bring Aadhaar, an ST certificate or PVTG listing, bank passbook and a Panchayat certificate that you have no pucca house. This is an indicative checklist. Confirm local requirements before travelling.",
+        "hi": "आधार, अनुसूचित जनजाति प्रमाणपत्र या PVTG सूची में नाम का प्रमाण, बैंक पासबुक और पक्का घर न होने का पंचायत प्रमाणपत्र साथ रखें। यह शुरुआती सूची है। जाने से पहले स्थानीय ज़रूरतें पूछ लें।",
         "source": "https://adivaani.tribal.gov.in/access/housing/pmjanman"
       },
       "payment": {
-        "en": "PM-JANMAN housing uses the rural housing route. Confirm site checks and staged bank payments with the block. Do not add a second PMAY-G benefit.",
-        "hi": "Gramin awas ke zariye madad hai. Plot jaanch aur bank kisht block se confirm karein. PMAY-G ki rakam dobara na jodein.",
+        "en": "After sanction and plot verification the first instalment goes to your bank account. Further releases depend on construction inspections. Ask the block office for your specific schedule.",
+        "hi": "मंज़ूरी और ज़मीन की जाँच के बाद पहली किस्त बैंक खाते में आती है। आगे की किस्तें काम की जाँच से जुड़ी हैं। अपनी तारीखें ब्लॉक कार्यालय से पूछें।",
+        "source": "https://adivaani.tribal.gov.in/access/housing/pmjanman"
+      },
+      "eligibility": {
+        "en": "First check whether your family belongs to a listed Particularly Vulnerable Tribal Group (PVTG). A pucca house or even one government employee in the household excludes the family. Ask your Gram Panchayat to verify your household in the Awaas+ survey. Only the authorities can confirm selection.",
+        "hi": "पहले ग्राम पंचायत से जाँचें कि आपका परिवार किसी सूचीबद्ध विशेष रूप से कमजोर जनजातीय समूह (PVTG) में है और आवास प्लस सर्वे में दर्ज है। पक्का घर होने या परिवार में किसी एक सदस्य की भी सरकारी नौकरी होने पर परिवार बाहर हो जाता है। अंतिम चयन अधिकारी करेंगे।",
+        "source": "https://rhodisha.gov.in/guidelines/PM_JANMAN_Guidelines.pdf#page=1"
+      },
+      "amount": {
+        "en": "House construction assistance is ₹2 lakh (₹2,00,000). The estimated ₹2,39,000 total includes about ₹27,000 in MGNREGS wages for work and ₹12,000 for a toilet. These components are not a single cash payment.",
+        "hi": "घर बनाने की मूल मदद ₹2,00,000 है। काम के बदले करीब ₹27,000 की मनरेगा मज़दूरी और शौचालय के लिए करीब ₹12,000 जोड़कर अनुमानित कुल ₹2,39,000 होता है। पूरी रकम एक साथ नकद नहीं मिलती।",
+        "source": "https://rhodisha.gov.in/guidelines/PM_JANMAN_Guidelines.pdf#page=2"
+      },
+      "list": {
+        "en": "Ask the Panchayat or block to check the surveyed village, your PVTG entry and the Awaas+ household record. If missing, ask whether a correction survey is being accepted.",
+        "hi": "पंचायत या ब्लॉक से गाँव, जनजाति की सूची और आवास प्लस में परिवार की एंट्री जाँचें। नाम छूटा है तो सुधार सर्वे के बारे में पूछें।",
+        "source": "https://rhodisha.gov.in/guidelines/PM_JANMAN_Guidelines.pdf#page=1"
+      },
+      "income": {
+        "en": "The special housing order lists two automatic exclusions, a pucca house and government employment in the household. It gives no separate salary cutoff for this PVTG check.",
+        "hi": "इस आदेश में पक्का घर और परिवार में सरकारी नौकरी, ये दो स्वतः बहिष्करण हैं। अलग वेतन सीमा नहीं दी गई है।",
+        "source": "https://rhodisha.gov.in/guidelines/PM_JANMAN_Guidelines.pdf#page=1"
+      },
+      "deadline": {
+        "en": "The original order targeted March 2026. That is a programme milestone, not a verified application deadline. Ask the block for a current intake notice.",
+        "hi": "मूल आदेश में मार्च 2026 का लक्ष्य था। इससे आवेदन की आखिरी तारीख तय नहीं होती। ब्लॉक से मौजूदा सूचना लें।",
+        "source": "https://rhodisha.gov.in/guidelines/PM_JANMAN_Guidelines.pdf#page=1"
+      },
+      "pvtg": {
+        "en": "PVTG means Particularly Vulnerable Tribal Group. The mission covers 75 groups across 18 states and the Andaman and Nicobar Islands. Check your specific community with the local tribal welfare office.",
+        "hi": "PVTG यानी विशेष रूप से कमजोर जनजातीय समूह। मिशन में 18 राज्यों और अंडमान निकोबार के 75 समूह हैं। अपने समुदाय की पुष्टि जनजातीय कल्याण कार्यालय से करें।",
+        "source": "https://panchayat.tripura.gov.in/sites/default/files/2024-09/JANMAN.pdf#page=2"
+      },
+      "wages": {
+        "en": "The housing order estimates ₹27,000 in MGNREGS wages. Actual wages depend on work performed. Ask the Panchayat to check the job card and work record.",
+        "hi": "आदेश में मनरेगा मज़दूरी का अनुमान ₹27,000 है। भुगतान किए गए काम पर निर्भर है। पंचायत से जॉब कार्ड और काम का रिकॉर्ड जाँचें।",
+        "source": "https://rhodisha.gov.in/guidelines/PM_JANMAN_Guidelines.pdf#page=2"
+      },
+      "toilet": {
+        "en": "The toilet component is estimated at ₹12,000 through SBM-G, MGNREGS or another dedicated source. It is separate from basic unit assistance.",
+        "hi": "शौचालय के लिए करीब ₹12,000 का प्रावधान स्वच्छ भारत ग्रामीण, मनरेगा या अन्य तय स्रोत से है। यह मूल आवास मदद से अलग है।",
+        "source": "https://rhodisha.gov.in/guidelines/PM_JANMAN_Guidelines.pdf#page=2"
+      },
+      "survey": {
+        "en": "In Tripura’s documented example, field staff recorded Aadhaar and MGNREGA job-card numbers during the modified Awaas+ survey. The Gram Sabha finalised priorities, the block registered households and the district sanctioned houses. Confirm the local process in your state.",
+        "hi": "त्रिपुरा के उदाहरण में सर्वे में आधार और मनरेगा जॉब कार्ड नंबर दर्ज हुए। ग्राम सभा ने प्राथमिकता तय की, ब्लॉक ने पंजीकरण किया और ज़िले ने मंज़ूरी दी। अपने राज्य की प्रक्रिया की पुष्टि करें।",
+        "source": "https://panchayat.tripura.gov.in/sites/default/files/2024-09/JANMAN.pdf#page=6"
+      },
+      "landless": {
+        "en": "Landlessness is not one of the two automatic exclusions in this order. Ask the block office to check your PVTG survey entry and whether a building site can be arranged. A plot is not guaranteed.",
+        "hi": "भूमिहीन होना इस आदेश की दो स्वतः बहिष्करण शर्तों में नहीं है। ब्लॉक से सर्वे में नाम और निर्माण स्थल की व्यवस्था पूछें। प्लॉट की गारंटी नहीं है।",
+        "source": "https://rhodisha.gov.in/guidelines/PM_JANMAN_Guidelines.pdf#page=1"
+      },
+      "instalments": {
+        "en": "Payment is linked to plot and construction checks. The guide does not specify one fixed instalment count. Request the local schedule and amounts from the block office.",
+        "hi": "भुगतान ज़मीन और निर्माण की जाँच पर है। गाइड में किस्तों की एक तय संख्या नहीं है। स्थानीय समय और रकम ब्लॉक से लें।",
         "source": "https://adivaani.tribal.gov.in/access/housing/pmjanman"
       }
     },
@@ -506,6 +864,41 @@
         "en": "Check Aadhaar, bank details, eligibility undertaking and ownership proof with the municipality.",
         "hi": "Aadhaar, khata, eligibility declaration aur zameen ke kagaz municipality mein jaanchein.",
         "source": "https://www.pmaymis.gov.in/PMAYMIS2_2024/faq.html"
+      },
+      "size": {
+        "en": "The allowed carpet area is 30–45 m². Include at least two rooms, a kitchen and a toilet/bathroom.",
+        "hi": "30 से 45 वर्ग मीटर कारपेट एरिया में कम से कम दो कमरे, रसोई और शौचालय या स्नानघर चाहिए।",
+        "source": "https://mahahousing.mahaonline.gov.in/Upload/PDF/Operational-Guidelines-of-PMAY-U-2.pdf#page=20"
+      },
+      "repair": {
+        "en": "BLC supports a new house on available land. Renovating, extending or improving an existing home is excluded.",
+        "hi": "बीएलसी से नया घर बनता है। पुराने घर की मरम्मत या विस्तार शामिल नहीं है।",
+        "source": "https://mahahousing.mahaonline.gov.in/Upload/PDF/Operational-Guidelines-of-PMAY-U-2.pdf#page=20"
+      },
+      "landless": {
+        "en": "A state or UT may provide an inheritable, non-transferable patta at its own cost. Ask the urban local body whether this option exists locally.",
+        "hi": "राज्य अपने खर्च पर विरासत में मिलने वाला, पर हस्तांतरण न होने वाला पट्टा दे सकता है। नगर निकाय से पूछें।",
+        "source": "https://mahahousing.mahaonline.gov.in/Upload/PDF/Operational-Guidelines-of-PMAY-U-2.pdf#page=20"
+      },
+      "sale": {
+        "en": "Selling or transferring the BLC house is barred for five years from completion.",
+        "hi": "घर पूरा होने से पाँच साल तक बिक्री या हस्तांतरण की अनुमति नहीं है।",
+        "source": "https://mahahousing.mahaonline.gov.in/Upload/PDF/Operational-Guidelines-of-PMAY-U-2.pdf#page=19"
+      },
+      "geotag": {
+        "en": "Progress is geo-tagged at layout, foundation or plinth, lintel, roof and completion.",
+        "hi": "लेआउट, नींव या प्लिंथ, लिंटल, छत और काम पूरा होने पर जियो टैग होता है।",
+        "source": "https://mahahousing.mahaonline.gov.in/Upload/PDF/Operational-Guidelines-of-PMAY-U-2.pdf#page=18"
+      },
+      "eligibility": {
+        "en": "For BLC check urban EWS status, no pucca house anywhere in India and no house allotted under a government housing scheme in the past 20 years. Land for construction must also be verified.",
+        "hi": "बीएलसी में शहरी ईडब्ल्यूएस परिवार, भारत में कहीं पक्का घर न होना और पिछले 20 साल में सरकारी योजना का घर न मिला होना जाँचें। निर्माण की ज़मीन भी जाँची जाएगी।",
+        "source": "https://mahahousing.mahaonline.gov.in/Upload/PDF/Operational-Guidelines-of-PMAY-U-2.pdf#page=17"
+      },
+      "verification": {
+        "en": "The implementing agency checks land ownership, economic eligibility, the building plan where required and the current house on site.",
+        "hi": "एजेंसी ज़मीन का मालिकाना प्रमाण, आर्थिक पात्रता, जहाँ ज़रूरी हो नक्शा और मौके पर मौजूदा घर जाँचती है।",
+        "source": "https://mahahousing.mahaonline.gov.in/Upload/PDF/Operational-Guidelines-of-PMAY-U-2.pdf#page=21"
       }
     },
     "reviewed": "2026-12-19",
@@ -557,6 +950,46 @@
         "en": "The income exclusion applies if any member earns more than ₹15,000 a month. Total family income alone cannot establish this.",
         "hi": "Kisi ek sadasya ki mahine ki kamai ₹15,000 se zyada ho toh exclusion hai. Sirf kul aay se yeh tay nahi hota.",
         "source": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2080091"
+      },
+      "size": {
+        "en": "The minimum house area is 25 square metres including a dedicated hygienic cooking space.",
+        "hi": "कम से कम 25 वर्ग मीटर, जिसमें खाना बनाने की साफ जगह शामिल है।",
+        "source": "https://pmayg.dord.gov.in/netiayHome/Uploaded/Guidelines-English_Book_Final.pdf#page=16"
+      },
+      "timeline": {
+        "en": "The framework allows 12 months from sanction to complete construction. Check the sanction date on your order.",
+        "hi": "मंज़ूरी की तारीख से 12 महीने में घर पूरा करने का लक्ष्य है।",
+        "source": "https://pmayg.dord.gov.in/netiayHome/Uploaded/Guidelines-English_Book_Final.pdf#page=35"
+      },
+      "instalments": {
+        "en": "At least three instalments are specified. States decide amounts and link releases to construction stages. Check the stage schedule on your sanction.",
+        "hi": "कम से कम तीन किस्तें होती हैं। राज्य रकम और निर्माण के चरण तय करते हैं। अपना मंज़ूरी पत्र देखें।",
+        "source": "https://pmayg.dord.gov.in/netiayHome/Uploaded/Guidelines-English_Book_Final.pdf#page=35"
+      },
+      "ownership": {
+        "en": "Allotment normally names the woman or both spouses. Exceptions include widowed men, unmarried or separated people and transgender applicants.",
+        "hi": "आम तौर पर महिला या पति-पत्नी के संयुक्त नाम पर आवंटन होता है। विधुर, अविवाहित, अलग रह रहे और ट्रांसजेंडर लोगों के लिए अपवाद हैं।",
+        "source": "https://pmayg.dord.gov.in/netiayHome/Uploaded/Guidelines-English_Book_Final.pdf#page=33"
+      },
+      "grievance_time": {
+        "en": "Section 12.2 sets a 15-day disposal period from receipt of a complaint. Keep the dated acknowledgement.",
+        "hi": "धारा 12.2 के अनुसार शिकायत मिलने से 15 दिनों में निपटारे का समय है। तारीख वाली रसीद रखें।",
+        "source": "https://pmayg.dord.gov.in/netiayHome/Uploaded/Guidelines-English_Book_Final.pdf#page=74"
+      },
+      "first_release": {
+        "en": "The 2022 framework specifies seven working days after sanction for the first electronic transfer to the registered bank or post office account. If it is late, take the sanction reference to the block office.",
+        "hi": "2022 नियम में मंज़ूरी के बाद सात कार्य दिवस में पहली किस्त पंजीकृत बैंक या डाकघर खाते में भेजने का प्रावधान है। देरी हो तो मंज़ूरी नंबर लेकर ब्लॉक जाएँ।",
+        "source": "https://pmayg.dord.gov.in/netiayHome/Uploaded/Guidelines-English_Book_Final.pdf#page=34"
+      },
+      "contractor": {
+        "en": "The beneficiary builds or supervises the work. The state should not appoint a contractor to build the home.",
+        "hi": "लाभार्थी खुद निर्माण कराता है या देखरेख करता है। राज्य को घर बनाने के लिए ठेकेदार नियुक्त नहीं करना चाहिए।",
+        "source": "https://pmayg.dord.gov.in/netiayHome/Uploaded/Guidelines-English_Book_Final.pdf#page=34"
+      },
+      "mason": {
+        "en": "Ask the block for trained mason contacts, an example house and stage-wise material estimates for your selected design.",
+        "hi": "ब्लॉक से प्रशिक्षित मिस्त्री के संपर्क, नमूना घर और चुने नक्शे के अनुसार हर चरण की अनुमानित सामग्री पूछें।",
+        "source": "https://pmayg.dord.gov.in/netiayHome/Uploaded/Guidelines-English_Book_Final.pdf#page=40"
       }
     },
     "reviewed": "2026-12-19",

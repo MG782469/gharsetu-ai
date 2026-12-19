@@ -64,3 +64,25 @@ Clamp the ratio between 0.75 and 1.50. Multiply each band value by 0.65 + 0.35 �
 - Try “Meri savings kitni hain?” while the contribution is pending. The response should report the family's confirmed budget without filling in the pending amount.
 - “How do I change location?” explains the steps. “Change location to Kochi city, Ernakulam, Kerala” requests confirmation.
 - If the catalogue lacks a document checklist, ask the named office to confirm the current list. The assistant will avoid borrowing the PMAY-G checklist.
+
+## Scheme answers and automatic reading
+
+[Source register](SCHEME_SOURCES.md) lists topics and PDF references by scheme. The bilingual evidence in `data/housing.json` is curated. Coverage varies by scheme. Some records document older budgets, a specific district or a particular category. Confirm current intake and local conditions. No live crawl, eligibility approval or payment happens on a question.
+
+An explicit scheme sets the discussion context without changing the plan. The last discussed scheme is available to related follow-ups at the same case version. “My selected scheme” returns to the actual selection. Multi-part questions can retrieve more than one topic. After a scheme answer, “tell me more” advances to a different available topic. Repeating an identical factual question can return the same verified fact.
+
+The router uses explicit topics, bilingual BM25 matching within the chosen scheme and an optional Gemini topic selector for ambiguous prompts. Answers use stored passages and original citations. The older curated corpus is also searched for open English questions. Never infer a current deadline from the programme target or treat the toilet and wage components as unconditional cash.
+
+### Updating sources
+
+Run `python scripts/scheme_sources.py` for an offline audit. To stage an additional local PDF, use Poppler's pdftotext with the following command, replacing the path, key and official URL.
+
+```sh
+python scripts/scheme_sources.py --scheme JANMAN --pdf local.pdf --source https://rhodisha.gov.in/guidelines/PM_JANMAN_Guidelines.pdf > review.jsonl
+```
+
+Review each page against the original, especially scans, encoded fonts, tables, amendments and geographical scope. Only promote reviewed facts with English and Hindi text and a page URL into the appropriate evidence topic. Regenerate the register and rerun the tests. Keep staging files outside the published tree.
+
+### Sunao
+
+Dark green means automatic reading is enabled. It starts enabled for a new browser. Tap once to stop and mute upcoming replies, tap again to enable and hear the latest answer. The choice survives reload. A new foreground family message may trigger speech after the reply arrives. Polls, saved history, consent prompts, document previews and unconfirmed voice transcripts do not start automatic reading. Explicit media controls still work while muted. Device speech, browser autoplay permissions and server voice availability affect playback. Use fictional information and mute before entering sensitive details in shared spaces.
